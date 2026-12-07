@@ -39,9 +39,9 @@ window.GARAGE = {
   // Ziyaretçi defteri (giscus). repoId ve categoryId doluysa defter açılır, boşsa "yakında" kartı görünür.
   giscus: {
     repo: 'EmreC54/EmreC54.github.io',
-    repoId: '',
+    repoId: 'R_kgDOV0R4Lg',
     category: 'Ziyaretçi Defteri',
-    categoryId: ''
+    categoryId: 'DIC_kwDOV0R4Ls4DM3kF'
   },
 
   // Terminale kendi komutlarını ekle: (lang, args) => [satırlar]. Satırlarda basit HTML kullanılabilir.
