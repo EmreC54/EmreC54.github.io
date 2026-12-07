@@ -132,9 +132,11 @@ export function templateFiles() {
     if (f === '.github/workflows/deploy.yml') t = t
       .replace(/(\n  workflow_dispatch:)/, '\n  workflow_run:\n    workflows: [Kişiselleştir]\n    types: [completed]$1')
       .replace(/(\n  build:\n    runs-on: ubuntu-latest)/, "\n  build:\n    if: github.repository != 'EmreC54/garage-sablon'\n    runs-on: ubuntu-latest");
+    if (f === 'assets/js/ui.js') t = t.replace(/\n\s*\{ id: 'kur', href: 'kur\.html'[^\n]*/, '');
     if (f === '.github/workflows/smoke.yml') t = t.replace("    if: github.event_name != 'workflow_run'", "    if: github.repository != 'EmreC54/garage-sablon' && (github.event_name != 'workflow_run'").replace("conclusion == 'success'\n", "conclusion == 'success')\n");
     if (f.endsWith('.html')) {
       t = t.replace(/\s*<a href="kur\.html"[^>]*>[^<]*<\/a>/g, '');   // sihirbaz sadece bu sitede
+      t = t.replace(/\s*<!-- kur -->[\s\S]*?<!-- \/kur -->/g, '');
       t = t.replace(/\s*<a [^>]*href="https:\/\/zehrabetulcuhadar\.github\.io\/"[^>]*>[\s\S]*?<\/a>/g, '');   // Emre'nin komşu garaj bağlantısı
       t = t.replace(/(<div class="foot-l">[\s\S]*?)(<\/div>)/, (m, a, b) => (a.includes('sablon-atif') ? m : a + ATIF + b));
     }

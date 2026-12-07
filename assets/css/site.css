@@ -77,6 +77,13 @@ body.leaving main, body.leaving .site-footer { opacity: .25; transition: opacity
 .brand:hover { color: var(--text-hi); }
 .nav { flex: 1; display: flex; justify-content: center; align-items: center; gap: 20px; font-size: 14px; white-space: nowrap; min-width: 0; }
 .nav a { position: relative; padding: 12px 0; color: #C9CCD1; text-decoration: none; }
+.nav-kur { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px !important; border: 1px solid rgba(79, 209, 139, .4); border-radius: 99px; color: #9FE8BF !important; background: rgba(79, 209, 139, .08); font-size: 13px; transition: background .2s, border-color .2s; }
+.nav-kur .ico { width: 15px; height: 15px; }
+.nav-kur::after { display: none; }
+.nav-kur:hover, .nav-kur[aria-current="page"] { background: rgba(79, 209, 139, .16); border-color: var(--green); color: var(--text-hi) !important; }
+@media (max-width: 1439px) { .nav-kur span { display: none; } .nav-kur { padding: 7px 9px !important; } }
+.garage-page .nav-kur span { display: none; }   /* garajda başlık kalabalık; orada rotaların altındaki şerit var */
+.garage-page .nav-kur { padding: 7px 9px !important; }
 .nav .sep { width: 1px; height: 18px; background: var(--line-2); }
 .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: var(--amber); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease-out); }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--text-hi); }
@@ -753,6 +760,9 @@ html[data-explain="basit"] .x-teknik, html[data-explain="teknik"] .x-basit { dis
 .route-tape:hover { transform: translateY(-2px); border-color: var(--acc); color: var(--text); }
 .route-tape:hover .rt-go .ico { transform: translateX(4px); }
 @media (max-width: 760px) { .routes { grid-template-columns: 1fr; margin-bottom: 40px; } .rt-body b { font-size: 22px; } .rt-go .rt-prog { display: none; } }
+
+/* Garajını kur: rotaların altında, iki sütunu kaplayan yeşil şerit */
+.route-tape.kur { grid-column: 1 / -1; --c1: #4FD18B; --c2: #0c1a13; --acc: #4FD18B; background: linear-gradient(100deg, rgba(79, 209, 139, .10), rgba(17, 18, 21, .92) 46%); }
 
 /* Tezgâhın yeni kartları */
 .art-db { display: grid; grid-template-columns: 1fr 64px; gap: 10px; align-items: center; padding: 14px 16px; background: #0b0c12; font: 12px/1.6 var(--f-mono); color: var(--muted); }

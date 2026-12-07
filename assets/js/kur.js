@@ -101,6 +101,7 @@
     if (!doc || !doc.body || !win.GARAGE_ICERIK || !win.GARAGE_ICERIK.kisi) return;
     const me = person(read(), ORNEK_FALLBACK());
     const map = K.mapping(ident(win.GARAGE_ICERIK), ident(me));
+    doc.querySelectorAll('.nav-kur, .route-tape.kur').forEach((el) => el.remove());   // önizlenen garajda sihirbaz bağlantısı olmaz
     remap(doc, map);
     const lang = win.GARAGE && win.GARAGE.lang ? win.GARAGE.lang() : 'tr';
     doc.querySelectorAll('[data-icerik]').forEach((el) => {
