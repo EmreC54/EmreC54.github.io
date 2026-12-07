@@ -68,6 +68,22 @@ collections:
               - { name: logbook_intro, label: "Seyir Defteri · giriş", widget: object, fields: [{ name: tr, label: Türkçe, widget: text }, { name: en, label: English, widget: text }] }
               - { name: cv_profile, label: "CV · profil", widget: object, fields: [{ name: tr, label: Türkçe, widget: text }, { name: en, label: English, widget: text }] }
               - { name: cv_updated, label: "CV · güncelleme notu", widget: object, fields: [{ name: tr, label: Türkçe, widget: string }, { name: en, label: English, widget: string }] }
+          - name: kisi
+            label: Kimlik
+            widget: object
+            collapsed: true
+            hint: "Adın, kullanıcı adın ve bağlantıların. Şablondan kurulan garajlarda bunu değiştirince Kişiselleştir iş akışı bütün sayfaları günceller."
+            fields:
+              - { name: ad, label: Ad soyad, widget: string }
+              - { name: ilk_ad, label: İlk ad, widget: string }
+              - { name: kisa, label: Kısa ad (küçük harf), widget: string }
+              - { name: github, label: GitHub kullanıcı adı, widget: string }
+              - { name: eposta, label: E-posta, widget: string }
+              - { name: linkedin, label: LinkedIn adresi, widget: string, required: false }
+              - { name: site, label: Site adresi, widget: string }
+              - { name: sehir, label: Şehir, widget: string }
+              - { name: enlem, label: Enlem, widget: number, value_type: float }
+              - { name: boylam, label: Boylam, widget: number, value_type: float }
           - name: profile
             label: Profil
             widget: object

@@ -1,6 +1,8 @@
 {
   "_nasil": "Sitedeki kişisel metinlerin hepsi bu dosyada. Her metin iki dilli: tr = Türkçe, en = İngilizce. Sadece tırnak içindeki yazıları değiştir; tırnaklara, virgüllere ve süslü parantezlere dokunma. Kaydettiğinde site 1-2 dakikada güncellenir. Ayrıntı: README.md → İçerik.",
 
+  "kisi": { "ad": "Emre Çuhadar", "ilk_ad": "Emre", "kisa": "emre", "github": "EmreC54", "eposta": "cuhadaremre54@gmail.com", "linkedin": "https://www.linkedin.com/in/emre-çuhadar-b49871297", "site": "emrec54.github.io", "sehir": "Kocaeli", "enlem": 40.7654, "boylam": 29.9408 },
+
   "profile": {
     "role": { "tr": "Backend Yazılım Geliştirici", "en": "Backend Software Developer" },
     "team": { "tr": "Uygulama Altyapıları", "en": "Application Infrastructure" },

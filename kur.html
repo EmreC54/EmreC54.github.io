@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Build your garage — Garage">Garajını kur — Garage</title>
+  <meta name="description" content="Bu siteyi kendi bilgilerinle kişiselleştir ve kendi garajın olarak yayınla: GitHub şablonu ya da zip." data-en-content="Personalize this site with your own details and publish it as your own garage: GitHub template or zip.">
+  <link rel="canonical" href="https://emrec54.github.io/kur.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Garage by Emre Çuhadar">
+  <meta property="og:title" content="Garajını kur — Garage">
+  <meta property="og:description" content="Bu siteyi kendi bilgilerinle kişiselleştir ve kendi garajın olarak yayınla: GitHub şablonu ya da zip.">
+  <meta property="og:url" content="https://emrec54.github.io/kur.html">
+  <meta property="og:image" content="https://emrec54.github.io/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="assets/img/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
+  <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/kur.css">
+  <script src="assets/js/icerik.js"></script>
+  <script src="config.js"></script>
+  <script src="assets/js/site.js"></script>
+</head>
+<body class="sub-page has-dock" data-page="kur">
+<a class="skip-link" href="#main" data-en="Skip to content">İçeriğe geç</a>
+<div class="bg-scene" aria-hidden="true"></div>
+<canvas class="dust" id="dust" aria-hidden="true"></canvas>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="garaj.html" title="Garaja dön" data-en-title="Back to the garage"><span class="back">← cd ..</span><b>GARAGE</b></a>
+    <nav class="nav" aria-label="Ana menü" data-en-label="Main menu">
+      <a href="hakkimda.html" data-en="About">Hakkımda</a>
+      <a href="takim-cantasi.html" data-en="Toolbox">Takım Çantası</a>
+      <a href="seyir-defteri.html" data-en="Logbook">Seyir Defteri</a>
+      <a href="iletisim.html" data-en="Contact">İletişim</a>
+      <span class="sep" aria-hidden="true"></span>
+      <details class="nav-drop"><summary><span data-en="Workshop">Atölye</span><svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></summary><div class="nav-menu"><p class="nm-head mono"><span class="tape kurcala" aria-hidden="true"></span><span data-en="Tinker route · 4 stops">Kurcala rotası · 4 durak</span></p><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span><b data-en="Blueprint">Şema</b><small data-en="A request’s journey">Bir isteğin yolculuğu</small></span></a><a href="kontrol-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6M8 18h8"/></svg><span><b data-en="Control Room">Kontrol Odası</b><small data-en="The site’s live metrics and logs">Sitenin canlı metrikleri ve logları</small></span></a><a href="veri-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span><b data-en="Data Room">Veri Odası</b><small data-en="Query the data with SQL and MongoDB">SQL ve MongoDB ile veriyi sorgula</small></span></a><a href="api.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H7a2 2 0 0 0-2 2v3.5A1.5 1.5 0 0 1 3.5 11H3v2h.5A1.5 1.5 0 0 1 5 14.5V18a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v3.5a1.5 1.5 0 0 0 1.5 1.5h.5v2h-.5a1.5 1.5 0 0 0-1.5 1.5V18a2 2 0 0 1-2 2h-1"/><path d="M10 12h.01M14 12h.01"/></svg><span><b data-en="API">API</b><small data-en="Real JSON endpoints, Swagger-style">Gerçek JSON uçları, Swagger tarzı</small></span></a></div></details>
+    </nav>
+    <div class="tools" data-controls>
+      <button class="icon-btn plan-btn" type="button" data-plan aria-label="Garaj planı: neredesin, nereye gidebilirsin (M)" data-en-label="Garage plan: where you are, where to go (M)" title="Garaj planı (M)" data-en-title="Garage plan (M)"><span class="mini-plan" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg></span><span class="label" data-en="Plan">Plan</span></button>
+      <button class="icon-btn pal-btn" type="button" data-palette aria-label="Ara: sayfalar, yazılar, eylemler (Ctrl K)" data-en-label="Search pages, posts and actions (Ctrl K)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label" data-en="Search">Ara</span><kbd>Ctrl K</kbd></button>
+      <button class="icon-btn term-btn" type="button" data-terminal aria-label="Terminali aç" data-en-label="Open the terminal" title="Terminal ( &quot; )"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap sub">
+    <section class="sub-hero">
+      <p class="kicker" data-en="$ garage init">$ garage init</p>
+      <h1 data-en="Build your own garage">Kendi garajını kur</h1>
+      <p class="lead" data-en="Personalize this site with your own details and publish it as your own garage. Fill in the form, check the preview, then set it up from the GitHub template or download a zip. Everything happens in your browser; nothing is sent to me.">Bu siteyi kendi bilgilerinle kişiselleştir ve kendi garajın olarak yayınla. Formu doldur, önizlemede gör; sonra GitHub şablonuyla kur ya da zip olarak indir. Her şey senin tarayıcında olur, hiçbir bilgi bana gelmez.</p>
+    </section>
+    <div class="kur" id="kur">
+      <form class="kur-form" id="kurForm" novalidate>
+        <fieldset class="kur-step"><legend><b>01</b> <span data-en="Identity">Kimlik</span></legend>
+          <div class="kf-grid"><label class="kf"><span data-en="Full name <b class=&quot;req&quot; aria-hidden=&quot;true&quot;>*</b>">Ad soyad <b class="req" aria-hidden="true">*</b></span><input name="ad" type="text" placeholder="Deniz Örnek" data-en-placeholder="Deniz Örnek" required autocomplete="name" maxlength="60"></label><label class="kf"><span data-en="GitHub username <b class=&quot;req&quot; aria-hidden=&quot;true&quot;>*</b>">GitHub kullanıcı adı <b class="req" aria-hidden="true">*</b></span><input name="github" type="text" placeholder="deniz" data-en-placeholder="deniz" required autocomplete="username" pattern="[A-Za-z0-9\-]{1,39}" spellcheck="false" autocapitalize="off"><small data-en="Your site address: <code data-out=&quot;site&quot;>username.github.io</code>">Site adresin: <code data-out="site">kullanici-adi.github.io</code></small></label><label class="kf"><span data-en="Email <b class=&quot;req&quot; aria-hidden=&quot;true&quot;>*</b>">E-posta <b class="req" aria-hidden="true">*</b></span><input name="eposta" type="email" placeholder="ad@ornek.dev" data-en-placeholder="ad@ornek.dev" required autocomplete="email"></label><label class="kf"><span data-en="LinkedIn URL">LinkedIn adresi</span><input name="linkedin" type="url" placeholder="https://www.linkedin.com/in/…" data-en-placeholder="https://www.linkedin.com/in/…" spellcheck="false"><small data-en="Optional">İsteğe bağlı</small></label><div class="kf kf-city"><label><span data-en="City">Şehir</span><input name="sehir" type="text" placeholder="İstanbul" data-en-placeholder="Istanbul" autocomplete="address-level2"></label><button type="button" class="btn btn-sm" id="kurGeo"><span data-en="Find">Bul</span></button><small id="kurGeoOut" aria-live="polite" data-en="The weather on the garage sign comes from this location.">Garaj tabelasındaki hava durumu bu konumdan gelir.</small></div></div>
+        </fieldset>
+        <fieldset class="kur-step"><legend><b>02</b> <span data-en="Work">İş</span></legend>
+          <div class="kf-pair"><label class="kf"><span data-en="Title · TR <b class=&quot;req&quot; aria-hidden=&quot;true&quot;>*</b>">Unvan · TR <b class="req" aria-hidden="true">*</b></span><input name="role_tr" type="text" placeholder="Yazılım Geliştirici" data-en-placeholder="Yazılım Geliştirici" required></label><label class="kf"><span data-en="Title · EN">Unvan · EN</span><input name="role_en" type="text" placeholder="Software Developer" data-en-placeholder="Software Developer"></label></div><div class="kf-grid"><label class="kf"><span data-en="Company / school <b class=&quot;req&quot; aria-hidden=&quot;true&quot;>*</b>">Şirket / okul <b class="req" aria-hidden="true">*</b></span><input name="company" type="text" placeholder="Örnek Şirket" data-en-placeholder="Örnek Şirket" required></label><label class="kf"><span data-en="Since">Başlangıç</span><input name="since" type="month"></label></div><div class="kf-pair"><label class="kf"><span data-en="Team · TR">Ekip · TR</span><input name="team_tr" type="text" placeholder="Ürün Ekibi" data-en-placeholder="Ürün Ekibi"></label><label class="kf"><span data-en="Team · EN">Ekip · EN</span><input name="team_en" type="text" placeholder="Product Team" data-en-placeholder="Product Team"></label></div><div class="kf-pair"><label class="kf"><span data-en="What do you do? (one sentence) · TR">Ne yapıyorsun? (tek cümle) · TR</span><input name="is_tr" type="text" placeholder="Ödeme altyapısının servislerini geliştiriyorum." data-en-placeholder="Ödeme altyapısının servislerini geliştiriyorum."></label><label class="kf"><span data-en="What do you do? (one sentence) · EN">Ne yapıyorsun? (tek cümle) · EN</span><input name="is_en" type="text" placeholder="I build the services behind our payments." data-en-placeholder="I build the services behind our payments."></label></div>
+        </fieldset>
+        <fieldset class="kur-step"><legend><b>03</b> <span data-en="About you">Kendini anlat</span></legend>
+          <p class="kur-note" data-en="If you leave the English fields empty, the Turkish text is used.">İngilizce alanları boş bırakırsan Türkçesi kullanılır.</p>
+          <div class="kf-pair"><label class="kf"><span data-en="Short intro on the garage · TR">Garajdaki kısa tanıtım · TR</span><textarea name="hello_tr" rows="3" placeholder="Örnek Şirket’te yazılım geliştiriyorum. Bu garaj benim köşem." data-en-placeholder="Örnek Şirket’te yazılım geliştiriyorum. Bu garaj benim köşem."></textarea></label><label class="kf"><span data-en="Short intro on the garage · EN">Garajdaki kısa tanıtım · EN</span><textarea name="hello_en" rows="3" placeholder="I build software at Örnek Şirket. This garage is my corner." data-en-placeholder="I build software at Örnek Şirket. This garage is my corner."></textarea></label></div><div class="kf-pair"><label class="kf"><span data-en="About text · TR">Hakkımda metni · TR</span><textarea name="about_tr" rows="3" placeholder="Ne yapıyorsun, neyi seviyorsun, şu an neyle uğraşıyorsun?" data-en-placeholder="Ne yapıyorsun, neyi seviyorsun, şu an neyle uğraşıyorsun?"></textarea></label><label class="kf"><span data-en="About text · EN">Hakkımda metni · EN</span><textarea name="about_en" rows="3" placeholder="What do you do, what do you love, what are you working on?" data-en-placeholder="What do you do, what do you love, what are you working on?"></textarea></label></div>
+        </fieldset>
+        <fieldset class="kur-step"><legend><b>04</b> <span data-en="Education">Eğitim</span></legend>
+          <div class="kf-pair"><label class="kf"><span data-en="School · TR">Okul · TR</span><input name="school_tr" type="text" placeholder="Örnek Üniversitesi" data-en-placeholder="Örnek Üniversitesi"></label><label class="kf"><span data-en="School · EN">Okul · EN</span><input name="school_en" type="text" placeholder="Example University" data-en-placeholder="Example University"></label></div><div class="kf-pair"><label class="kf"><span data-en="Field · TR">Bölüm · TR</span><input name="field_tr" type="text" placeholder="Bilgisayar Mühendisliği" data-en-placeholder="Bilgisayar Mühendisliği"></label><label class="kf"><span data-en="Field · EN">Bölüm · EN</span><input name="field_en" type="text" placeholder="Computer Engineering" data-en-placeholder="Computer Engineering"></label></div>
+        </fieldset>
+        <fieldset class="kur-step"><legend><b>05</b> <span data-en="Toolbox">Takım çantası</span></legend>
+          <p class="kur-note" data-en="Separate with commas. You can add notes later from the admin panel.">Virgülle ayır. Açıklamaları sonra yönetim panelinden ekleyebilirsin.</p>
+          <div class="kf-grid"><label class="kf wide"><span data-en="Languages">Diller</span><input name="t_lang" type="text" placeholder="JavaScript, Python" data-en-placeholder="JavaScript, Python"></label><label class="kf wide"><span data-en="Data">Veri</span><input name="t_data" type="text" placeholder="PostgreSQL, Redis" data-en-placeholder="PostgreSQL, Redis"></label><label class="kf wide"><span data-en="Tools">Araçlar</span><input name="t_tools" type="text" placeholder="Git, Docker, Figma" data-en-placeholder="Git, Docker, Figma"></label></div>
+        </fieldset>
+        <p class="kur-saved"><span data-en="Your answers are kept only in this browser.">Cevapların sadece bu tarayıcıda saklanır.</span> <button type="button" class="linkish" id="kurReset"><span data-en="Clear the form">Formu temizle</span></button></p>
+      </form>
+      <aside class="kur-side" aria-label="Önizleme ve kurulum" data-en-label="Preview and setup">
+        <div class="kur-preview">
+          <div class="kur-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><code data-out="site">kullanici-adi.github.io</code><span class="kur-live" data-en="live preview">canlı önizleme</span></div>
+          <div class="kur-frame"><iframe id="kurFrame" src="garaj.html?onizleme=1" title="Garajının önizlemesi" data-en-title="Preview of your garage" tabindex="-1"></iframe></div>
+        </div>
+        <section class="kur-out" aria-labelledby="kurOutH">
+          <h2 id="kurOutH" data-en="Set it up">Kur</h2>
+          <p class="kur-missing" id="kurMissing" hidden></p>
+          <div class="kur-opt">
+            <h3><span class="tag" data-en="recommended">önerilen</span> <span data-en="From the GitHub template">GitHub şablonuyla</span></h3>
+            <ol>
+              <li data-en="Open the template and create a repository named <code data-out=&quot;site&quot;>username.github.io</code>.">Şablonu aç ve <code data-out="site">kullanici-adi.github.io</code> adında bir depo oluştur.</li>
+              <li data-en="Settings → Pages → Source: <b>GitHub Actions</b>. Settings → Actions → General → Workflow permissions: <b>Read and write</b>.">Settings → Pages → Source: <b>GitHub Actions</b>. Settings → Actions → General → Workflow permissions: <b>Read and write</b>.</li>
+              <li data-en="In the new repository open <code>icerik.json</code>, replace its content with what you copy below and commit.">Yeni depoda <code>icerik.json</code> dosyasını aç, içeriğini aşağıdan kopyaladığınla değiştir ve kaydet (commit).</li>
+              <li data-en="A few minutes later your name is on every page and the site is live.">Birkaç dakika sonra adın bütün sayfalarda, siten yayında.</li>
+            </ol>
+            <div class="kur-actions">
+              <a class="btn btn-primary btn-sm" id="kurTpl" href="https://github.com/new?template_name=garage-sablon&amp;template_owner=EmreC54" target="_blank" rel="noopener"><span data-en="Open the template ↗">Şablonu aç ↗</span></a>
+              <button type="button" class="btn btn-sm" id="kurCopy"><span data-en="Copy icerik.json">icerik.json’u kopyala</span></button>
+            </div>
+          </div>
+          <div class="kur-opt">
+            <h3 data-en="As a zip">Zip olarak</h3>
+            <p data-en="All files, already personalized. Upload them to a new <code data-out=&quot;site&quot;>username.github.io</code> repository (Add file → Upload files, including the hidden <code>.github</code> folder) and pick GitHub Actions as the Pages source.">Bütün dosyalar, kişiselleştirilmiş hâliyle. Yeni bir <code data-out="site">kullanici-adi.github.io</code> deposuna yükle (Add file → Upload files; gizli <code>.github</code> klasörü dahil) ve Pages kaynağını GitHub Actions seç.</p>
+            <div class="kur-actions"><button type="button" class="btn btn-sm" id="kurZip"><span data-en="Download zip">Zip indir</span></button><span class="kur-prog" id="kurProg" aria-live="polite"></span></div>
+          </div>
+          <p class="kur-fine" data-en="The code is MIT licensed and the garage images may be used in your garage; your posts and texts are yours. Keeping the small “Garage template · Emre Çuhadar” link in the footer is appreciated, not required.">Kod MIT lisanslıdır, garaj görsellerini kendi garajında kullanabilirsin; yazıların ve metinlerin senindir. Altbilgideki küçük “Garage şablonu · Emre Çuhadar” bağlantısını bırakman rica edilir, zorunlu değil.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-l"><span>© 2026 Emre Çuhadar · Kocaeli</span><span class="build-info" data-build hidden></span></div>
+    <nav aria-label="Alt bağlantılar" data-en-label="Footer links">
+      <a href="https://github.com/EmreC54" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://www.linkedin.com/in/emre-%C3%A7uhadar-b49871297" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a href="cv.html">CV</a>
+      <a href="feed.xml">RSS</a>
+      <a href="gizlilik.html" data-en="Privacy">Gizlilik</a>
+      <a href="kur.html" data-en="Build your garage">Garajını kur</a>
+      <button type="button" class="linkish" data-share><span data-en="Share · QR">Paylaş · QR</span></button>
+      <button type="button" class="linkish" data-keys><span data-en="Shortcuts">Kısayollar</span> <kbd>?</kbd></button>
+      <a href="https://zehrabetulcuhadar.github.io/" target="_blank" rel="noopener" data-en="Next door: Galaksim ↗">Komşu garaj: Galaksim ↗</a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Hızlı menü" data-en-label="Quick menu"><ul><li><a href="garaj.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Garage">Garaj</span></a></li><li><a href="hakkimda.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span data-en="About">Hakkımda</span></a></li><li><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span data-en="Blueprint">Şema</span></a></li><li><a href="iletisim.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="8" r="2.2"/><path d="M9 14h6M9 17h6"/></svg><span data-en="Contact">İletişim</span></a></li><li><button type="button" data-plan><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg><span data-en="Plan">Plan</span></button></li></ul></nav>
+
+<script defer src="assets/js/fx.js"></script>
+<script defer src="assets/js/ui.js"></script>
+<script defer src="assets/js/kisilik.js"></script>
+<script defer src="assets/js/kur.js"></script>
+</body>
+</html>

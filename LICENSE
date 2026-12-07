@@ -28,7 +28,16 @@ This license does NOT cover the following; all rights reserved by Emre Çuhadar:
 
   - posts/          (yazılar / blog posts)
   - icerik.json     (kişisel metinler, özgeçmiş / personal texts, résumé)
-  - assets/img/     (görseller / images), assets/screen/ (ekran görüntüleri / screenshots)
+  - assets/img/og/, assets/img/yazi/ ve assets/screen/ altındaki Emre'ye ait görüntüler
+    (Emre's own post images and screenshots)
+
+GARAJ GÖRSELLERİ / GARAGE IMAGES
+Garaj sahnesi, oda ve simge görselleri (assets/img/ altındaki diğer dosyalar) bu sitenin
+şablonuyla ("Garajını kur") kurulan kişisel sitelerde ücretsiz kullanılabilir; ayrı olarak
+satılamaz veya başka bir şablon/ürün olarak dağıtılamaz.
+The garage scene, room and icon images (the other files under assets/img/) may be used free
+of charge in personal sites built from this site's template ("Build your garage"); they may
+not be sold on their own or redistributed as a separate template or product.
 
 Yazı tipleri kendi lisanslarıyla gelir (SIL Open Font License): assets/fonts/*-OFL.txt
 Fonts come with their own licenses (SIL Open Font License): assets/fonts/*-OFL.txt

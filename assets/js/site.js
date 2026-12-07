@@ -563,7 +563,7 @@
 
   // ===================================================================== ZİYARET SAYACI (GoatCounter, çerezsiz; sadece yayında)
   const NOTRACK = 'garage-notrack';
-  const canCount = () => !!(G.analytics && G.analytics.goatcounter) && /(^|\.)github\.io$/.test(location.hostname) && !G.store.get(NOTRACK);
+  const canCount = () => !!(G.analytics && G.analytics.goatcounter) && /(^|\.)github\.io$/.test(location.hostname) && !G.store.get(NOTRACK) && window.self === window.top;   // önizleme çerçevesi sayılmaz
   if (canCount()) window.addEventListener('load', () => {
     const s = document.createElement('script');
     s.async = true; s.src = 'https://gc.zgo.at/count.js';

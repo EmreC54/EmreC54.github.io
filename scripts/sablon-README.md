@@ -1,0 +1,47 @@
+# Garage — kişisel site şablonu
+
+Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel site. Sade HTML, CSS ve JavaScript ile yazıldı; bağımlılığı yok, GitHub Pages'te ücretsiz yayınlanır.
+
+Şablonu hazırlayan: [Emre Çuhadar](https://emrec54.github.io) · Kolay kurulum sihirbazı: **[emrec54.github.io/kur.html](https://emrec54.github.io/kur.html)**
+
+## Kurulum (5 dakika)
+
+1. Sağ üstteki **Use this template → Create a new repository** düğmesine bas.
+   Depo adını **`kullanıcı-adın.github.io`** yap (ör. `deniz.github.io`). Böylece site doğrudan `https://kullanıcı-adın.github.io` adresinde açılır.
+2. Yeni depoda **Settings → Pages → Build and deployment → Source: GitHub Actions** seç.
+3. **Settings → Actions → General → Workflow permissions** bölümünde **Read and write permissions** seç ve kaydet
+   (Kişiselleştir iş akışı adını dosyalara yazabilsin diye).
+4. `icerik.json` dosyasını aç (kalem simgesi) ve kendi bilgilerinle değiştir.
+   En kolayı: [sihirbazda](https://emrec54.github.io/kur.html) formu doldur, **icerik.json'u kopyala** de ve dosyanın içeriğini onunla değiştir.
+5. **Commit changes**. Birkaç dakika içinde:
+   - **Kişiselleştir** iş akışı sayfalardaki adı, kullanıcı adını, e-postayı, şehri ve bağlantıları senin bilgilerinle değiştirir,
+   - **Yayınla** iş akışı siteyi yayınlar ve monitördeki ekran görüntülerini senin garajınla yeniden çeker.
+
+İlerlemeyi **Actions** sekmesinden izleyebilirsin. İkisi de yeşil olunca siten hazır.
+
+## Sonra
+
+- **Yazı eklemek ve metinleri değiştirmek:** `https://kullanıcı-adın.github.io/admin/` adresindeki yönetim paneli (kurulumu: `docs/yazi-ekleme.md`). Panelin anahtarı (token) sadece sende kalmalı.
+- **Ziyaretçi defteri (isteğe bağlı):** [giscus.app](https://giscus.app) üzerinden kendi deponu bağla, çıkan `repoId` ve `categoryId` değerlerini `config.js` içindeki `giscus` bölümüne yaz.
+- **Ziyaret sayacı (isteğe bağlı):** [GoatCounter](https://www.goatcounter.com) hesabı aç, kodunu `config.js` içindeki `analytics.goatcounter` alanına yaz.
+- **Bilgisayarda denemek:** `node scripts/build.mjs` sonra `_site` klasörünü herhangi bir sunucuyla aç (ör. `npx serve _site`).
+
+## Lisans
+
+Kod MIT lisanslıdır (`LICENSE`). Garaj görselleri bu şablonla kurulan kişisel sitelerde kullanılabilir; ayrıca satılamaz ve başka bir şablon olarak dağıtılamaz.
+Altbilgideki küçük **"Garage şablonu · Emre Çuhadar"** bağlantısını bırakman rica edilir (zorunlu değil).
+
+---
+
+# Garage — personal site template (English)
+
+A bilingual (TR/EN) personal site designed like a garage whose doors open. Plain HTML, CSS and JavaScript, no dependencies, free hosting on GitHub Pages.
+Easiest setup: the wizard at **[emrec54.github.io/kur.html](https://emrec54.github.io/kur.html)**.
+
+1. **Use this template → Create a new repository**, named **`your-username.github.io`**.
+2. **Settings → Pages → Source: GitHub Actions**.
+3. **Settings → Actions → General → Workflow permissions → Read and write permissions**.
+4. Replace `icerik.json` with your own (the wizard's **Copy icerik.json** button makes this easy) and commit.
+5. The **Kişiselleştir** (personalize) workflow puts your name and links into every page, then **Yayınla** (publish) deploys the site.
+
+Code is MIT licensed. The garage images may be used in personal sites built from this template; please keep the small "Garage template · Emre Çuhadar" footer link if you can (not required).

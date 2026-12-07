@@ -21,7 +21,7 @@ const errors = [], warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
-const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store']);
+const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store', '.kisi-son.json']);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -184,6 +184,11 @@ const ce = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '
     const line = Number.isFinite(pos) ? readFileSync('icerik.json', 'utf8').slice(0, pos).split('\n').length : null;
     err('icerik.json okunamadı' + (line ? ` (satır ${line} civarı)` : '') + ': ' + e.message + ' — çoğu zaman eksik/fazla virgül ya da tırnaktır');
     ICERIK = null; return;
+  }
+  if (ICERIK.kisi != null) {   // kimlik: şablon/kişiselleştirme bunu kullanır
+    const k = ICERIK.kisi;
+    if (typeof k !== 'object') err('icerik.json → kisi bir nesne olmalı');
+    else for (const f of ['ad', 'github', 'eposta']) if (!k[f] || typeof k[f] !== 'string') err('icerik.json → kisi.' + f + ' eksik');
   }
   const bi = (v, at) => { if (!v || typeof v !== 'object' || typeof v.tr !== 'string' || typeof v.en !== 'string') err(`icerik.json → ${at}: { "tr": "…", "en": "…" } olmalı`); };
   const ym = (v, at) => { if (v != null && v !== '' && !/^\d{4}(-\d{2})?$/.test(v)) err(`icerik.json → ${at}: "2026" ya da "2026-10" biçiminde olmalı`); };
@@ -486,8 +491,8 @@ const CSP_BASE = {
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:', 'blob:', 'https://*.goatcounter.com', 'https://gc.zgo.at', 'https://avatars.githubusercontent.com'],
   'font-src': ["'self'"],
-  'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://api.github.com', 'https://*.goatcounter.com'],
-  'frame-src': ['https://giscus.app'],
+  'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://geocoding-api.open-meteo.com', 'https://api.github.com', 'https://*.goatcounter.com'],
+  'frame-src': ["'self'", 'https://giscus.app'],
   'worker-src': ["'self'"], 'manifest-src': ["'self'"], 'media-src': ["'self'"],
   'object-src': ["'none'"], 'base-uri': ["'self'"], 'form-action': ["'self'"]
 };
@@ -506,6 +511,15 @@ const withOg = (h, f) => { const slug = f.replace(/^yazi\//, '').replace(/\.html
 for (const f of Object.keys(postPages)) writeFileSync(join(OUT, f), secure(stamp(withOg(postPages[f], f)), f));
 writeApi(OUT, version);
 if (existsSync(join(OUT, 'sw.js'))) writeFileSync(join(OUT, 'sw.js'), readFileSync(join(OUT, 'sw.js'), 'utf8').replace(/const VERSION = '[^']*';/, `const VERSION = '${version}';`));
+// "Garajını kur" sihirbazı için kişisel olmayan şablon paketi (sadece bu sitede; şablondan kurulan sitelerde sablon.mjs yok)
+if (existsSync('scripts/sablon.mjs')) {
+  try {
+    const { templateFiles } = await import('./sablon.mjs');
+    const t = templateFiles();
+    mkdirSync(join(OUT, 'kur'), { recursive: true });
+    writeFileSync(join(OUT, 'kur/sablon.json'), JSON.stringify({ surum: version, ...t }));
+  } catch (e) { err('şablon paketi üretilemedi: ' + e.message); }
+}
 if (process.env.GITHUB_SHA) {
   writeFileSync(join(OUT, 'build.json'), JSON.stringify({ sha: process.env.GITHUB_SHA, run: Number(process.env.GITHUB_RUN_NUMBER) || null, ref: process.env.GITHUB_REF_NAME || null, time: new Date().toISOString(), cache: version }, null, 2));
 }
