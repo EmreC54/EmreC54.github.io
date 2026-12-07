@@ -2,6 +2,7 @@
 // İletişim, Şema ve Kontrol Odası için ortak davranışlar.
 (function () {
   'use strict';
+  let giscusFrame = null;   // ziyaretçi defteri çerçevesi (yazı sayfası yorumları renderPost içinde erken kurulabilir)
   const G = window.GARAGE;
   const $ = (id) => document.getElementById(id);
   const esc = G.esc;
@@ -227,7 +228,6 @@
   }
 
   // =================================================================== ZİYARETÇİ DEFTERİ (giscus)
-  let giscusFrame = null;
   function mountGiscus(term, section) {
     const box = section ? section.querySelector('#guestbook') : $('guestbook');
     if (!box) return;

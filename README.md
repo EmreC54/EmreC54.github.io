@@ -47,6 +47,15 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 - **Lisans:** kod MIT (`LICENSE`); yazılar, `icerik.json` ve görseller kapsam dışı, hakları saklı.
 - **Yazı paylaşım görseli:** yayında her yazı için `assets/img/og/<slug>.png` çizilir (GitHub Actions'taki Chrome ile); LinkedIn'de yazının kendi başlığı görünür.
 
+## Garajını kur (şablon)
+
+Ziyaretçiler `kur.html` sayfasında bu siteyi kendi bilgileriyle kişiselleştirip kendi garajlarını kurabilir. Bu siteye hiçbir şey yazılmaz; her şey ziyaretçinin tarayıcısında olur.
+
+- `scripts/sablon.mjs` — bu sitenin kaynağından kişisel olmayan bir kopya üretir: ad, kullanıcı adı, e-posta, şehir, şirket ve okul örnek bir kişiyle ("Deniz Örnek") değişir; yazılar, kişisel metinler, kişisel görseller, ziyaretçi defteri ve sayaç ayarları çıkarılır. Her yayında `_site/kur/sablon.json` olarak paketlenir (sihirbaz bunu okur). `node scripts/sablon.mjs klasör` aynı şablonu bir klasöre yazar (EmreC54/garage-sablon deposunu güncellemek için).
+- `assets/js/kisilik.js` — kimlik değiştirme kütüphanesi (Türkçe ekler dahil: Emre’nin → Ayşe’nin, Çuhadar’ın → Kaya’nın).
+- `scripts/kisisellestir.mjs` + `.github/workflows/kisisellestir.yml` — sadece şablondan kurulan sitelerde: `icerik.json` içindeki `kisi` değişince bütün dosyalardaki kimliği günceller.
+- `scripts/ekran.mjs` — her yayında açılış monitöründeki ekran görüntülerini ve paylaşım görselini (`og.jpg`) Chrome ile yeniden çeker; site değiştikçe kareler de güncel kalır.
+
 ## API
 `scripts/build.mjs` her yayında `config.js` ve `posts/index.json`'dan şu dosyaları üretir (Türkçe `api/`, İngilizce `api/en/`):
 `index.json`, `emre.json`, `stack.json`, `experience.json`, `posts.json`, `cv.json` (JSON Resume v1.0.0), `health.json` ve `api/openapi.json`.
