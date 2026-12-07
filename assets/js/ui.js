@@ -150,6 +150,7 @@
     { id: 'kontrol-odasi', href: 'kontrol-odasi.html', icon: 'gauge', t: ['Kontrol Odası', 'Control Room'], s: ['Bu sitenin canlı metrikleri ve logları', 'Live metrics and logs of this site'], k: 'metrics metrik grafana prometheus graylog log telemetri' },
     { id: 'veri-odasi', href: 'veri-odasi.html', icon: 'db', t: ['Veri Odası: SQL ve MongoDB', 'Data Room: SQL and MongoDB'], s: ['Sitenin verisini sorgula', 'Query the site’s data'], k: 'veri data sql mongo mongodb sorgu query veritabani database select join aggregate' },
     { id: 'api', href: 'api.html', icon: 'api', t: ['API: gerçek JSON uçları', 'API: real JSON endpoints'], s: ['Swagger tarzı belge, dene düğmesi', 'Swagger-style docs, try it'], k: 'api json swagger openapi rest curl endpoint uc' },
+    { id: 'kur', href: 'kur.html', icon: 'garage', t: ['Garajını kur', 'Build your garage'], s: ['Bu siteyi kendi bilgilerinle kendi siten yap', 'Turn this site into your own'], k: 'kur build sablon template kopya copy kendi own site garaj yap olustur create' },
     { id: 'cv', href: 'cv.html', icon: 'file', t: ['CV', 'CV / Résumé'], s: ['Tek sayfa, yazdırılabilir', 'One page, printable'], k: 'ozgecmis resume pdf' },
     { id: 'giris', href: 'index.html', icon: 'eye', t: ['Giriş sahnesi', 'Intro scene'], s: ['Masadaki bilgisayar', 'The computer on the desk'], k: 'intro masa desk 3d' }
   ];
