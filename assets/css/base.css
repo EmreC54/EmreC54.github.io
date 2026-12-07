@@ -373,3 +373,15 @@ html.lite .pl-pin .pl-ping { animation: none; }
 .xr-x kbd { font-size: 10.5px; }
 @media (max-width: 1099px) { .xr-banner { bottom: calc(78px + env(safe-area-inset-bottom)); } }
 @media print { .xray-layer, .xr-banner { display: none !important; } }
+
+/* Yeni sürüm bildirimi */
+.update-bar {
+  position: fixed; left: 50%; bottom: 22px; z-index: 120; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 12px;
+  font-size: 14px; color: var(--text-hi, #f3f1ea); background: rgba(18, 19, 22, .96); border: 1px solid rgba(242, 179, 61, .45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55); animation: update-in .35s ease-out both;
+}
+.update-x { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+.update-x:hover { background: rgba(255, 255, 255, .08); }
+@keyframes update-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (prefers-reduced-motion: reduce) { .update-bar { animation: none; } }

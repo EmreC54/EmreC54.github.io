@@ -20,6 +20,10 @@ window.GARAGE = {
   // İstemezsen enabled: false yap.
   weather: { enabled: true, latitude: 40.7654, longitude: 29.9408 },
 
+  // Ziyaret sayacı (GoatCounter; çerezsiz, ücretsiz). goatcounter.com'da "emrec54" kodlu hesap açınca çalışmaya başlar.
+  // Sadece yayındaki sitede sayar (yerelde değil). Kapatmak için goatcounter: '' yap.
+  analytics: { goatcounter: 'emrec54' },
+
   // Gün döngüsü sınırları (Kocaeli saatiyle)
   phases: { morning: 6, day: 10, evening: 17, night: 20 },
 

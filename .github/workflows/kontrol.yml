@@ -1,0 +1,18 @@
+# Pull request kontrolü: merge etmeden önce siteyi yayındaki gibi derler (kırık bağlantı, yazı başlıkları,
+# icerik.json, API). Kırmızıysa merge etme — hata mesajı neyin bozuk olduğunu söyler.
+name: Kontrol
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Siteyi derle ve kontrol et
+        run: OG=0 node scripts/build.mjs
