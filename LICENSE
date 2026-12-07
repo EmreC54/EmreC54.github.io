@@ -1,0 +1,39 @@
+MIT License — sadece KOD için / for the CODE only
+
+Copyright (c) 2026 Emre Çuhadar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+KAPSAM DIŞI / NOT COVERED
+
+Bu lisans şunları KAPSAMAZ; hakları Emre Çuhadar'a aittir, izinsiz kullanılamaz:
+This license does NOT cover the following; all rights reserved by Emre Çuhadar:
+
+  - posts/          (yazılar / blog posts)
+  - icerik.json     (kişisel metinler, özgeçmiş / personal texts, résumé)
+  - assets/img/     (görseller / images), assets/screen/ (ekran görüntüleri / screenshots)
+
+Yazı tipleri kendi lisanslarıyla gelir (SIL Open Font License): assets/fonts/*-OFL.txt
+Fonts come with their own licenses (SIL Open Font License): assets/fonts/*-OFL.txt
+
+Kendi garajını kurarsan sayfanın altındaki "Garage şablonu · Emre Çuhadar" bağlantısını
+bırakman rica edilir (zorunlu değil).
+If you build your own garage, keeping the small "Garage template · Emre Çuhadar" link in
+the footer is appreciated (not required).

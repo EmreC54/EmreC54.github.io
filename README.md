@@ -38,6 +38,15 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 - Ayarlar: `admin/config.yml`. Panel arama motorlarına kapalı (`robots.txt`).
 - Yazı dosyaları `posts/*.md`: en üstte başlık bölümü (title, date, summary, tags), altında metin. `posts/index.json` bunlardan üretilir. Elle yazmak için: `docs/yazi-ekleme.md`.
 
+## Güvenlik, gizlilik, lisans
+- **İçerik güvenlik politikası (CSP):** yayında her sayfaya eklenir. Sayfa sadece kendi dosyalarını ve izinli birkaç hizmeti (GoatCounter, giscus, Open-Meteo, GitHub API) yükleyebilir; satır içi betikler parmak iziyle tek tek izinlidir. Yeni bir dış hizmet eklersen `scripts/build.mjs` → `CSP_BASE`'e ekle.
+- **Pull request kontrolü:** `.github/workflows/kontrol.yml` her pull request'te siteyi derler; kırmızıysa merge etme. **Dependabot** (`.github/dependabot.yml`) yayın araçlarının yeni sürümleri için haftalık pull request açar.
+- **Ana dalı koru (önerilir, bir kez):** Settings → Rules → Rulesets → New branch ruleset → Target: `main` → "Require a pull request before merging" + "Require status checks to pass" (Kontrol / build).
+- **Gizlilik:** `gizlilik.html` — site çerez kullanmaz; dışarıya giden istekler listelidir. Ziyaretçi sayacı bu sayfadan tarayıcı bazında kapatılabilir.
+- **Ziyaret sayacı (GoatCounter):** goatcounter.com → Sign up → Code: **emrec54** (adres `emrec54.goatcounter.com` olur). Sayaç yayındaki sitede kendiliğinden çalışır; panelden ziyaretleri görürsün. Kapatmak: `config.js` → `analytics.goatcounter: ''`.
+- **Lisans:** kod MIT (`LICENSE`); yazılar, `icerik.json` ve görseller kapsam dışı, hakları saklı.
+- **Yazı paylaşım görseli:** yayında her yazı için `assets/img/og/<slug>.png` çizilir (GitHub Actions'taki Chrome ile); LinkedIn'de yazının kendi başlığı görünür.
+
 ## API
 `scripts/build.mjs` her yayında `config.js` ve `posts/index.json`'dan şu dosyaları üretir (Türkçe `api/`, İngilizce `api/en/`):
 `index.json`, `emre.json`, `stack.json`, `experience.json`, `posts.json`, `cv.json` (JSON Resume v1.0.0), `health.json` ve `api/openapi.json`.

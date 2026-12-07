@@ -21,7 +21,7 @@ const errors = [], warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
-const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', 'README.md', 'docs', 'posts/_sablon.md', 'posts/README.md', '.DS_Store']);
+const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store']);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -116,7 +116,7 @@ const POST_FILES = live.map((p) => 'yazi/' + p.slug + '.html');   // her yazın�
 const GENERATED = new Set(['feed.xml', 'sitemap.xml', 'robots.txt', 'assets/js/icerik.js', 'posts/index.json', ...API_FILES, ...POST_FILES]);   // build.json: depodaki yer tutucu, CI'da gerçek bilgiyle değişir
 for (const f of pages) {
   const html = readFileSync(f, 'utf8');
-  for (const m of html.matchAll(/\s(href|src)=(?!["'])([^\s>]*)/g)) err(`${f}: tırnaksız ${m[1]} → ${m[2] || '(boş)'}`);
+  for (const m of html.matchAll(/\s(href|src)=(?!["']|&quot;)([^\s>]*)/g)) err(`${f}: tırnaksız ${m[1]} → ${m[2] || '(boş)'}`);
   for (const m of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     const raw = m[1];
     if (/^(https?:|mailto:|tel:|data:|javascript:|#)/i.test(raw)) continue;
@@ -341,6 +341,39 @@ const writeApi = (dir, version) => {
 // openapi.json'daki her yol için iki dilde de dosya üretildi mi?
 if (cfg) for (const path of Object.keys(api['api/openapi.json'].paths)) for (const b of ['api', 'api/en']) if (path !== '/health.json' && !api[b + path]) err('API: ' + b + path + ' üretilemedi');
 
+// ------------------------------------------------------------------ 4b. Yazı başına paylaşım görseli (og)
+// Makinede Chrome varsa (GitHub Actions'ta hep var) her yazı için 1200×630 bir kart çizilir: LinkedIn'de yazının kendi başlığı görünür.
+// Chrome yoksa sitenin genel paylaşım görseli kullanılır; yayın durmaz.
+const ogImages = {};
+function renderOgCards(outDir) {
+  const chrome = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find((b) => { try { execSync('command -v ' + b, { stdio: 'ignore' }); return true; } catch (e) { return false; } });
+  if (!chrome || process.env.OG === '0' || !live.length) { if (!chrome && live.length) warn('Chrome bulunamadı — yazılar genel paylaşım görselini kullanacak'); return; }
+  const tmp = join(ROOT, '.og-tmp'); mkdirSync(tmp, { recursive: true });
+  const font = (f) => 'file://' + join(ROOT, 'assets/fonts', f).split(sep).join('/');
+  const fmt = (d) => { const [y, m, g] = d.split('-'); return +g + ' ' + MON.tr[+m - 1] + ' ' + y; };
+  mkdirSync(join(outDir, 'assets/img/og'), { recursive: true });
+  for (const p of live) {
+    const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(${font('BigShoulders-Bold.woff')})}@font-face{font-family:M;src:url(${font('JetBrainsMono-Regular.woff')})}@font-face{font-family:I;src:url(${font('Inter-Regular.woff')})}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0d0e11}
+.bg{position:absolute;inset:0;background:radial-gradient(70% 90% at 15% 0%,rgba(242,179,61,.16),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 32px),linear-gradient(#15171b,#0b0c0f)}
+.k{position:absolute;left:72px;top:70px;font:20px M;color:#f2b33d;letter-spacing:.08em}
+h1{position:absolute;left:72px;right:72px;top:118px;margin:0;font:700 ${p.title.length > 48 ? 70 : 84}px/1 B;color:#f3f1ea;text-transform:uppercase;letter-spacing:.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.m{position:absolute;left:72px;bottom:70px;font:22px I;color:#c8cbd0}.m b{color:#f2b33d;font-weight:400}
+.u{position:absolute;right:72px;bottom:70px;font:20px M;color:#4fd18b}
+.t{position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(135deg,#f2b33d 0 18px,#121316 18px 36px)}
+</style></head><body><div class="bg"></div><div class="k">// SEYİR DEFTERİ · EMRE ÇUHADAR</div><h1>${htmlEsc(p.title)}</h1>
+<div class="m">${fmt(p.date)}${(p.tags || []).slice(0, 4).map((t) => ' &nbsp;<b>#' + htmlEsc(t) + '</b>').join('')}</div><div class="u">emrec54.github.io</div><div class="t"></div></body></html>`;
+    const src = join(tmp, p.slug + '.html'), out = join(outDir, 'assets/img/og', p.slug + '.png');
+    writeFileSync(src, html);
+    try {
+      execSync(`${chrome} --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --screenshot="${out}" "file://${src}"`, { stdio: 'ignore', timeout: 30000 });
+      if (existsSync(out)) ogImages[p.slug] = 'assets/img/og/' + p.slug + '.png';
+    } catch (e) { warn('paylaşım görseli çizilemedi: ' + p.slug); }
+  }
+  rmSync(tmp, { recursive: true, force: true });
+}
+
 // ------------------------------------------------------------------ 5. Yazı sayfaları: yazi/<slug>.html
 // Her yazı için arama motorlarının okuyabileceği, paylaşılınca başlığı ve özeti görünen statik bir sayfa.
 // Şablon yazi.html; içerik blog.js'in kendi Markdown çeviricisiyle (Node'da, vm içinde) önceden çizilir.
@@ -445,8 +478,32 @@ const version = 'garage-' + hash.digest('hex').slice(0, 12);
 // Sürüm etiketi: CSS/JS adreslerine ?v=… eklenir; yeni yayında tarayıcı eski dosyayı önbellekten getiremez
 const vTag = version.slice(7);
 const stamp = (html) => html.replace(/(\s(?:href|src)=")((?:\.\.\/)?(?:assets\/(?:css|js)\/[\w.-]+\.(?:css|js)|config\.js))"/g, '$1$2?v=' + vTag + '"');
-for (const f of htmlOut) writeFileSync(join(OUT, f), stamp(applyContent(readFileSync(join(ROOT, f), 'utf8'), f)));
-for (const f of Object.keys(postPages)) writeFileSync(join(OUT, f), stamp(postPages[f]));
+// Güvenlik: her sayfaya içerik güvenlik politikası (CSP). Sayfa sadece kendi dosyalarını ve izin verilen birkaç hizmeti yükleyebilir;
+// satır içi betikler parmak iziyle (sha256) tek tek izinlidir. Yönetim paneli (admin/) kendi kurallarıyla çalışır, dokunulmaz.
+const CSP_BASE = {
+  'default-src': ["'self'"],
+  'script-src': ["'self'", 'https://gc.zgo.at', 'https://giscus.app'],
+  'style-src': ["'self'", "'unsafe-inline'"],
+  'img-src': ["'self'", 'data:', 'blob:', 'https://*.goatcounter.com', 'https://gc.zgo.at', 'https://avatars.githubusercontent.com'],
+  'font-src': ["'self'"],
+  'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://api.github.com', 'https://*.goatcounter.com'],
+  'frame-src': ['https://giscus.app'],
+  'worker-src': ["'self'"], 'manifest-src': ["'self'"], 'media-src': ["'self'"],
+  'object-src': ["'none'"], 'base-uri': ["'self'"], 'form-action': ["'self'"]
+};
+function secure(html, f) {
+  if (f.startsWith('admin/')) return html;
+  const hashes = [];
+  for (const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)) hashes.push("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
+  const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + (k === 'script-src' ? v.concat(hashes) : v).join(' ')).join('; ');
+  return html.replace(/<meta charset="utf-8">(\s*<base [^>]*>)?/, (m0) => m0 + '\n  <meta http-equiv="Content-Security-Policy" content="' + pol + '">\n  <meta name="referrer" content="strict-origin-when-cross-origin">');
+}
+for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(applyContent(readFileSync(join(ROOT, f), 'utf8'), f)), f));
+renderOgCards(OUT);
+const withOg = (h, f) => { const slug = f.replace(/^yazi\//, '').replace(/\.html$/, ''); const img = ogImages[slug]; if (!img) return h;
+  return h.replace(/(<meta property="og:image" content=")[^"]*"/, '$1' + SITE + '/' + img + '"').replace(SITE + '/assets/img/og.jpg', SITE + '/' + img)
+    .replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="' + SITE + '/' + img + '">'); };
+for (const f of Object.keys(postPages)) writeFileSync(join(OUT, f), secure(stamp(withOg(postPages[f], f)), f));
 writeApi(OUT, version);
 if (existsSync(join(OUT, 'sw.js'))) writeFileSync(join(OUT, 'sw.js'), readFileSync(join(OUT, 'sw.js'), 'utf8').replace(/const VERSION = '[^']*';/, `const VERSION = '${version}';`));
 if (process.env.GITHUB_SHA) {

@@ -124,6 +124,18 @@
     }, { passive: true });
   });
 
+  // Telefonda bir kata inince o katın ortadaki kapısı kendiliğinden aralansın (zemin kat açılışta zaten aralanıyor)
+  if ('IntersectionObserver' in window) {
+    const stio = new IntersectionObserver((entries) => {
+      if (!mqMobile.matches || G.reduce) return;
+      entries.forEach((en) => {
+        const f = FLOORS.find((x) => x.track && x.track.closest('.garage-stage') === en.target);
+        if (f && en.isIntersecting && en.intersectionRatio > .55 && !(current && f.bays.includes(current))) setOpen(centered(f));
+      });
+    }, { threshold: [.55, .7] });
+    document.querySelectorAll('.garage-stage').forEach((st) => stio.observe(st));
+  }
+
   // =================================================================== KATLAR (asansör paneli)
   const lift = document.querySelector('.lift'), floorEls = Array.from(document.querySelectorAll('.floor[data-floor]'));
   function goFloor(n) {

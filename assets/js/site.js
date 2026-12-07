@@ -548,7 +548,36 @@
   // ===================================================================== SERVICE WORKER (çevrimdışı açılış; sadece yayında)
   if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname) && location.protocol !== 'file:') {
     window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* engellendiyse sorun değil */ }); });
+    // Yeni sürüm yayına çıktıysa yeni service worker devralır: sayfayı yenilemeyi öner (ilk kurulumda değil)
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || document.querySelector('.update-bar')) return;
+      const bar = document.createElement('div');
+      bar.className = 'update-bar'; bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span>' + G.t('Sitenin yeni sürümü yayında.', 'A new version of the site is live.') + '</span><button type="button" class="btn btn-sm btn-primary" data-reload>' + G.t('Yenile', 'Reload') + '</button><button type="button" class="update-x" aria-label="' + G.t('Kapat', 'Close') + '">×</button>';
+      bar.querySelector('.update-x').addEventListener('click', () => bar.remove());
+      document.body.appendChild(bar);
+    });
   }
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-reload]')) location.reload(); });
+
+  // ===================================================================== ZİYARET SAYACI (GoatCounter, çerezsiz; sadece yayında)
+  const NOTRACK = 'garage-notrack';
+  const canCount = () => !!(G.analytics && G.analytics.goatcounter) && /(^|\.)github\.io$/.test(location.hostname) && !G.store.get(NOTRACK);
+  if (canCount()) window.addEventListener('load', () => {
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://gc.zgo.at/count.js';
+    s.dataset.goatcounter = 'https://' + G.analytics.goatcounter + '.goatcounter.com/count';
+    document.head.appendChild(s);
+  });
+  function notrackLabel(btn) { btn.textContent = G.store.get(NOTRACK) ? G.t('Bu tarayıcıda sayma kapalı — aç', 'Counting is off in this browser — turn on') : G.t('Bu tarayıcıda saymayı kapat', 'Stop counting in this browser'); }
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-notrack]').forEach(notrackLabel));
+  document.addEventListener('garage:lang', () => document.querySelectorAll('[data-notrack]').forEach(notrackLabel));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-notrack]'); if (!b) return;
+    if (G.store.get(NOTRACK)) G.store.set(NOTRACK, ''); else G.store.set(NOTRACK, '1');
+    notrackLabel(b);
+  });
 
   // ===================================================================== ROTALAR, ZİYARETLER, ANLATIM
   // İki rota: seni tanımak isteyenler (Tanış) ve sistemi kurcalamak isteyenler (Kurcala)
