@@ -18,7 +18,7 @@
 
   // =================================================================== DERİNLİK: toz + arka plan paralaksı
   const bg = document.querySelector('.bg-scene'), canvas = $('dust');
-  const dust = canvas && window.GarageFX ? window.GarageFX.dust(canvas, { count: window.innerWidth < 700 ? 25 : 55 }) : null;
+  const dust = canvas && window.GarageFX ? window.GarageFX.dust(canvas, { count: window.innerWidth < 700 ? 25 : 55, fps: 30 }) : null;
   let q = false, mx = 0, my = 0;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;

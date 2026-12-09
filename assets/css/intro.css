@@ -24,6 +24,12 @@ html, body { margin: 0; height: 100%; background: #050607; overflow: hidden; }
 .plate {
   position: absolute; inset: 0; width: 1408px; height: 768px; display: block;
   user-select: none; -webkit-user-drag: none;
+}
+/* Görselin üst ve alt kenarı koyulaşarak arka plana karışır. Eskiden maske (mask-image) idi:
+   maske her karede ayrı bir çizim geçişi demek; düz bir geçiş katmanı aynı görüntüyü bedavaya verir. */
+.plate-fade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#07080a, rgba(7, 8, 10, 0) 5%, rgba(7, 8, 10, 0) 95%, #07080a); }
+body.scene-fit .plate-fade { display: none; }
+body.scene-fit .plate, body.scene-fit .focus-wrap {
   -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
           mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
 }
@@ -42,12 +48,9 @@ body.booting .lights, body.booting .leds { opacity: 0; }
 @keyframes breathe {
   0%, 100% { opacity: .88; } 45% { opacity: 1; } 48% { opacity: .7; } 50% { opacity: .97; } 75% { opacity: .84; }
 }
-.beam {
+.beam {   /* ışık hüzmesi: yamuk biçim SVG'de (clip-path her karede ek çizim geçişi demekti) */
   position: absolute; width: var(--w); height: var(--h); transform: translateX(-50%); transform-origin: 50% 0;
-  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
-  background:
-    radial-gradient(60% 100% at 50% 0%, rgba(255, 210, 150, .16), transparent 80%),
-    linear-gradient(180deg, rgba(255, 205, 140, .10), transparent);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffcd8c' stop-opacity='.10'/%3E%3Cstop offset='1' stop-color='%23ffcd8c' stop-opacity='0'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='50' cy='0' r='100' gradientUnits='userSpaceOnUse' gradientTransform='translate(50 0) scale(.6 1) translate(-50 0)'%3E%3Cstop offset='0' stop-color='%23ffd296' stop-opacity='.16'/%3E%3Cstop offset='.8' stop-color='%23ffd296' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpolygon points='44,0 56,0 100,100 0,100' fill='url(%23l)'/%3E%3Cpolygon points='44,0 56,0 100,100 0,100' fill='url(%23r)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   animation: sway 9s ease-in-out infinite; animation-delay: var(--d);
 }
 @keyframes sway { 0%, 100% { transform: translateX(-50%) rotate(1.2deg); } 50% { transform: translateX(-50%) rotate(-1.2deg); } }
@@ -95,44 +98,41 @@ body.booting .banner { opacity: 0; }
 .banner-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #4FD18B; box-shadow: 0 0 8px #4FD18B; animation: led 2.4s steps(2) infinite; }
 
 /* ---------- Kavisli monitör ekranı ---------- */
-/* .curved boyutsuz bir 3B kap; şeritlerin konumu, derinliği ve doku dilimi intro.js'te hesaplanır. */
-.curved { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; pointer-events: none; --bOn: 0; --hov: 0; }
-.strip { position: absolute; pointer-events: none; background: #08090b; backface-visibility: hidden; }
-.strip::before, .strip::after {
-  content: ""; position: absolute; inset: 0; background-repeat: no-repeat;
+/* .curved boyutsuz bir kap; şeritlerin konumu ve doku dilimi intro.js'te hesaplanır.
+   İki katman: A (alttaki kare) ve B (üstte, opaklıkla gelen yeni kare). Şeritler düz: ek çizim geçişi yok. */
+.curved, .scr { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.curved { --hov: 0; }
+.scr.b { opacity: 0; transition: opacity .7s ease; will-change: opacity; }
+.scr.b.on { opacity: 1; }
+.strip {
+  position: absolute; display: block; background-color: #08090b; background-repeat: no-repeat;
+  background-image:
+    linear-gradient(rgba(0,0,0,var(--sh)), rgba(0,0,0,var(--sh))),
+    linear-gradient(rgba(255,255,255,calc(var(--gl) + var(--hov) * .06)), rgba(255,255,255,calc(var(--gl) + var(--hov) * .06))),
+    linear-gradient(180deg, rgba(255,255,255,.05), transparent 30%, transparent 70%, rgba(0,0,0,.30)),
+    var(--shot, none);
   background-size: 100% 100%, 100% 100%, 100% 100%, var(--bw) 100%;
   background-position: 0 0, 0 0, 0 0, var(--bx) 0;
 }
-.strip::before {
-  background-image:
-    linear-gradient(rgba(0,0,0,var(--sh)), rgba(0,0,0,var(--sh))),
-    linear-gradient(rgba(255,255,255,calc(var(--gl) + var(--hov) * .06)), rgba(255,255,255,calc(var(--gl) + var(--hov) * .06))),
-    linear-gradient(180deg, rgba(255,255,255,.05), transparent 30%, transparent 70%, rgba(0,0,0,.30)),
-    var(--shotA);
-}
-.strip::after {
-  background-image:
-    linear-gradient(rgba(0,0,0,var(--sh)), rgba(0,0,0,var(--sh))),
-    linear-gradient(rgba(255,255,255,calc(var(--gl) + var(--hov) * .06)), rgba(255,255,255,calc(var(--gl) + var(--hov) * .06))),
-    linear-gradient(180deg, rgba(255,255,255,.05), transparent 30%, transparent 70%, rgba(0,0,0,.30)),
-    var(--shotB);
-  opacity: var(--bOn); transition: opacity .7s ease;
-}
-.strip.first, .strip.first::before, .strip.first::after { border-radius: 6px 0 0 6px; }
-.strip.last, .strip.last::before, .strip.last::after { border-radius: 0 6px 6px 0; }
+.strip.first { border-radius: 6px 0 0 6px; }
+.strip.last { border-radius: 0 6px 6px 0; }
 
-/* Tıklama efekti katmanı (ekranın önünde, kavisli kırpılmış) */
-.screen-fx { position: absolute; overflow: hidden; pointer-events: none; }
-.screen-flash { position: absolute; inset: 0; background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(255, 236, 200, .9), rgba(242, 179, 61, .3) 25%, transparent 60%); opacity: 0; }
-.screen-flash.go { animation: flash .9s ease-out forwards; }
-@keyframes flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
-.ripple {
-  position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; pointer-events: none;
-  border: 2px solid rgba(255, 220, 160, .9); box-shadow: 0 0 24px rgba(242,179,61,.7);
-  animation: ripple 1s cubic-bezier(.2,.8,.2,1) forwards;
+/* İçeri girerken ekranın düz kopyası büyüyüp görüntüyü kaplar (intro.js → enter) */
+.takeover {
+  position: fixed; z-index: 30; left: 0; top: 0; width: 0; height: 0; pointer-events: none; visibility: hidden;
+  border-radius: 10px; background: #08090b center / cover no-repeat; transform-origin: 50% 50%; will-change: transform;
+  box-shadow: 0 0 60px rgba(242, 179, 61, .25);
 }
-.ripple.r2 { animation-delay: .12s; opacity: 0; }
-@keyframes ripple { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(60); opacity: 0; } }
+.takeover.on { visibility: visible; }
+.takeover::before {   /* tıklanan noktadan yayılan ışık */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(255, 236, 200, .75), rgba(242, 179, 61, .22) 28%, transparent 62%);
+  opacity: 0;
+}
+.takeover.on::before { animation: takeover-flash .7s ease-out forwards; }
+@keyframes takeover-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+.takeover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #0b0c0f; opacity: 0; transition: opacity .22s ease; }
+.takeover.dark::after { opacity: 1; }
 
 .screen-hit { position: absolute; left: 329px; top: 118px; width: 749px; height: 432px; background: transparent; border: 0; border-radius: 10px; cursor: pointer; }
 .bezel-light {
@@ -145,11 +145,15 @@ body.hovering .bezel-light { opacity: 1; }
 /* ---------- Atmosfer ---------- */
 .dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 1.5s; }
 body.booting .dust { opacity: 0; }
-.grain {
-  position: absolute; inset: 0; pointer-events: none; opacity: .045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.grain { display: none; }
+/* Kenar karartması + film greni tek katmanda (gren SVG'nin içinde %4,5 opak) */
+.vignette {
+  position: absolute; inset: 0; pointer-events: none; transition: opacity .8s;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E"),
+    radial-gradient(110% 85% at 50% 45%, transparent 50%, rgba(0,0,0,.78));
 }
-.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(110% 85% at 50% 45%, transparent 50%, rgba(0,0,0,.78)); transition: opacity .8s; }
+html.lite .vignette { background-image: radial-gradient(110% 85% at 50% 45%, transparent 50%, rgba(0,0,0,.78)); }
 .blackout { position: absolute; inset: 0; pointer-events: none; background: #0b0c0f; opacity: 0; transition: opacity .35s; }
 .blackout.on { opacity: 1; }
 
@@ -268,11 +272,7 @@ html.has-phase-image .boot-dark { opacity: 0; }
    ===================================================================== */
 /* Odak efekti: önceden bulanıklaştırılmış sahne, seçili nesnenin etrafında delikli bir maskeyle üstte.
    Maske sadece fare bir nesneye gelince bir kez değişir; her karede yeniden hesaplanan bir şey yok. */
-.focus-wrap {
-  position: absolute; inset: 0; pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
-          mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
-}
+.focus-wrap { position: absolute; inset: 0; pointer-events: none; }
 .focus-blur {
   position: absolute; left: 0; top: 0; width: 1408px; height: 768px; opacity: 0; transition: opacity .5s ease;
   filter: brightness(.78) saturate(.9);

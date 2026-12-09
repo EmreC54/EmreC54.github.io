@@ -352,6 +352,29 @@
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3000 + Math.random() * 600;
       src.connect(bp).connect(env(c, t, 0.002, 0.12, 0.025)).connect(c.destination); src.start(t);
     },
+    lift() {    // asansör: kapıların kayması + kabin motorunun uğultusu (~1,3 sn)
+      const c = ac(); if (!c || c.state !== 'running') return;
+      const t = c.currentTime;
+      [0, 0.95].forEach((d) => {   // kapanış ve açılış
+        const src = c.createBufferSource(); src.buffer = noise(c, 0.45);
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.8;
+        src.connect(bp).connect(env(c, t + d, 0.12, 0.05, 0.3)).connect(c.destination); src.start(t + d);
+      });
+      const hum = c.createOscillator(); hum.type = 'sawtooth'; hum.frequency.setValueAtTime(58, t + 0.4); hum.frequency.linearRampToValueAtTime(74, t + 0.75); hum.frequency.linearRampToValueAtTime(60, t + 1);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 200;
+      hum.connect(lp).connect(env(c, t + 0.4, 0.15, 0.07, 0.5)).connect(c.destination); hum.start(t + 0.4); hum.stop(t + 1.2);
+    },
+    ding() {    // asansör: varış zili (iki ton, metalik)
+      const c = ac(); if (!c || c.state !== 'running') return;
+      const t = c.currentTime;
+      [[1318.5, 0], [1046.5, 0.17]].forEach(([f, d]) => {
+        const e = env(c, t + d, 0.006, 0.09, 1.1); e.connect(c.destination);
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(e);
+        const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.76;
+        const g2 = c.createGain(); g2.gain.value = 0.22; o2.connect(g2).connect(e);
+        [o, o2].forEach((n) => { n.start(t + d); n.stop(t + d + 1.2); });
+      });
+    },
     blip(ok) {  // simülasyon: istek tamamlandı (isabet tiz, ıska pes)
       const c = ac(); if (!c || c.state !== 'running') return;
       const t = c.currentTime;
@@ -491,7 +514,14 @@
     history.replaceState(null, '', location.pathname + location.search + (id ? '#' + id : ''));
   });
   // Sayfalar arası geçiş (View Transitions, site.css): hafif modda atla
-  const skipVT = (e) => { if (e.viewTransition && G.lite()) e.viewTransition.skipTransition(); };
+  // Hedef sayfa geçişe katılmıyorsa (giriş sahnesi) tarayıcı geçişi iptal eder ve sözleri (promise) reddeder;
+  // yakalanmazsa konsola hata düşer. Sözleri sessizce yakala; hafif modda geçişi atla.
+  const skipVT = (e) => {
+    const vt = e.viewTransition;
+    if (!vt) return;
+    [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => { if (p && p.catch) p.catch(() => {}); });
+    if (G.lite()) { try { vt.skipTransition(); } catch (err) { /* zaten iptal */ } }
+  };
   window.addEventListener('pageswap', skipVT);
   window.addEventListener('pagereveal', skipVT);
   G.liteSource = () => (litePref || store.get(LITE) ? 'manual' : store.sget('garage-lite-auto') ? 'auto' : null);
@@ -502,6 +532,8 @@
     emit('lite', !!on);
   };
   if (litePref === 'on' || (!litePref && store.sget('garage-lite-auto'))) document.documentElement.classList.add('lite');
+  // "Garajını kur" sihirbazındaki küçük önizleme: süs efektleri kapalı (görünmezler, sadece yük olurlar)
+  if (/[?&]onizleme=1\b/.test(location.search)) document.documentElement.classList.add('lite');
   G.metrics.set('garage_quality', null, G.lite() ? 0 : 1);
   // Ölçüm: 2,5 sn boyunca kare say; düşükse 2 sn daha ölç (tek seferlik takılmalar yanıltmasın).
   // Sekme gizlenirse ya da arada 0,5 sn'den uzun boşluk olursa ölçüm iptal edilir.
@@ -522,10 +554,11 @@
   }
   function autoLite() {
     if (litePref || G.lite() || G.reduce || document.hidden) return;
+    // Eşik 30 kare/sn: altında hareketler gözle görülür şekilde takılır (eskiden 24'tü; 24-30 arası takılan cihazlar ağır modda kalıyordu)
     sampleFps(2500, (a) => {
-      if (a >= 24) return;
+      if (a >= 30) return;
       sampleFps(2000, (b) => {
-        if (b >= 24 || G.lite()) return;
+        if (b >= 30 || G.lite()) return;
         store.sset('garage-lite-auto', '1'); G.setLite(true);
         G.log('warn', 'low frame rate, lite mode on', { fps: +Math.max(a, b).toFixed(1) });
         if (G.toast) G.toast(G.t('Cihaz zorlanıyor gibi, ağır efektleri kapattım. Komut paletinden geri açabilirsin.', 'Your device seems to struggle, so heavy effects are off. Turn them back on from the command palette.'), 'zap');
@@ -533,6 +566,20 @@
     });
   }
   window.addEventListener('load', () => setTimeout(autoLite, 1500));
+
+  // Boşta: 40 sn hiçbir giriş (fare, dokunma, tuş, kaydırma) yoksa sürekli dönen süs animasyonları (lambalar, toz,
+  // ışık titremeleri, giriş sahnesinin kamerası) durur: ekran kartı ve pil boşuna çalışmasın. İlk harekette kaldığı yerden sürer.
+  let idleT = 0, lastWake = 0;
+  const goIdle = () => { document.documentElement.classList.add('idle'); emit('idle', true); };
+  const wake = () => {
+    const now = Date.now();
+    if (document.documentElement.classList.contains('idle')) { document.documentElement.classList.remove('idle'); emit('idle', false); }
+    else if (now - lastWake < 1000) return;   // fare hareketinde her olayda zamanlayıcı kurma
+    lastWake = now; clearTimeout(idleT); idleT = setTimeout(goIdle, 40000);
+  };
+  ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((ev) => window.addEventListener(ev, wake, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  wake();
 
   // ===================================================================== BUILD BİLGİSİ (CI üretir; yoksa sessizce yok sayılır)
   let buildP = null;

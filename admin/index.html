@@ -11,6 +11,19 @@
   <!-- Yönetim paneli: Sveltia CMS. Ayarlar aynı klasördeki config.yml'de.
        Giriş: "Sign In with Token" + GitHub kişisel erişim anahtarı (sadece bu depo, Contents: Read and write).
        Kaydettiğin her şey depoya commit olarak gider; GitHub Actions siteyi 1-2 dakikada yayınlar. -->
-  <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+  <!-- Sürüm sabit ve bütünlük özetli (integrity): paketin ileride kötü niyetli ya da bozuk bir sürümü yayınlansa bile
+       bu sayfa (anahtarını girdiğin yer) onu yüklemez. Güncellemek için sürüm numarası ve özet birlikte değişmeli. -->
+  <script>
+    // unpkg'ye ulaşılamazsa aynı sürüm (aynı özetle) jsDelivr'dan denenir
+    var CMS = { v: '5.6.8', sri: 'sha384-8TYoun+1p2Fd25e+YuU9o0Ac7lpKqP2CFswo3R8edUvyhUCxdQWQIKvbg7mz1Bo4' };
+    function cmsYedek() {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@sveltia/cms@' + CMS.v + '/dist/sveltia-cms.js';
+      s.integrity = CMS.sri; s.crossOrigin = 'anonymous';
+      s.onerror = function () { document.body.insertAdjacentHTML('beforeend', '<p style="font:16px/1.5 system-ui;padding:24px;color:#333">Yönetim paneli yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</p>'); };
+      document.body.appendChild(s);
+    }
+  </script>
+  <script src="https://unpkg.com/@sveltia/cms@5.6.8/dist/sveltia-cms.js" integrity="sha384-8TYoun+1p2Fd25e+YuU9o0Ac7lpKqP2CFswo3R8edUvyhUCxdQWQIKvbg7mz1Bo4" crossorigin="anonymous" onerror="cmsYedek()"></script>
 </body>
 </html>
