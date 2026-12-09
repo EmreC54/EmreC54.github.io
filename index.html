@@ -24,7 +24,7 @@
   <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
-  <link rel="preload" as="image" href="assets/img/garage-scene.avif" type="image/avif" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/garage-scene.avif" imagesrcset="assets/img/garage-scene.avif 1408w, assets/img/garage-scene-15x.avif 2112w, assets/img/garage-scene-2x.avif 2816w" imagesizes="(max-aspect-ratio: 1/1) 170vw, max(103vw, 189vh)" type="image/avif" fetchpriority="high">
   <link rel="preload" as="image" href="assets/screen/boot.webp">
   <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -46,7 +46,7 @@
   <div class="zoom" id="zoom">
     <div class="scene-wrap" id="sceneWrap">
       <div class="scene" id="scene">
-        <picture><source srcset="assets/img/garage-scene.avif" type="image/avif"><source srcset="assets/img/garage-scene.webp" type="image/webp"><img class="plate" src="assets/img/garage-scene.jpg" alt="" width="1408" height="768" draggable="false" fetchpriority="high"></picture>
+        <picture><source srcset="assets/img/garage-scene.avif 1408w, assets/img/garage-scene-15x.avif 2112w, assets/img/garage-scene-2x.avif 2816w" sizes="(max-aspect-ratio: 1/1) 170vw, max(103vw, 189vh)" type="image/avif"><source srcset="assets/img/garage-scene.webp 1408w, assets/img/garage-scene-15x.webp 2112w, assets/img/garage-scene-2x.webp 2816w" sizes="(max-aspect-ratio: 1/1) 170vw, max(103vw, 189vh)" type="image/webp"><img class="plate" src="assets/img/garage-scene.jpg" alt="" width="1408" height="768" draggable="false" fetchpriority="high"></picture>
         <div class="focus-wrap" aria-hidden="true"><img class="focus-blur" id="focusBlur" src="assets/img/garage-focus.jpg" alt="" width="1408" height="768" draggable="false" decoding="async" fetchpriority="low"></div>
         <div class="plate-fade" aria-hidden="true"></div>
         <div class="boot-dark" aria-hidden="true"></div>
@@ -97,7 +97,7 @@
           <div class="banner-status mono"><span class="dot" id="wsDot"></span><span id="clock">Kocaeli</span></div>
         </div>
 
-        <!-- Monitör: kavisli yüzey. intro.js ekranı 48 dikey şeride bölüp kavise göre boyutlar. -->
+        <!-- Monitör: kavisli yüzey. intro.js ekran görüntüsünü tuvale (canvas) ekranın kendi çözünürlüğünde, kavisli çizer. -->
         <div class="curved" id="screen" aria-hidden="true"></div>
         <button class="screen-hit" id="enter" type="button" aria-label="Bilgisayarın ekranına tıkla ve siteye gir" data-en-label="Click the computer screen to enter the site"></button>
         <div class="bezel-light" aria-hidden="true"></div>
