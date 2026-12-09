@@ -26,8 +26,8 @@
   <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
   <link rel="preload" as="image" href="assets/img/garage-scene.avif" type="image/avif" fetchpriority="high">
   <link rel="preload" as="image" href="assets/screen/boot.webp">
-  <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/intro.css">
   <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Person", "name": "Emre Çuhadar", "url": "https://emrec54.github.io/", "jobTitle": "Backend Software Developer", "worksFor": {"@type": "Organization", "name": "Seyir Mobil"}, "alumniOf": {"@type": "CollegeOrUniversity", "name": "Mehmet Akif Ersoy Üniversitesi"}, "address": {"@type": "PostalAddress", "addressLocality": "Kocaeli", "addressCountry": "TR"}, "email": "mailto:cuhadaremre54@gmail.com", "sameAs": ["https://github.com/EmreC54", "https://www.linkedin.com/in/emre-çuhadar-b49871297"], "knowsAbout": ["C#", ".NET", "ASP.NET Core", "Redis", "MongoDB", "Microsoft SQL Server", "Graylog", "Grafana", "Prometheus"]},{"@context": "https://schema.org", "@type": "WebSite", "name": "Garage by Emre Çuhadar", "url": "https://emrec54.github.io/", "inLanguage": ["tr", "en"]}]</script>
@@ -48,6 +48,7 @@
       <div class="scene" id="scene">
         <picture><source srcset="assets/img/garage-scene.avif" type="image/avif"><source srcset="assets/img/garage-scene.webp" type="image/webp"><img class="plate" src="assets/img/garage-scene.jpg" alt="" width="1408" height="768" draggable="false" fetchpriority="high"></picture>
         <div class="focus-wrap" aria-hidden="true"><img class="focus-blur" id="focusBlur" src="assets/img/garage-focus.jpg" alt="" width="1408" height="768" draggable="false" decoding="async" fetchpriority="low"></div>
+        <div class="plate-fade" aria-hidden="true"></div>
         <div class="boot-dark" aria-hidden="true"></div>
 
         <!-- Gün döngüsü katmanları (Kocaeli saatine göre sınıf: phase-morning/day/evening/night) -->
@@ -96,9 +97,8 @@
           <div class="banner-status mono"><span class="dot" id="wsDot"></span><span id="clock">Kocaeli</span></div>
         </div>
 
-        <!-- Monitör: kavisli yüzey. intro.js ekranı 48 dikey şeride bölüp 3B bir kavis üzerine dizer. -->
+        <!-- Monitör: kavisli yüzey. intro.js ekranı 48 dikey şeride bölüp kavise göre boyutlar. -->
         <div class="curved" id="screen" aria-hidden="true"></div>
-        <div class="screen-fx" id="screenFx" aria-hidden="true"><div class="screen-flash" id="flash"></div></div>
         <button class="screen-hit" id="enter" type="button" aria-label="Bilgisayarın ekranına tıkla ve siteye gir" data-en-label="Click the computer screen to enter the site"></button>
         <div class="bezel-light" aria-hidden="true"></div>
 
@@ -128,9 +128,9 @@
   </div>
 
   <canvas class="dust" id="dust" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
   <div class="vignette" aria-hidden="true"></div>
   <div class="blackout" id="blackout" aria-hidden="true"></div>
+  <div class="takeover" id="takeover" aria-hidden="true"></div>
 </div>
 
 <header class="intro-ui top">

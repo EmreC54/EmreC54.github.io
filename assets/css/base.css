@@ -5,13 +5,13 @@
    ===================================================================== */
 
 /* ---------- Fontlar (siteyle birlikte gelir; lisanslar assets/fonts/*-OFL.txt) ---------- */
-@font-face { font-family: 'Inter'; src: url(../fonts/Inter-Regular.woff) format('woff'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Inter'; src: url(../fonts/Inter-Medium.woff) format('woff'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Inter'; src: url(../fonts/Inter-SemiBold.woff) format('woff'); font-weight: 600 700; font-display: swap; }
-@font-face { font-family: 'Big Shoulders'; src: url(../fonts/BigShoulders-Regular.woff) format('woff'); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: 'Big Shoulders'; src: url(../fonts/BigShoulders-Bold.woff) format('woff'); font-weight: 600 900; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url(../fonts/JetBrainsMono-Regular.woff) format('woff'); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url(../fonts/JetBrainsMono-Bold.woff) format('woff'); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url(../fonts/Inter-Regular.woff2) format('woff2'), url(../fonts/Inter-Regular.woff) format('woff'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url(../fonts/Inter-Medium.woff2) format('woff2'), url(../fonts/Inter-Medium.woff) format('woff'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url(../fonts/Inter-SemiBold.woff2) format('woff2'), url(../fonts/Inter-SemiBold.woff) format('woff'); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: 'Big Shoulders'; src: url(../fonts/BigShoulders-Regular.woff2) format('woff2'), url(../fonts/BigShoulders-Regular.woff) format('woff'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Big Shoulders'; src: url(../fonts/BigShoulders-Bold.woff2) format('woff2'), url(../fonts/BigShoulders-Bold.woff) format('woff'); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(../fonts/JetBrainsMono-Regular.woff2) format('woff2'), url(../fonts/JetBrainsMono-Regular.woff) format('woff'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(../fonts/JetBrainsMono-Bold.woff2) format('woff2'), url(../fonts/JetBrainsMono-Bold.woff) format('woff'); font-weight: 600 900; font-display: swap; }
 
 /* ---------- Tasarım değişkenleri ---------- */
 :root {
@@ -273,6 +273,8 @@ html.lite .glass { -webkit-backdrop-filter: none; backdrop-filter: none; backgro
 html.lite .dock { -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.lite .bay-body { -webkit-box-reflect: initial !important; }
 html.lite .dust, html.lite .grain { display: none !important; }
+/* Sayfa uzun süre boştayken (site.js) süs animasyonları olduğu yerde durur */
+html.idle :is(.pendant, .neon-word, .glow, .beam, .tube, .ph-shafts i, .leds i, .banner-status .dot, .art-blueprint s, .caret, .pulse, .steam, .pl-ping) { animation-play-state: paused !important; }
 html.lite .site-header { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(14, 15, 18, .97); }
 html.lite .overlay { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 6, 8, .84); }
 html.lite .bg-scene { transition: none; will-change: auto; }

@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const body = document.body;
   const wrap = $('sceneWrap'), scene = $('scene'), zoom = $('zoom');
-  const curved = $('screen'), fx = $('screenFx'), hit = $('enter'), btn = $('enterBtn'), blackout = $('blackout');
+  const curved = $('screen'), hit = $('enter'), btn = $('enterBtn'), blackout = $('blackout');
   const TARGET = 'garaj.html';
   const reduce = window.GarageFX ? window.GarageFX.reduce : false;
   const W = 1408, H = 768, MONITOR_W = 790;
@@ -14,74 +14,70 @@
   // ======================================================================
   //  KAVİSLİ EKRAN
   //  Görseldeki monitör içe kavisli: ekran kenarlarda ortadan ~%4 daha uzun.
-  //  Ekranı N dikey şeride bölüp her şeridi perspektifte doğru derinliğe (Z) koyuyoruz;
-  //  kenar şeritleri izleyiciye daha yakın → daha büyük görünür → gerçek kavis + paralaks.
+  //  Ekran N dikey şeride bölünür; her şerit kavisin o noktasındaki yüksekliğe göre boyutlanır ve
+  //  ekran görüntüsünün kendisine düşen dilimini yay uzunluğuna göre gösterir (kenara doğru sıkışan doku).
+  //  Performans: şeritler düz (2B) — eskiden her biri ayrı bir 3B katmandı ve her karede ~50 ayrı
+  //  çizim geçişi (render pass) demekti. Görüntü aynı; şimdi iki katman var: A ve B (çapraz geçiş).
   // ======================================================================
-  const P = 1800, OX = 704, OY = 384;                // perspektif mesafesi ve kaçış noktası (scene-wrap)
   const S = { cx: 703.5, hw: 374.5, cy: 333.5, hh: 205.5, edge: 1.0414 }; // görselden ölçülen ekran
   const N = 48, THETA = 22 * Math.PI / 180;           // şerit sayısı, kavis açısı (kenar)
   const fOf = (nx) => 1 + (S.edge - 1) * nx * nx;     // kenara doğru büyüme
   const uOf = (nx) => 0.5 + 0.5 * Math.asin(nx * Math.sin(THETA)) / THETA;  // yay uzunluğuna göre doku
 
-  function buildScreen() {
-    const frag = document.createDocumentFragment();
+  function buildLayer(cls) {
+    const layer = document.createElement('div');
+    layer.className = 'scr ' + cls;
     const wt = (2 * S.hw) / N;
     for (let i = 0; i < N; i++) {
       const n0 = -1 + 2 * i / N, n1 = -1 + 2 * (i + 1) / N, nc = (n0 + n1) / 2;
-      const f = fOf(nc);
-      const z = P * (1 - 1 / f);
-      const xt = S.cx + nc * S.hw;
-      const preW = wt / f, preH = 2 * S.hh;
-      const preCx = OX + (xt - OX) / f, preCy = OY + (S.cy - OY) / f;
-      const u0 = uOf(n0), u1 = uOf(n1);
-      const bw = preW / (u1 - u0);
+      const f = fOf(nc), xt = S.cx + nc * S.hw;
+      const u0 = uOf(n0), u1 = uOf(n1), bw = wt / (u1 - u0);
       const glare = 0.075 * Math.exp(-Math.pow((nc + 0.62) / 0.12, 2)) + 0.035 * Math.exp(-Math.pow((nc - 0.66) / 0.16, 2));
-      const shade = 0.16 * nc * nc;
-      const el = document.createElement('div');
+      const el = document.createElement('i');
       el.className = 'strip' + (i === 0 ? ' first' : i === N - 1 ? ' last' : '');
       el.style.cssText =
-        'left:' + (preCx - preW / 2 - 0.6).toFixed(2) + 'px;top:' + (preCy - preH / 2).toFixed(2) + 'px;' +
-        'width:' + (preW + 1.2).toFixed(2) + 'px;height:' + preH + 'px;' +
-        'transform:translateZ(' + z.toFixed(2) + 'px);' +
+        'left:' + (xt - wt / 2 - 0.6).toFixed(2) + 'px;top:' + (S.cy - S.hh * f).toFixed(2) + 'px;' +
+        'width:' + (wt + 1.2).toFixed(2) + 'px;height:' + (2 * S.hh * f).toFixed(2) + 'px;' +
         '--bw:' + bw.toFixed(2) + 'px;--bx:' + (-u0 * bw + 0.6).toFixed(2) + 'px;' +
-        '--gl:' + glare.toFixed(3) + ';--sh:' + shade.toFixed(3);
-      frag.appendChild(el);
+        '--gl:' + glare.toFixed(3) + ';--sh:' + (0.16 * nc * nc).toFixed(3);
+      layer.appendChild(el);
     }
-    curved.appendChild(frag);
-
-    // Efekt katmanı: ekranın biraz önünde, kavisli kenarlara göre kırpılmış
-    const zf = 80, ff = P / (P - zf);
-    const boxW = 2 * S.hw, boxH = 2 * S.hh * S.edge;
-    const preW = boxW / ff, preH = boxH / ff;
-    const preCx = OX + (S.cx - OX) / ff, preCy = OY + (S.cy - OY) / ff;
-    fx.style.cssText = 'left:' + (preCx - preW / 2) + 'px;top:' + (preCy - preH / 2) + 'px;width:' + preW + 'px;height:' + preH + 'px;transform:translateZ(' + zf + 'px)';
-    const pts = [], K = 16;
-    for (let k = 0; k <= K; k++) { const nx = -1 + 2 * k / K; pts.push(((k / K) * 100).toFixed(2) + '% ' + ((0.5 - 0.5 * fOf(nx) / S.edge) * 100).toFixed(2) + '%'); }
-    for (let k = K; k >= 0; k--) { const nx = -1 + 2 * k / K; pts.push(((k / K) * 100).toFixed(2) + '% ' + ((0.5 + 0.5 * fOf(nx) / S.edge) * 100).toFixed(2) + '%'); }
-    fx.style.clipPath = 'polygon(' + pts.join(',') + ')';
+    return layer;
+  }
+  function buildScreen() {
+    curved.appendChild(buildLayer('a'));
+    curved.appendChild(buildLayer('b'));
   }
   buildScreen();
+  const layA = curved.querySelector('.scr.a'), layB = curved.querySelector('.scr.b');
 
   // Ekran görüntüleri: açılış + her bölmenin açık hali; iki katman arasında yumuşak geçiş
   const G = window.GARAGE;
   const framesFor = (l) => [1, 2, 3, 4].map((n) => 'assets/screen/' + (l === 'en' ? 'en/' : '') + 'bay' + n + '.webp');
   let FRAMES = framesFor(G.lang());
-  // Ekranda sadece yüklenmiş kareler döner: yavaş bağlantıda ya da çevrimdışıyken monitör boş kalmaz, açılış ekranında bekler
+  // Ekranda sadece yüklenmiş (ve çözülmüş) kareler döner: yavaş bağlantıda ya da çevrimdışıyken monitör boş kalmaz,
+  // açılış ekranında bekler; çözme (decode) önceden yapıldığı için kare değişirken takılma olmaz
   const ready = new Set();
-  const preload = (list) => list.forEach((src) => { if (ready.has(src)) return; const im = new Image(); im.onload = () => ready.add(src); im.src = src; });
+  const preload = (list) => list.forEach((src) => {
+    if (ready.has(src)) return;
+    const im = new Image(); im.src = src;
+    (im.decode ? im.decode() : new Promise((r, j) => { im.onload = r; im.onerror = j; })).then(() => ready.add(src), () => {});
+  });
   preload(FRAMES);
   document.addEventListener('garage:lang', (e) => { FRAMES = framesFor(e.detail); preload(FRAMES); clock(); renderPhaseChip(); });
   // CSS değişkenindeki göreli adres, değişkeni kullanan stil dosyasına göre çözülür: mutlak adres ver
-  const cssUrl = (p) => 'url("' + new URL(p, document.baseURI).href + '")';
-  curved.style.setProperty('--shotA', cssUrl('assets/screen/boot.webp'));
+  const abs = (p) => new URL(p, document.baseURI).href;
+  const cssUrl = (p) => 'url("' + abs(p) + '")';
+  let curShot = 'assets/screen/boot.webp';
+  layA.style.setProperty('--shot', cssUrl(curShot));
   let showingB = false, fi = -1, frameTimer = 0;
   function nextFrame() {
     const list = FRAMES.filter((f) => ready.has(f));
     if (!list.length) return;
     fi = (fi + 1) % list.length;
-    const url = cssUrl(list[fi]);
-    if (showingB) { curved.style.setProperty('--shotA', url); curved.style.setProperty('--bOn', '0'); }
-    else { curved.style.setProperty('--shotB', url); curved.style.setProperty('--bOn', '1'); }
+    curShot = list[fi];
+    if (showingB) { layA.style.setProperty('--shot', cssUrl(curShot)); layB.classList.remove('on'); }
+    else { layB.style.setProperty('--shot', cssUrl(curShot)); layB.classList.add('on'); }
     showingB = !showingB;
   }
   function screenOn() {
@@ -120,6 +116,9 @@
     }
     wrap.style.setProperty('--s', s.toFixed(4));
     wrap.style.setProperty('--oy', oy.toFixed(1) + 'px');
+    // Sahne ekranı kaplamıyorsa (telefon, tablet) kenarları arkadaki bulanık görsele yumuşakça karışsın (maske);
+    // kaplıyorsa kenarlar zaten ekran dışında: ucuz koyu geçiş yeterli
+    body.classList.toggle('scene-fit', s < cover - 0.001);
   }
   fit();
   document.addEventListener('DOMContentLoaded', fit);
@@ -153,9 +152,10 @@
     if (dust) dust.setOffset(-cx, -cy);
     requestAnimationFrame(tick);
   }
-  function startCam() { if (!running && !reduce && !entering) { running = true; requestAnimationFrame(tick); } }
+  function startCam() { if (!running && !reduce && !entering && !document.documentElement.classList.contains('idle')) { running = true; requestAnimationFrame(tick); } }
   function stopCam() { running = false; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopCam(); else startCam(); });
+  document.addEventListener('garage:idle', (e) => { if (e.detail) stopCam(); else startCam(); });   // uzun süre boşta: kamera durur
   startCam();
 
   // ---- Açılış: ışıklar yanar, ekran açılır, tabela yazılır
@@ -270,13 +270,14 @@
     entering = true; clearInterval(frameTimer);
     body.classList.add('entering', 'diving');
     G.sfx('dive');
+    // Sahne en fazla 2 kat büyür (daha büyüğü ekran kartını boğuyordu); karartma erken başlar
     const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-    const s = Math.max(1.8, Math.min(3.4, Math.min(vw / r.width, vh / r.height) * 0.6));
+    const s = Math.max(1.5, Math.min(2, Math.min(vw / r.width, vh / r.height) * 0.5));
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    zoom.style.transition = 'transform 1s cubic-bezier(.6, 0, .2, 1)';
+    zoom.style.transition = 'transform .8s cubic-bezier(.6, 0, .2, 1)';
     zoom.style.transform = 'translate(' + (vw / 2 - s * cx).toFixed(1) + 'px,' + (vh / 2 - s * cy).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
-    setTimeout(() => blackout.classList.add('on'), 640);
-    setTimeout(() => { location.href = href; }, 960);
+    setTimeout(() => blackout.classList.add('on'), 480);
+    setTimeout(() => { location.href = href; }, 800);
   }
   document.querySelectorAll('.hs').forEach((a) => {
     const id = a.dataset.hs;
@@ -322,47 +323,32 @@
   hit.addEventListener('focus', on);
   hit.addEventListener('blur', off);
 
-  // ---- Tıklanan noktadan ekrana yayılan ışık halkası
-  function ripple(e) {
-    const r = hit.getBoundingClientRect();
-    const hasPoint = e && e.clientX && e.target === hit;
-    const x = hasPoint ? (e.clientX - r.left) / r.width : 0.5;
-    const y = hasPoint ? (e.clientY - r.top) / r.height : 0.5;
-    const flash = $('flash');
-    flash.style.setProperty('--cx', (x * 100).toFixed(1) + '%');
-    flash.style.setProperty('--cy', (y * 100).toFixed(1) + '%');
-    flash.classList.add('go');
-    ['r1', 'r2'].forEach((c) => {
-      const el = document.createElement('span');
-      el.className = 'ripple ' + c;
-      el.style.left = (x * fx.offsetWidth) + 'px';
-      el.style.top = (y * fx.offsetHeight) + 'px';
-      fx.appendChild(el);
-    });
-  }
-
-  // ---- İçeri gir: kamerayı düzle, ekrana dal, siteye geç
+  // ---- İçeri gir: ekran büyüyüp görüntüyü kaplar, sonra siteye geçilir.
+  // Eskiden bütün 3B sahne ~3 kat büyütülüyordu: ekran kartı her şeyi o büyüklükte yeniden çizmek zorunda
+  // kaldığı için tıklamadan sonra 1-2 sn donma oluyordu. Şimdi sadece ekranın düz bir kopyası büyür (tek katman).
+  const takeover = $('takeover');
   function enter(e) {
     if (entering) return;
     try { sessionStorage.setItem('garage-from-intro', '1'); } catch (err) { /* önemli değil */ }
-    if (reduce) { window.location.href = TARGET; return; }
-    ripple(e);
-    G.sfx('dive');
+    if (reduce || !takeover || !takeover.animate) { window.location.href = TARGET; return; }
     entering = true;
     clearInterval(frameTimer);
+    G.sfx('dive');
+    const r = hit.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    const hasPoint = e && e.clientX && e.target === hit;
+    takeover.style.cssText = 'left:' + r.left.toFixed(1) + 'px;top:' + r.top.toFixed(1) + 'px;width:' + r.width.toFixed(1) + 'px;height:' + r.height.toFixed(1) + 'px;' +
+      'background-image:' + cssUrl(curShot) + ';--cx:' + (hasPoint ? ((e.clientX - r.left) / r.width * 100).toFixed(1) : 50) + '%;--cy:' + (hasPoint ? ((e.clientY - r.top) / r.height * 100).toFixed(1) : 50) + '%';
+    const k = Math.min(Math.max(vw / r.width, vh / r.height) * 1.06, 3);   // dik telefonda ekranı 3 kattan fazla büyütme: sonda zaten kararıyor
+    const dx = vw / 2 - (r.left + r.width / 2), dy = vh / 2 - (r.top + r.height / 2);
+    takeover.classList.add('on');
     body.classList.add('entering');
-    scene.style.transition = 'transform .55s ease-out';
-    scene.style.transform = 'translate3d(0,0,0) rotateY(0deg) rotateX(0deg)';
-    setTimeout(() => {
-      const r = hit.getBoundingClientRect();
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const s = Math.max(vw / r.width, vh / r.height) * 1.06;
-      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      zoom.style.transform = 'translate(' + (vw / 2 - s * c.x) + 'px,' + (vh / 2 - s * c.y) + 'px) scale(' + s + ')';
-      off();
-      setTimeout(() => blackout.classList.add('on'), 1300);
-      setTimeout(() => { window.location.href = TARGET; }, 1650);
-    }, 580);
+    off();
+    const anim = takeover.animate([{ transform: 'none' }, { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')' }],
+      { duration: 720, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'forwards' });
+    anim.onfinish = () => {
+      takeover.classList.add('dark');
+      setTimeout(() => { window.location.href = TARGET; }, 230);
+    };
   }
   hit.addEventListener('click', enter);
   btn.addEventListener('click', enter);
@@ -374,8 +360,7 @@
     body.classList.remove('entering', 'diving', 'focusing');
     Object.keys(labels).forEach((k) => labels[k].classList.remove('on'));
     blackout.classList.remove('on');
-    $('flash').classList.remove('go');
-    fx.querySelectorAll('.ripple').forEach((el) => el.remove());
+    if (takeover) { takeover.getAnimations().forEach((a) => a.cancel()); takeover.className = 'takeover'; takeover.style.cssText = ''; }
     zoom.style.transition = 'none'; zoom.style.transform = '';
     scene.style.transition = '';
     requestAnimationFrame(() => { zoom.style.transition = ''; startCam(); if (!reduce) frameTimer = setInterval(nextFrame, 2600); });

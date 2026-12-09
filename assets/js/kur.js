@@ -164,14 +164,19 @@
   $('kurGeo').addEventListener('click', () => findCity(false));
 
   // ------------------------------------------------------------ şablon paketi
+  // Önizleme ve kopyalama için sadece örnek kişi gerekir (kur/ornek.json, birkaç KB); bütün dosyaları içeren
+  // tam paket (kur/sablon.json, ~1 MB) yalnızca zip indirilirken çekilir.
+  let ornekP = null;
+  const getOrnek = () => ornekP || (ornekP = fetch('kur/ornek.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('kur/ornek.json ' + r.status); return r.json(); })
+    .then((j) => { bundle = bundle || { ornek: j.ornek }; return j.ornek; }).catch((e) => { ornekP = null; throw e; }));
   async function getBundle() {
-    if (bundle) return bundle;
+    if (bundle && bundle.metin) return bundle;
     const r = await fetch('kur/sablon.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('kur/sablon.json ' + r.status);
     bundle = await r.json();
     return bundle;
   }
-  getBundle().then(preview).catch(() => {});
+  getOrnek().then(preview).catch(() => {});
 
   // ------------------------------------------------------------ 1) icerik.json'u kopyala
   const flash = (btn, tr, en) => { const s = btn.querySelector('span'); const old = s.innerHTML; s.textContent = t(tr, en); btn.disabled = true; setTimeout(() => { s.innerHTML = old; btn.disabled = false; }, 1800); };
@@ -180,8 +185,8 @@
     if (missing(v, true)) return;
     try {
       if (v.sehir && geo.enlem == null) await findCity(true);
-      const b = await getBundle();
-      const text = JSON.stringify(person(read(), b.ornek), null, 2) + '\n';
+      const ornek = await getOrnek();
+      const text = JSON.stringify(person(read(), ornek), null, 2) + '\n';
       await navigator.clipboard.writeText(text);
       flash(btn, 'Kopyalandı ✓', 'Copied ✓');
     } catch (err) { flash(btn, 'Kopyalanamadı', 'Could not copy'); }

@@ -50,8 +50,11 @@ body.lights-off .flashlight { opacity: 1; visibility: visible; transition: opaci
 body.lights-off .bg-scene { filter: brightness(.5); }
 
 /* Sayfa geçişleri */
-body.from-intro { animation: fade-in .7s ease-out; }
-@keyframes fade-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+/* Girişten gelince sayfa karanlıktan belirir. Eskiden bütün sayfa bulanıklıktan (filter: blur) açılıyordu;
+   bütün sayfayı her karede yeniden bulanıklaştırmak ilk saniyede takılmaya yol açıyordu.
+   Sayfanın kendisi değil, üstündeki karanlık bir perde soluklaşır (tek katman, ucuz). */
+body.from-intro::before { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: #0b0c0f; animation: intro-reveal .45s ease-out forwards; }
+@keyframes intro-reveal { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 body.leaving main, body.leaving .site-footer { opacity: .25; transition: opacity .35s .1s; }
 
 /* Ortak başlık öğeleri */
@@ -64,10 +67,9 @@ body.leaving main, body.leaving .site-footer { opacity: .25; transition: opacity
 .chips li { font: 12px var(--f-mono); color: var(--text); background: var(--surface-3); border: 1px solid #3a3f46; border-radius: 4px; padding: 4px 8px; }
 
 /* =========================================================== 2. ÜST BAR / ALT BİLGİ / MOBİL MENÜ */
-.site-header {
+.site-header {   /* bulanık cam yerine neredeyse opak zemin: arkadaki her değişiklikte yeniden bulanıklaştırma yok */
   position: sticky; top: 0; z-index: var(--z-header);
-  background: rgba(14, 15, 18, .86); border-bottom: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: rgba(14, 15, 18, .95); border-bottom: 1px solid var(--line);
 }
 .site-header .wrap { display: flex; align-items: center; gap: 16px 24px; padding-top: 12px; padding-bottom: 12px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--text); flex: none; }
@@ -115,8 +117,7 @@ body.leaving main, body.leaving .site-footer { opacity: .25; transition: opacity
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-dock); display: none;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: rgba(12, 13, 16, .94); border-top: 1px solid var(--line-2);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: rgba(12, 13, 16, .97); border-top: 1px solid var(--line-2);
 }
 .dock ul { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; max-width: 560px; margin-inline: auto; }
 .dock a, .dock button {
@@ -165,7 +166,7 @@ a.status:hover { border-color: rgba(79, 209, 139, .55); color: var(--muted); tra
 .beam-top { height: 30px; margin: 0 -26px 22px; border-radius: 6px 6px 0 0; background: linear-gradient(#3a3e44, #24272b); box-shadow: 0 10px 20px rgba(0, 0, 0, .45); transform: translateZ(20px); }
 
 /* Ön plandaki sarkan lambalar: cepheden öne çıkık, kamera dönünce daha çok kayar */
-.pendants { position: absolute; inset: -84px 0 auto 0; height: 0; transform: translateZ(150px); transform-style: preserve-3d; pointer-events: none; z-index: 4; }
+.pendants { position: absolute; inset: -84px 0 auto 0; height: 0; transform: translateZ(150px); pointer-events: none; z-index: 4; }
 .pendant { position: absolute; top: 0; left: var(--x); width: 0; transform-origin: 0 0; animation: pendant 8s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .pendant .cord { position: absolute; left: -1px; top: 0; width: 2px; height: var(--l, 70px); background: linear-gradient(#000, #1b1c1f); }
 .pendant .shade {
@@ -179,19 +180,20 @@ a.status:hover { border-color: rgba(79, 209, 139, .55); color: var(--muted); tra
   background: radial-gradient(circle at 50% 20%, #fffbe8, #ffd27a 60%, #c9852a);
   box-shadow: 0 0 18px 6px rgba(255, 205, 120, .7), 0 0 80px 30px rgba(255, 180, 80, .18);
 }
-.pendant .cone {
-  position: absolute; left: -210px; top: calc(var(--l, 70px) + 34px); width: 420px; height: 520px;
+.pendants > .cone {
+  position: absolute; left: calc(var(--x) - 210px); top: calc(var(--l, 70px) + 34px); width: 420px; height: 520px;
   clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
   background: linear-gradient(180deg, rgba(255, 214, 150, .16), rgba(255, 200, 120, .05) 55%, transparent 90%);
 }
 @keyframes pendant { 0%, 100% { transform: rotate(1.4deg); } 50% { transform: rotate(-1.4deg); } }
 html.phase-day .pendant .bulb { box-shadow: 0 0 10px 3px rgba(255, 205, 120, .45); }
-html.phase-day .pendant .cone { opacity: .3; }
-html.phase-night .pendant .cone { opacity: 1.4; }
+html.phase-day .pendants > .cone { opacity: .3; }
+html.phase-night .pendants > .cone { opacity: 1.4; }
 
-.bays { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; padding-bottom: 40px; transform-style: preserve-3d; }
-.bay { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 100px; transform-style: preserve-3d; transition: transform .6s var(--ease-out); }
-.bay-head { display: flex; justify-content: space-between; align-items: center; font: 12px var(--f-mono); color: var(--muted); transform: translateZ(16px); }
+.bays { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; padding-bottom: 40px; }
+/* Kapılar tek düzlemde (eskiden her biri ayrı 3B düzlemdi: her karede ~15 ek çizim geçişi). Öne çıkma = hafif büyüme. */
+.bay { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 100px; transition: transform .6s var(--ease-out); }
+.bay-head { display: flex; justify-content: space-between; align-items: center; font: 12px var(--f-mono); color: var(--muted); }
 .lamp { display: inline-flex; align-items: center; gap: 6px; }
 .lamp::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #E0A23A; box-shadow: 0 0 8px #E0A23A; transition: background .3s, box-shadow .3s; }
 .lamp .on { display: none; }
@@ -230,6 +232,8 @@ html.phase-night .pendant .cone { opacity: 1.4; }
 .inside {
   position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 12px; padding: 80px 18px 22px; overflow: hidden;
   background: linear-gradient(180deg, rgba(10, 11, 13, .10) 0%, rgba(10, 11, 13, .55) 38%, rgba(10, 11, 13, .88) 72%), url(../img/garage-scene.jpg) var(--bgpos, 50% 50%) / auto 165% no-repeat, #1a1c20;
+  /* aynı görselin AVIF/WebP'si (214 KB yerine 88 KB); desteklemeyen tarayıcı yukarıdaki JPEG'i kullanır */
+  background-image: linear-gradient(180deg, rgba(10, 11, 13, .10) 0%, rgba(10, 11, 13, .55) 38%, rgba(10, 11, 13, .88) 72%), image-set(url(../img/garage-scene.avif) type("image/avif"), url(../img/garage-scene.webp) type("image/webp"), url(../img/garage-scene.jpg) type("image/jpeg"));
   box-shadow: inset 22px 0 30px -14px rgba(0, 0, 0, .75), inset -22px 0 30px -14px rgba(0, 0, 0, .75);
 }
 .inside > * { position: relative; z-index: 1; }
@@ -258,7 +262,7 @@ html.phase-night .pendant .cone { opacity: 1.4; }
 .bay.is-open .lamp .on { display: inline; }
 .bay.is-open .lamp .off { display: none; }
 .bay.is-open .led-strip { background: #FFE2A8; box-shadow: 0 0 10px 2px rgba(255, 210, 130, .8), 0 20px 50px 10px rgba(255, 190, 100, .35); }
-.garage .bay.is-open { transform: translateZ(14px); }
+.garage .bay.is-open { transform: scale(1.012); }
 @media (hover: hover) and (pointer: fine) {
   .bay:hover .door { transform: rotateX(-88deg); pointer-events: none; }
   .bay:hover .door::before { opacity: .5; }
@@ -267,7 +271,7 @@ html.phase-night .pendant .cone { opacity: 1.4; }
   .bay:hover .lamp .on { display: inline; }
   .bay:hover .lamp .off { display: none; }
   .bay:hover .led-strip { background: #FFE2A8; box-shadow: 0 0 10px 2px rgba(255, 210, 130, .8), 0 20px 50px 10px rgba(255, 190, 100, .35); }
-  .garage .bay:hover { transform: translateZ(14px); }
+  .garage .bay:hover { transform: scale(1.012); }
 }
 /* Geniş ekranda parlak zemin yansıması */
 @media (min-width: 1200px) {
@@ -636,9 +640,9 @@ main { overflow-x: hidden; overflow-x: clip; }
 
 /* Tablette kapılar 2 sütun: lambalar da 2 tane ve sütunların tam ortasında */
 @media (max-width: 1023px) and (min-width: 761px) {
-  .pendant:nth-child(2), .pendant:nth-child(3) { display: none; }
-  .pendant:nth-child(1) { --x: 27.3% !important; }
-  .pendant:nth-child(4) { --x: 72.7% !important; }
+  .pendants > .n2, .pendants > .n3 { display: none; }
+  .pendants > .n1 { --x: 27.3% !important; }
+  .pendants > .n4 { --x: 72.7% !important; }
 }
 
 /* Yatay telefon: üst bar ve alt menü daha ince, içerik daha çok yer kaplasın */
@@ -854,12 +858,37 @@ html.lite .status .ws-ico.open .steam { animation: none; opacity: .7; }
 }
 .floor-head h2 { margin: 0; font: 700 20px/1.1 var(--f-display); letter-spacing: .1em; color: var(--text-hi); }
 .floor-head small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
-.floor-go {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px;
-  font-size: 12px; color: var(--text-2); text-decoration: none; border: 1px solid var(--line); background: rgba(16, 17, 20, .6);
+/* Kat başlığındaki asansör çağırma ünitesi: küçük çelik kapı (üzerine gelince açılır, içi ışıklı) + çağırma düğmesi */
+.elev-call {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 7px 5px 9px; border-radius: 10px;
+  color: var(--text-2); text-decoration: none;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 3px), linear-gradient(#2a2d32, #1b1d21);
+  border: 1px solid rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 16px rgba(0, 0, 0, .35);
   transition: color .2s, border-color .2s;
 }
-.floor-go:hover { color: var(--text-hi); border-color: rgba(242, 179, 61, .5); }
+.elev-call:hover, .elev-call:focus-visible { color: var(--text-hi); border-color: rgba(242, 179, 61, .55); }
+.ec-doors {
+  position: relative; flex: none; width: 24px; height: 30px; overflow: hidden; border-radius: 3px 3px 1px 1px;
+  background: radial-gradient(110% 80% at 50% 8%, #fff1cf, #f2b33d 58%, #9a6719);   /* kabinin ışığı */
+  box-shadow: 0 0 0 2px #41464d, 0 0 0 3px #121316;
+}
+.ec-doors i { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #8b929a, #687079 60%, #5c636b); transition: transform .45s var(--ease-out); }
+.ec-doors i:first-child { left: 0; box-shadow: inset -1px 0 0 rgba(0, 0, 0, .55); }
+.ec-doors i:last-child { right: 0; box-shadow: inset 1px 0 0 rgba(0, 0, 0, .55); background: linear-gradient(270deg, #8b929a, #687079 60%, #5c636b); }
+.elev-call:hover .ec-doors i:first-child, .elev-call:focus-visible .ec-doors i:first-child { transform: translateX(-72%); }
+.elev-call:hover .ec-doors i:last-child, .elev-call:focus-visible .ec-doors i:last-child { transform: translateX(72%); }
+.ec-text { font-size: 12px; white-space: nowrap; }
+.ec-btn {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #34383f, #17191c); border: 2px solid #474c53; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .6);
+  transition: border-color .2s, box-shadow .2s;
+}
+.ec-btn::before { content: ""; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; transition: border-color .2s; }
+.ec-btn.dn::before { margin-top: 3px; border-top: 7px solid #9aa0a7; }
+.ec-btn.up::before { margin-bottom: 3px; border-bottom: 7px solid #9aa0a7; }
+.elev-call:hover .ec-btn, .elev-call:focus-visible .ec-btn, .elev-call.calling .ec-btn { border-color: var(--amber); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .6), 0 0 14px rgba(242, 179, 61, .5); }
+.elev-call:hover .ec-btn.dn::before, .elev-call:focus-visible .ec-btn.dn::before, .elev-call.calling .ec-btn.dn::before { border-top-color: var(--amber-hi); }
+.elev-call:hover .ec-btn.up::before, .elev-call:focus-visible .ec-btn.up::before, .elev-call.calling .ec-btn.up::before { border-bottom-color: var(--amber-hi); }
 
 /* Katlar arası döşeme: beton kesit + merdiven */
 .slab { position: relative; height: 70px; margin: 18px -26px 34px; }
@@ -877,7 +906,7 @@ html.lite .status .ws-ico.open .steam { animation: none; opacity: .7; }
 
 /* Alt kat: serin, mavimsi atölye ışığı */
 .floor.lower .floor-no { color: #a9d0ff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 0 22px rgba(110, 170, 255, .18); }
-.floor.lower .floor-go:hover { border-color: rgba(120, 175, 255, .55); }
+.floor.lower .elev-call:hover, .floor.lower .elev-call:focus-visible { border-color: rgba(120, 175, 255, .55); }
 .garage.lower {
   background:
     radial-gradient(60% 40% at 50% 0%, rgba(120, 170, 255, .10), transparent 70%),
@@ -886,7 +915,7 @@ html.lite .status .ws-ico.open .steam { animation: none; opacity: .7; }
     linear-gradient(#202329, #15171b);
 }
 .garage.lower .pendant .bulb { background: radial-gradient(circle at 50% 20%, #f7fbff, #c4defc 60%, #6f9bd3); box-shadow: 0 0 18px 6px rgba(160, 205, 255, .6), 0 0 80px 30px rgba(110, 170, 255, .16); }
-.garage.lower .pendant .cone { background: linear-gradient(180deg, rgba(175, 212, 255, .14), rgba(140, 190, 255, .05) 55%, transparent 90%); }
+.garage.lower .pendants > .cone { background: linear-gradient(180deg, rgba(175, 212, 255, .14), rgba(140, 190, 255, .05) 55%, transparent 90%); }
 .garage.lower .door {
   background:
     radial-gradient(45% 55% at var(--mx, 50%) var(--my, 35%), rgba(220, 235, 255, .16), transparent 70%),
@@ -916,21 +945,59 @@ html.phase-night .door-glass i { box-shadow: inset 0 0 30px rgba(120, 180, 255, 
 .inside.lab .tc-live { font: 12px var(--f-mono); color: var(--green); min-height: 1.5em; text-shadow: none; }
 .inside.lab h2 { font-size: 26px; }
 
-/* Asansör paneli: geniş ekranda sağda, katlardan birindeyken görünür */
+/* Asansör paneli: geniş ekranda sağda, katlardan birindeyken görünür.
+   Çelik bir panel: üstte kat göstergesi, ortada küçük bir kuyu ve kabin (sayfa kaydırıldıkça katlar arasında süzülür), altta kat düğmeleri. */
 .lift { display: none; }
 @media (min-width: 1380px) {
   .lift {
-    position: fixed; right: 22px; top: 50%; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 8px;
-    border-radius: 12px; background: linear-gradient(#1b1d21, #121316); border: 1px solid rgba(255, 255, 255, .08);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+    position: fixed; right: 18px; top: 50%; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: 84px; padding: 16px 10px 14px; border-radius: 14px;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 3px), linear-gradient(160deg, #3a3f46, #23262b 45%, #1a1c20);
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .5);
     transform: translate(12px, -50%); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s var(--ease-out);
   }
   .lift.show { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
 }
-.lift-cap { font-size: 10px; letter-spacing: .2em; color: var(--faint); }
+.lift::before, .lift::after {   /* vidalar */
+  content: ""; position: absolute; top: 6px; width: 5px; height: 5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #a3aab2, #4a4f56); box-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+}
+.lift::before { left: 7px; }
+.lift::after { right: 7px; }
+.lift-ind {
+  display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 40px; border-radius: 6px;
+  background: #07080a; border: 1px solid #000; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .85), 0 1px 0 rgba(255, 255, 255, .06);
+}
+.lift-now { min-width: 30px; text-align: center; font: 700 24px/1 var(--f-display); color: #ffb238; text-shadow: 0 0 8px rgba(255, 170, 50, .75); }
+.lift-arr, .ri-arrow { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; opacity: .16; transition: opacity .2s; }
+.lift-arr.up { border-bottom: 7px solid #ffb238; }
+.lift-arr.dn { border-top: 7px solid #ffb238; }
+.lift.go-up .lift-arr.up, .lift.go-dn .lift-arr.dn { opacity: 1; animation: lift-blink .5s steps(2) infinite; }
+@keyframes lift-blink { 50% { opacity: .35; } }
+.lift-shaft {
+  position: relative; display: block; width: 44px; height: 120px; overflow: hidden; border-radius: 4px; border: 1px solid #000;
+  background:
+    linear-gradient(90deg, transparent 5px, #2b2f35 5px 7px, transparent 7px calc(100% - 7px), #2b2f35 calc(100% - 7px) calc(100% - 5px), transparent calc(100% - 5px)),
+    linear-gradient(90deg, #0a0b0d, #16181b 50%, #0a0b0d);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .06);
+}
+.ls-stop { position: absolute; left: 0; right: 0; height: 2px; background: rgba(255, 255, 255, .1); }
+.ls-stop.s0 { top: 45px; }
+.ls-stop.s1 { top: 113px; }
+.ls-car {   /* --p: 0 = zemin kat (üst), 1 = alt kat. Sadece transform değişir */
+  position: absolute; left: 9px; right: 9px; top: 6px; height: 38px; border-radius: 3px;
+  background: linear-gradient(#5f656e, #3a3e45); box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, .6);
+  transform: translateY(calc(var(--p, 0) * 68px)); transition: transform .15s linear; will-change: transform;
+}
+.lift.riding .ls-car { transition: transform .56s cubic-bezier(.45, 0, .25, 1); }
+.ls-car::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 140px; background: linear-gradient(#5a6068, #2d3136); }   /* halat */
+.ls-win { position: absolute; inset: 5px 5px 7px; border-radius: 2px; background: radial-gradient(120% 90% at 50% 0%, #fff1cf, #f2b33d 55%, #9a6719); box-shadow: 0 0 10px rgba(242, 179, 61, .6); }
+.ls-win::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, .45); }
 .lift a {
-  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; text-decoration: none; color: var(--text-2);
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; text-decoration: none; color: var(--text-2);
   background: radial-gradient(circle at 50% 35%, #2c2f35, #17191c); border: 2px solid #3a3e45; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6);
+  transition: border-color .2s, box-shadow .2s;
 }
 .lift a b { font: 700 17px/1 var(--f-display); }
 .lift a small { margin-top: -10px; font: 9px var(--f-mono); color: var(--muted); }
@@ -938,12 +1005,56 @@ html.phase-night .door-glass i { box-shadow: inset 0 0 30px rgba(120, 180, 255, 
 .lift a[aria-current="true"] small { color: #3a2a0c; }
 .lift a:hover { border-color: var(--amber); }
 
+/* Asansör yolculuğu: çelik kapılar kapanır, gösterge kat sayar, kapılar yeni katta açılır (garaj.js → ride) */
+.ride { position: fixed; inset: 0; z-index: 70; display: none; overflow: hidden; cursor: progress; }
+.ride.on { display: block; }
+.ride-door {   /* üstten ve alttan taşar: kabin sarsılınca kenarda boşluk görünmesin */
+  position: absolute; top: -6px; bottom: -6px; width: 50.2%; will-change: transform; background-color: #2b2f35;
+  background-image:   /* kabin tavanındaki lambanın iki kapıya yayılan ışığı + parlama + fırça izi + çelik */
+    radial-gradient(130% 70% at 100% 0%, rgba(255, 214, 150, .17), transparent 62%),
+    linear-gradient(90deg, transparent 12%, rgba(255, 255, 255, .065) 30%, transparent 50%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #42474f, #2c3036 52%, #1c1f23);
+}
+.ride-door.l { left: 0; transform: translateX(-100%); }
+.ride-door.r { right: 0; transform: translateX(100%); background-image:
+    radial-gradient(130% 70% at 0% 0%, rgba(255, 214, 150, .17), transparent 62%),
+    linear-gradient(270deg, transparent 12%, rgba(255, 255, 255, .05) 30%, transparent 50%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #42474f, #2c3036 52%, #1c1f23); }
+.ride-door::before { content: ""; position: absolute; top: 0; bottom: 0; width: 8px; background: linear-gradient(90deg, #0c0d0f, #1c1e22 55%, #0c0d0f); }   /* lastik kenar */
+.ride-door.l::before { right: 0; }
+.ride-door.r::before { left: 0; }
+.ride-door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 11vh; background: linear-gradient(#1b1d21, #111214); border-top: 1px solid rgba(255, 255, 255, .07); }   /* tekme sacı */
+.ride-seam { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; overflow: hidden; opacity: 0; transition: opacity .2s; }
+.ride.moving .ride-seam { opacity: 1; }
+.ride-seam::before {   /* kapı aralığından geçen kat ışıkları */
+  content: ""; position: absolute; left: 0; right: 0; top: -320px; height: calc(100% + 640px);
+  background: repeating-linear-gradient(180deg, transparent 0 140px, rgba(255, 226, 170, .9) 160px, transparent 180px 320px);
+  animation: seam-pass .42s linear infinite;
+}
+.ride.dn .ride-seam::before { animation-direction: reverse; }
+@keyframes seam-pass { from { transform: translateY(0); } to { transform: translateY(320px); } }
+.ride-head {
+  position: absolute; left: 50%; top: 22px; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 10px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 3px), linear-gradient(#3b4047, #23262b);
+  border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 12px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .14);
+  transform: translateX(-50%); opacity: 0; transition: opacity .2s;
+}
+.ride.shown .ride-head { opacity: 1; }
+.ride-ind { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border-radius: 6px; background: #07080a; box-shadow: inset 0 2px 8px rgba(0, 0, 0, .9); }
+.ri-floor { display: block; min-width: 46px; text-align: center; font: 700 34px/1 var(--f-display); color: #ffb238; text-shadow: 0 0 10px rgba(255, 170, 50, .8); }
+.ri-arrow.up { border-bottom: 8px solid #ffb238; }
+.ri-arrow.dn { border-top: 8px solid #ffb238; }
+.ride.moving .ri-arrow { opacity: 1; animation: lift-blink .5s steps(2) infinite; }
+.ride-name { font: 12px var(--f-mono); letter-spacing: .18em; color: #c9ccd1; white-space: nowrap; }
+
 /* Tezgâh artık iki alet: terminal ve CV */
 .bench-grid:has(> .tool-card:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 760px) {
   .floor-head { margin-bottom: -28px; }
   .floor-head h2 { font-size: 17px; }
-  .floor-go { display: none; }
+  .ec-text { display: none; }   /* telefonda sadece kapı ve düğme */
   .slab { margin: 10px 0 26px; height: 54px; }
   .slab .stairs { width: 110px; height: 54px; }
 }

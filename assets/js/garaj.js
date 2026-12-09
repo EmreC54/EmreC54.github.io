@@ -15,6 +15,7 @@
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const bayName = (b) => G.tx({ tr: b.dataset.name, en: b.dataset.nameEn });
   const bayLabel = (b) => (G.lang() === 'en' && b.dataset.labelEn) || b.dataset.label;
+  const nowFloorOf = () => { const l = document.querySelector('.floor[data-floor="1"]'); return l && l.getBoundingClientRect().top <= window.innerHeight * 0.45 + 76 ? 1 : 0; };
   const typingIn = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
   // =================================================================== KAPILAR
@@ -38,6 +39,9 @@
   G.openBay = function (n, fromKeyboard) {
     const bay = bays[n - 1];
     if (!bay) return;
+    // başka kattaki kapı: önce asansörle o kata in/çık, sonra kapıyı aç
+    const fl = bay.closest('.floor[data-floor]');
+    if (fl && G.ride && !mqMobile.matches && +fl.dataset.floor !== nowFloorOf()) { G.ride(fl.dataset.floor, { then: () => G.openBay(n, fromKeyboard) }); return; }
     if (mqMobile.matches) scrollToBay(bay);
     const r = bay.getBoundingClientRect();   // sadece dikeyde kaydır (yatay dizi ayrıca ortalanır)
     if (r.top < 70 || r.bottom > window.innerHeight) window.scrollTo({ top: window.scrollY + r.top - Math.max(80, (window.innerHeight - r.height) / 2), behavior: G.reduce ? 'auto' : 'smooth' });
@@ -136,31 +140,121 @@
     document.querySelectorAll('.garage-stage').forEach((st) => stio.observe(st));
   }
 
-  // =================================================================== KATLAR (asansör paneli)
+  // =================================================================== KATLAR VE ASANSÖR
+  // Katlar arası geçiş asansörle: çelik kapılar kapanır, gösterge kat sayar, sayfa kapalı kapıların arkasında
+  // yeni kata geçer, "ding" ve kapılar açılır (~1,4 sn). Hareket azaltma tercihinde doğrudan geçilir.
+  // Sağdaki panelin kabini sayfa kaydırıldıkça katlar arasında süzülür (kaydırma göstergesi gibi).
   const lift = document.querySelector('.lift'), floorEls = Array.from(document.querySelectorAll('.floor[data-floor]'));
-  function goFloor(n) {
-    const el = floorEls.find((f) => f.dataset.floor === String(n));
-    if (!el) return;
-    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 76, behavior: G.reduce ? 'auto' : 'smooth' });
-    G.sfx('click');
-    G.metrics.inc('garage_floor_changes_total', { floor: String(n) });
+  const FLOOR_NO = ['0', '−1'];
+  const FLOOR_NAME = [['ZEMİN KAT · GARAJ', 'GROUND FLOOR · GARAGE'], ['ALT KAT · ATÖLYE', 'LOWER FLOOR · WORKSHOP']];
+  const floorEl = (n) => floorEls.find((f) => f.dataset.floor === String(n));
+  const floorTop = (n) => { const el = floorEl(n); return el ? Math.max(0, window.scrollY + el.getBoundingClientRect().top - 76) : null; };
+  const nowFloor = () => { const t1 = floorTop(1); return t1 != null && window.scrollY + window.innerHeight * 0.45 >= t1 ? 1 : 0; };
+  const jumpTo = (top) => {   // html'de scroll-behavior: smooth var; kapılar kapalıyken anında geçilmeli
+    const st = document.documentElement.style;
+    st.scrollBehavior = 'auto'; window.scrollTo(0, top); st.scrollBehavior = '';
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let riding = false, rideEl = null;
+  function buildRide() {
+    rideEl = document.createElement('div');
+    rideEl.className = 'ride';
+    rideEl.setAttribute('aria-hidden', 'true');
+    rideEl.innerHTML = '<div class="ride-door l"></div><div class="ride-door r"></div><div class="ride-seam"></div>' +
+      '<div class="ride-head"><span class="ride-ind"><i class="ri-arrow"></i><b class="ri-floor"></b></span><span class="ride-name"></span></div>';
+    document.body.appendChild(rideEl);
   }
+  function arrive(to, focus) {
+    const el = floorEl(to), h = el && el.querySelector('.floor-head h2');
+    if (h && focus) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    if (live) live.textContent = G.t('Asansör: ', 'Lift: ') + G.t(FLOOR_NAME[to][0], FLOOR_NAME[to][1]);
+    syncLift();
+  }
+  async function ride(to, opts) {
+    to = +to; opts = opts || {};
+    const from = nowFloor(), target = floorTop(to);
+    if (target == null || riding) return;
+    G.metrics.inc('garage_floor_changes_total', { floor: String(to) });
+    if (from === to) { window.scrollTo({ top: target, behavior: G.reduce ? 'auto' : 'smooth' }); if (opts.then) opts.then(); return; }
+    if (G.reduce || !document.body.animate) { jumpTo(target); arrive(to, opts.focus); if (opts.then) opts.then(); return; }
+    riding = true;
+    if (!rideEl) buildRide();
+    const dn = to > from;
+    const L = rideEl.querySelector('.ride-door.l'), R = rideEl.querySelector('.ride-door.r');
+    const num = rideEl.querySelector('.ri-floor'), name = rideEl.querySelector('.ride-name');
+    num.textContent = FLOOR_NO[from];
+    name.textContent = G.t(FLOOR_NAME[from][0], FLOOR_NAME[from][1]);
+    rideEl.querySelector('.ri-arrow').className = 'ri-arrow ' + (dn ? 'dn' : 'up');
+    rideEl.className = 'ride on ' + (dn ? 'dn' : 'up');
+    if (lift) lift.classList.add('riding', dn ? 'go-dn' : 'go-up');
+    G.sfx('lift');
+    const ease = 'cubic-bezier(.55, 0, .25, 1)';
+    const slide = (el, a, b, ms) => el.animate([{ transform: a }, { transform: b }], { duration: ms, easing: ease, fill: 'forwards' });
+    const anims = [slide(L, 'translateX(-100%)', 'none', 400), slide(R, 'translateX(100%)', 'none', 400)];
+    requestAnimationFrame(() => rideEl.classList.add('shown'));
+    await Promise.all(anims.map((a) => a.finished));
+    // kapılar kapalı: sayfa görünmeden yeni kata geçer; kabin kalkarken hafif sarsılır
+    rideEl.classList.add('moving');
+    jumpTo(target);
+    setCar(to);
+    rideEl.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'translateY(-1px)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    await wait(300);
+    num.animate([{ transform: 'translateY(' + (dn ? '-' : '') + '40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    num.textContent = FLOOR_NO[to];
+    name.textContent = G.t(FLOOR_NAME[to][0], FLOOR_NAME[to][1]);
+    await wait(260);
+    rideEl.classList.remove('moving');
+    rideEl.animate([{ transform: 'none' }, { transform: 'translateY(1.5px)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    G.sfx('ding');
+    await wait(140);
+    rideEl.classList.remove('shown');
+    anims.push(slide(L, 'none', 'translateX(-100%)', 440), slide(R, 'none', 'translateX(100%)', 440));
+    await Promise.all(anims.slice(2).map((a) => a.finished));
+    anims.forEach((a) => a.cancel());
+    rideEl.className = 'ride';
+    if (lift) lift.classList.remove('riding', 'go-dn', 'go-up');
+    riding = false;
+    arrive(to, opts.focus);
+    if (opts.then) opts.then();
+  }
+  G.ride = ride;
+  // Çağırma: kat başlığındaki ünite ve sağdaki panelin düğmeleri
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-floor-go], .lift a[data-floor]');
-    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
     e.preventDefault();
-    goFloor(a.dataset.floorGo || a.dataset.floor);
+    a.classList.add('calling'); setTimeout(() => a.classList.remove('calling'), 900);
+    G.sfx('click');
+    ride(a.dataset.floorGo || a.dataset.floor, { focus: true });   // odak yeni kata geçer (Tab oradan devam eder; fareyle gelince halka görünmez)
   });
-  if (lift && 'IntersectionObserver' in window) {
-    const seen = new Map();
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => seen.set(en.target.dataset.floor, en.intersectionRatio));
-      let best = '0', r = -1;
-      seen.forEach((v, k) => { if (v > r) { r = v; best = k; } });
-      lift.querySelectorAll('a[data-floor]').forEach((a) => { if (a.dataset.floor === best) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-      lift.classList.toggle('show', r > 0);
-    }, { threshold: [0, .15, .3, .5, .7, 1] });
-    floorEls.forEach((f) => io.observe(f));
+  // Sağdaki panel: kabin kaydırmaya göre konumlanır, gösterge ve düğmeler bulunulan katı gösterir
+  function setCar(p) { if (lift) lift.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3)); }
+  let lastFloor = -1;
+  function syncLift() {
+    if (!lift) return;
+    const t0 = floorTop(0), t1 = floorTop(1);
+    if (!riding && t0 != null && t1 != null && t1 > t0) setCar((window.scrollY - t0) / (t1 - t0));
+    const f = nowFloor();
+    if (f !== lastFloor) {
+      lastFloor = f;
+      const now = lift.querySelector('.lift-now');
+      if (now) now.textContent = FLOOR_NO[f];
+      lift.querySelectorAll('a[data-floor]').forEach((a) => { if (a.dataset.floor === String(f)) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }
+  }
+  if (lift) {
+    let q = false;
+    window.addEventListener('scroll', () => { if (!q) { q = true; requestAnimationFrame(() => { q = false; syncLift(); }); } }, { passive: true });
+    window.addEventListener('resize', syncLift);
+    syncLift();
+    if ('IntersectionObserver' in window) {   // panel sadece katlardan biri görünürken çıkar
+      const seen = new Map();
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => seen.set(en.target.dataset.floor, en.isIntersecting));
+        lift.classList.toggle('show', Array.from(seen.values()).some(Boolean));
+      });
+      floorEls.forEach((f) => io.observe(f));
+    }
   }
 
   // =================================================================== KLAVYE
@@ -199,7 +293,7 @@
   if (G.store.sget('garage-lights') === 'off') setLights(false, true);
 
   // =================================================================== DERİNLİK: toz + eğilen cephe
-  const dust = window.GarageFX ? window.GarageFX.dust($('dust'), { count: window.innerWidth < 700 ? 30 : 70 }) : null;
+  const dust = window.GarageFX ? window.GarageFX.dust($('dust'), { count: window.innerWidth < 700 ? 30 : 70, fps: 30 }) : null;
   let pending = false, px = 0, py = 0, mouse = false;
   window.addEventListener('pointermove', (e) => {
     px = e.clientX; py = e.clientY; mouse = e.pointerType === 'mouse';

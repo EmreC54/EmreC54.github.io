@@ -518,6 +518,7 @@ if (existsSync('scripts/sablon.mjs')) {
     const t = templateFiles();
     mkdirSync(join(OUT, 'kur'), { recursive: true });
     writeFileSync(join(OUT, 'kur/sablon.json'), JSON.stringify({ surum: version, ...t }));
+    writeFileSync(join(OUT, 'kur/ornek.json'), JSON.stringify({ surum: version, ornek: t.ornek }));   // sihirbazın önizlemesi için küçük parça (tam paket sadece zip'te)
   } catch (e) { err('şablon paketi üretilemedi: ' + e.message); }
 }
 if (process.env.GITHUB_SHA) {

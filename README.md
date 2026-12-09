@@ -45,6 +45,7 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 - **Gizlilik:** `gizlilik.html` — site çerez kullanmaz; dışarıya giden istekler listelidir. Ziyaretçi sayacı bu sayfadan tarayıcı bazında kapatılabilir.
 - **Ziyaret sayacı (GoatCounter):** goatcounter.com → Sign up → Code: **emrec54** (adres `emrec54.goatcounter.com` olur). Sayaç yayındaki sitede kendiliğinden çalışır; panelden ziyaretleri görürsün. Kapatmak: `config.js` → `analytics.goatcounter: ''`.
 - **Lisans:** kod MIT (`LICENSE`); yazılar, `icerik.json` ve görseller kapsam dışı, hakları saklı.
+- **Yönetim paneli sürümü sabit:** `admin/index.html` Sveltia CMS'in belirli bir sürümünü bütünlük özetiyle (integrity) yükler; paketin ileride bozuk ya da kötü niyetli bir sürümü çıksa bile anahtarını girdiğin sayfa onu çalıştırmaz. Güncellemek için sürüm ve özet birlikte değişmeli.
 - **Yazı paylaşım görseli:** yayında her yazı için `assets/img/og/<slug>.png` çizilir (GitHub Actions'taki Chrome ile); LinkedIn'de yazının kendi başlığı görünür.
 
 ## Garajını kur (şablon)
@@ -94,7 +95,9 @@ map · route · plan
 - Sayfalar arası geçişler yumuşak (View Transitions; destekleyen tarayıcılarda, hareket azaltılmışsa ve hafif modda kapalı). Kartlarda imleci izleyen hafif ışık (sadece fare). Kontrol Odası'ndaki ve garaj tabelasındaki sayılar kilometre saati gibi döner.
 - Garaj tabelasında atölye durumu (açıkken buharı tüten kupa, gece ay) ve Kocaeli'nin anlık havası: **Open-Meteo**'dan gelir, anahtar ve çerez yok, 30 dakika sekmede saklanır. İstek ziyaretçinin tarayıcısından gider; istemezsen `config.js` → `weather.enabled: false`.
 - Gezilen bölmelerin kepenk şeridinde küçük yeşil durum ışığı yanar.
-- Kare hızı uzun süre 24'ün altında kalırsa **hafif mod** kendiliğinden açılır (toz, ışık animasyonları, yansıma ve bulanıklık kapanır). Komut paletinde "hafif" ya da "efekt" yazarak elle açıp kapatılır; elle yapılan seçim hatırlanır.
+- Kare hızı uzun süre 30'un altında kalırsa **hafif mod** kendiliğinden açılır (toz, ışık animasyonları, yansıma ve bulanıklık kapanır). Komut paletinde "hafif" ya da "efekt" yazarak elle açıp kapatılır; elle yapılan seçim hatırlanır.
+- **Katlar arası asansör:** kat başlığındaki çağırma ünitesi ("atölyeye in" / "garaja çık"), sağdaki asansör paneli ya da başka kattaki bir kapının tuşu (1–8) asansörü çağırır: çelik kapılar kapanır, gösterge kat sayar, kapılar yeni katta açılır (~1,4 sn). Sağdaki panelin kabini sayfa kaydırıldıkça katlar arasında süzülür. Hareket azaltılmışsa doğrudan geçilir.
+- **Hız notları:** giriş monitörü 48 düz şeritten oluşur (eskiden her biri ayrı 3B katmandı); monitöre tıklayınca sadece ekranın düz bir kopyası büyür. Garajda kapılar tek düzlemde, ışık konileri sabit. Sayfa 40 sn boyunca kullanılmazsa süs animasyonları (lambalar, toz, kamera) durur, ilk harekette devam eder. Fontlar WOFF2. Yeni bir efekt eklerken `filter`, `backdrop-filter`, `mask`, `clip-path` ve iç içe `preserve-3d`'den kaçın: her biri her karede ek bir çizim geçişi demek.
 
 ## Ziyaretçi defteri
 https://giscus.app üzerinden `repoId` ve `categoryId` değerlerini alıp `config.js` → `giscus` bölümüne yaz.
