@@ -809,7 +809,7 @@ void main(){
     if (ENV.tAmb) { let moving = false; for (const key of ['amb', 'ambB']) for (let j = 0; j < 3; j++) { const d = ENV.tAmb[key][j] - ENV[key][j]; if (Math.abs(d) > 1e-5) { ENV[key][j] += d * (RM ? 1 : 1 - Math.exp(-dt * 6)); moving = true; } } if (moving) busy = true; else ENV.tAmb = null; }
     { const d = ENV.tExp - ENV.exp; if (Math.abs(d) > 0.002) { ENV.exp += d * (RM ? 1 : 1 - Math.exp(-dt * 5)); busy = true; } else ENV.exp = ENV.tExp; }
     { const d = HL.tk - HL.k; if (Math.abs(d) > 0.01) { HL.k += d * (RM ? 1 : 1 - Math.exp(-dt * 14)); busy = true; } else { HL.k = HL.tk; if (!HL.k) HL.id = 0; } }
-    if (HL.discT) { const u = (t - HL.discT) / 1500; if (u >= 1) { HL.disc = 0; HL.discT = 0; } else { HL.disc = Math.sin(Math.PI * Math.min(1, u * 1.1)) * 0.75; busy = true; } }
+    if (HL.discT) { const u = (t - HL.discT) / 1500; if (u >= 1) { HL.disc = 0; HL.discT = 0; } else { HL.disc = Math.sin(Math.PI * Math.min(1, u * 1.1)) * 0.5; busy = true; } }
     if (introT && t - introT < 1400) busy = true;
     return busy;
   }
