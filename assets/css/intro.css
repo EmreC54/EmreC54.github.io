@@ -98,24 +98,14 @@ body.booting .banner { opacity: 0; }
 .banner-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #4FD18B; box-shadow: 0 0 8px #4FD18B; animation: led 2.4s steps(2) infinite; }
 
 /* ---------- Kavisli monitör ekranı ---------- */
-/* .curved boyutsuz bir kap; şeritlerin konumu ve doku dilimi intro.js'te hesaplanır.
-   İki katman: A (alttaki kare) ve B (üstte, opaklıkla gelen yeni kare). Şeritler düz: ek çizim geçişi yok. */
-.curved, .scr { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.curved { --hov: 0; }
-.scr.b { opacity: 0; transition: opacity .7s ease; will-change: opacity; }
-.scr.b.on { opacity: 1; }
-.strip {
-  position: absolute; display: block; background-color: #08090b; background-repeat: no-repeat;
-  background-image:
-    linear-gradient(rgba(0,0,0,var(--sh)), rgba(0,0,0,var(--sh))),
-    linear-gradient(rgba(255,255,255,calc(var(--gl) + var(--hov) * .06)), rgba(255,255,255,calc(var(--gl) + var(--hov) * .06))),
-    linear-gradient(180deg, rgba(255,255,255,.05), transparent 30%, transparent 70%, rgba(0,0,0,.30)),
-    var(--shot, none);
-  background-size: 100% 100%, 100% 100%, 100% 100%, var(--bw) 100%;
-  background-position: 0 0, 0 0, 0 0, var(--bx) 0;
-}
-.strip.first { border-radius: 6px 0 0 6px; }
-.strip.last { border-radius: 0 6px 6px 0; }
+/* intro.js ekranı tuvallere (canvas) ekranın gerçek çözünürlüğünde çizer: A altta, B üstte (yeni kare opaklıkla gelir),
+   H fare üzerindeyken hafif aydınlatma. Tuvaller sahne koordinatlarında durur, sahneyle birlikte ölçeklenir. */
+.curved { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.scr-c { position: absolute; display: block; pointer-events: none; }
+.scr-c.b { opacity: 0; transition: opacity .7s ease; will-change: opacity; }
+.scr-c.b.on { opacity: 1; }
+.scr-c.h { opacity: 0; transition: opacity .5s ease; }
+.curved.hov .scr-c.h { opacity: 1; }
 
 /* İçeri girerken ekranın düz kopyası büyüyüp görüntüyü kaplar (intro.js → enter) */
 .takeover {

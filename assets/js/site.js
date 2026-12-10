@@ -497,6 +497,7 @@
   // Kare hızı uzun süre düşükse (zayıf cihaz, pil tasarrufu) ağır efektler kapanır: <html class="lite">.
   // Ziyaretçinin elle yaptığı seçim (komut paletinden) her zaman otomatik karardan önce gelir.
   const LITE = 'garage-lite';
+  const LITE_AUTO = 'garage-lite-auto2';   // otomatik hafif mod (sekme boyunca); ad değişti: önceki sürümün kaydı geçersiz
   const litePref = store.get(LITE);
   G.lite = () => document.documentElement.classList.contains('lite');
   // Yazı adresi: her yazının statik sayfası (scripts/build.mjs üretir). <base> olan sayfalarda da doğru çözülür.
@@ -524,14 +525,14 @@
   };
   window.addEventListener('pageswap', skipVT);
   window.addEventListener('pagereveal', skipVT);
-  G.liteSource = () => (litePref || store.get(LITE) ? 'manual' : store.sget('garage-lite-auto') ? 'auto' : null);
+  G.liteSource = () => (litePref || store.get(LITE) ? 'manual' : store.sget(LITE_AUTO) ? 'auto' : null);
   G.setLite = function (on, manual) {
     document.documentElement.classList.toggle('lite', !!on);
     if (manual) store.set(LITE, on ? 'on' : 'off');
     G.metrics.set('garage_quality', null, on ? 0 : 1);
     emit('lite', !!on);
   };
-  if (litePref === 'on' || (!litePref && store.sget('garage-lite-auto'))) document.documentElement.classList.add('lite');
+  if (litePref === 'on' || (!litePref && store.sget(LITE_AUTO))) document.documentElement.classList.add('lite');
   // "Garajını kur" sihirbazındaki küçük önizleme: süs efektleri kapalı (görünmezler, sadece yük olurlar)
   if (/[?&]onizleme=1\b/.test(location.search)) document.documentElement.classList.add('lite');
   G.metrics.set('garage_quality', null, G.lite() ? 0 : 1);
@@ -554,28 +555,30 @@
   }
   function autoLite() {
     if (litePref || G.lite() || G.reduce || document.hidden) return;
-    // Eşik 30 kare/sn: altında hareketler gözle görülür şekilde takılır (eskiden 24'tü; 24-30 arası takılan cihazlar ağır modda kalıyordu)
+    // Eşik 24 kare/sn ve ölçüm sayfa yerleştikten sonra: açılıştaki kısa yoğunluk (görseller, yazı tipleri) yanlışlıkla
+    // efektleri kapatmasın. Hafif mod yansımayı, tozu ve ışık efektlerini kapattığı için gerçekten gerekmedikçe açılmamalı.
     sampleFps(2500, (a) => {
-      if (a >= 30) return;
-      sampleFps(2000, (b) => {
-        if (b >= 30 || G.lite()) return;
-        store.sset('garage-lite-auto', '1'); G.setLite(true);
+      if (a >= 24) return;
+      sampleFps(2500, (b) => {
+        if (b >= 24 || G.lite()) return;
+        store.sset(LITE_AUTO, '1'); G.setLite(true);
         G.log('warn', 'low frame rate, lite mode on', { fps: +Math.max(a, b).toFixed(1) });
         if (G.toast) G.toast(G.t('Cihaz zorlanıyor gibi, ağır efektleri kapattım. Komut paletinden geri açabilirsin.', 'Your device seems to struggle, so heavy effects are off. Turn them back on from the command palette.'), 'zap');
       });
     });
   }
-  window.addEventListener('load', () => setTimeout(autoLite, 1500));
+  window.addEventListener('load', () => setTimeout(autoLite, 3500));
 
-  // Boşta: 40 sn hiçbir giriş (fare, dokunma, tuş, kaydırma) yoksa sürekli dönen süs animasyonları (lambalar, toz,
-  // ışık titremeleri, giriş sahnesinin kamerası) durur: ekran kartı ve pil boşuna çalışmasın. İlk harekette kaldığı yerden sürer.
+  // Boşta: 3 dk hiçbir giriş (fare, dokunma, tuş, kaydırma) yoksa sürekli dönen süs animasyonları (lambalar, toz,
+  // ışık titremeleri, giriş sahnesinin kamerası) durur: unutulmuş sekmede ekran kartı ve pil boşuna çalışmasın.
+  // (Sayfaya bakarken donmasın diye süre uzun.) İlk harekette kaldığı yerden sürer.
   let idleT = 0, lastWake = 0;
   const goIdle = () => { document.documentElement.classList.add('idle'); emit('idle', true); };
   const wake = () => {
     const now = Date.now();
     if (document.documentElement.classList.contains('idle')) { document.documentElement.classList.remove('idle'); emit('idle', false); }
     else if (now - lastWake < 1000) return;   // fare hareketinde her olayda zamanlayıcı kurma
-    lastWake = now; clearTimeout(idleT); idleT = setTimeout(goIdle, 40000);
+    lastWake = now; clearTimeout(idleT); idleT = setTimeout(goIdle, 180000);
   };
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((ev) => window.addEventListener(ev, wake, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });

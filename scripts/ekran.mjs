@@ -15,7 +15,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || join(ROOT, '_site'));
 const TO_SRC = process.argv.includes('--kaynak');
-const W = 1800, H = 964;
+// Sayfa 1440 px genişlikte açılır (monitörde yazılar okunaklı büyüklükte) ve 1,875 kat yoğunlukta çekilir:
+// 2700×1446 piksel. Büyük ve retina ekranlarda monitör ve monitöre dalış animasyonu net görünür.
+const W = 1440, H = 771, DSF = 1.875;
 const log = (m) => console.log(m);
 
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find((b) => { try { execSync('command -v ' + b, { stdio: 'ignore' }); return true; } catch (e) { return false; } });
@@ -64,7 +66,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
 const { sessionId: S } = await send('Target.attachToTarget', { targetId, flatten: true });
 await send('Page.enable', {}, S);
-await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false }, S);
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DSF, mobile: false }, S);
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }] }, S);
 const go = async (url) => { const l = once('Page.loadEventFired', S); await send('Page.navigate', { url }, S); await l; };
 const evalJs = (expression) => send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, S).then((r) => r.result && r.result.value);
@@ -87,7 +89,7 @@ try {
       await evalJs(`(() => { const b = document.getElementById('bay-0${i}'); if (b && !b.classList.contains('open')) location.hash = '#bay-0${i}'; return true; })()`);
       await sleep(1600);   // ağır görseller ve hava durumu
       await evalJs('window.scrollTo(0, 0); new Promise((r) => setTimeout(() => r(true), 250))');
-      const buf = await shot('webp', 82);
+      const buf = await shot('webp', 84);
       write('assets/screen/' + (lang === 'en' ? 'en/' : '') + 'bay' + i + '.webp', buf);
       if (lang === 'tr' && i === 2) bay2 = buf;
       n++;

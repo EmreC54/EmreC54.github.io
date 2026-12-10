@@ -1,6 +1,6 @@
 // Garage — ortak efektler: ışıkta uçuşan toz parçacıkları
-// Performans: parıltı bir kez küçük bir tuvale çizilir, her karede sadece kopyalanır; tuval ekran çözünürlüğünde değil
-// 1x çizilir; istenirse saniyede en çok `fps` kez çizilir (garajda 30: toz yavaş, fark edilmez, ekran kartının yükü yarıya iner).
+// Performans: parıltı bir kez küçük bir tuvale çizilir, her karede sadece kopyalanır; tuval en çok 1,5 kat yoğunlukta;
+// istenirse saniyede en çok `fps` kez çizilir (garajda 30: toz yavaş, fark edilmez, ekran kartının yükü yarıya iner).
 // Hız kare süresine göre: 60, 120 ya da 144 Hz ekranda aynı.
 // Sekme görünmezken ve sayfa uzun süre boştayken (html.idle) durur. Kullanım: GarageFX.dust(canvas, { count, fps }) → { setOffset(x, y), stop() }
 window.GarageFX = (function () {
@@ -27,7 +27,7 @@ window.GarageFX = (function () {
     const parts = [];
 
     function resize() {
-      const dpr = 1;   // yumuşak parıltılar: yüksek çözünürlük fark etmiyor, piksel sayısı 2-4 kat azalıyor
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // retina ekranda da net parıltı (en çok 1,5 kat: piksel sayısı sınırlı)
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

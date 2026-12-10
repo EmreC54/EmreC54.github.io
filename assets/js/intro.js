@@ -12,75 +12,142 @@
   const W = 1408, H = 768, MONITOR_W = 790;
 
   // ======================================================================
-  //  KAVİSLİ EKRAN
-  //  Görseldeki monitör içe kavisli: ekran kenarlarda ortadan ~%4 daha uzun.
-  //  Ekran N dikey şeride bölünür; her şerit kavisin o noktasındaki yüksekliğe göre boyutlanır ve
-  //  ekran görüntüsünün kendisine düşen dilimini yay uzunluğuna göre gösterir (kenara doğru sıkışan doku).
-  //  Performans: şeritler düz (2B) — eskiden her biri ayrı bir 3B katmandı ve her karede ~50 ayrı
-  //  çizim geçişi (render pass) demekti. Görüntü aynı; şimdi iki katman var: A ve B (çapraz geçiş).
+  //  KAVİSLİ EKRAN (tuval)
+  //  Görseldeki monitör içe kavisli: ekran kenarlarda ortadan ~%4 daha uzun, doku kenara doğru sıkışır.
+  //  Ekran görüntüsü bir tuvale (canvas) ekranın gerçek piksel çözünürlüğünde, 1-2 piksellik sütunlar hâlinde
+  //  çizilir: kavis pürüzsüz, şerit çizgisi yok, her ekran yoğunluğunda (retina dahil) keskin.
+  //  İki tuval (A altta, B üstte opaklıkla gelir) kareler arasında yumuşak geçiş sağlar; üçüncüsü fare
+  //  üzerindeyken ekranı hafifçe aydınlatır. Tuvaller kare değişince ve boyut değişince yeniden çizilir; hareket sırasında değil.
   // ======================================================================
   const S = { cx: 703.5, hw: 374.5, cy: 333.5, hh: 205.5, edge: 1.0414 }; // görselden ölçülen ekran
-  const N = 48, THETA = 22 * Math.PI / 180;           // şerit sayısı, kavis açısı (kenar)
-  const fOf = (nx) => 1 + (S.edge - 1) * nx * nx;     // kenara doğru büyüme
+  const THETA = 22 * Math.PI / 180;                                        // kavis açısı (kenar)
+  const fOf = (nx) => 1 + (S.edge - 1) * nx * nx;                          // kenara doğru büyüme
   const uOf = (nx) => 0.5 + 0.5 * Math.asin(nx * Math.sin(THETA)) / THETA;  // yay uzunluğuna göre doku
-
-  function buildLayer(cls) {
-    const layer = document.createElement('div');
-    layer.className = 'scr ' + cls;
-    const wt = (2 * S.hw) / N;
-    for (let i = 0; i < N; i++) {
-      const n0 = -1 + 2 * i / N, n1 = -1 + 2 * (i + 1) / N, nc = (n0 + n1) / 2;
-      const f = fOf(nc), xt = S.cx + nc * S.hw;
-      const u0 = uOf(n0), u1 = uOf(n1), bw = wt / (u1 - u0);
-      const glare = 0.075 * Math.exp(-Math.pow((nc + 0.62) / 0.12, 2)) + 0.035 * Math.exp(-Math.pow((nc - 0.66) / 0.16, 2));
-      const el = document.createElement('i');
-      el.className = 'strip' + (i === 0 ? ' first' : i === N - 1 ? ' last' : '');
-      el.style.cssText =
-        'left:' + (xt - wt / 2 - 0.6).toFixed(2) + 'px;top:' + (S.cy - S.hh * f).toFixed(2) + 'px;' +
-        'width:' + (wt + 1.2).toFixed(2) + 'px;height:' + (2 * S.hh * f).toFixed(2) + 'px;' +
-        '--bw:' + bw.toFixed(2) + 'px;--bx:' + (-u0 * bw + 0.6).toFixed(2) + 'px;' +
-        '--gl:' + glare.toFixed(3) + ';--sh:' + (0.16 * nc * nc).toFixed(3);
-      layer.appendChild(el);
+  const glareOf = (n) => 0.075 * Math.exp(-Math.pow((n + 0.62) / 0.12, 2)) + 0.035 * Math.exp(-Math.pow((n - 0.66) / 0.16, 2));
+  const BOX = { x: S.cx - S.hw, y: S.cy - S.hh * S.edge, w: 2 * S.hw, h: 2 * S.hh * S.edge };
+  function makeCanvas(cls) {
+    const c = document.createElement('canvas');
+    c.className = 'scr-c ' + cls;
+    c.style.cssText = 'left:' + BOX.x + 'px;top:' + BOX.y + 'px;width:' + BOX.w + 'px;height:' + BOX.h + 'px';
+    curved.appendChild(c);
+    return c;
+  }
+  const cA = makeCanvas('a'), cB = makeCanvas('b'), cH = makeCanvas('h');
+  const shot = new WeakMap();   // tuval → üzerinde çizili görsel (boyut değişince yeniden çizmek için)
+  let K = 0;                    // tuval çözünürlüğü: sahne ölçeği × ekran yoğunluğu (0 = henüz çizilmedi)
+  // Ekranın kavisli dış çizgisi; köşeler 6 px yuvarlak
+  function shape(k) {
+    const p = new Path2D(), M = 64, r = 6 * k, w = BOX.w * k;
+    const X = (nx) => (nx + 1) / 2 * w, T = (nx) => (S.cy - S.hh * fOf(nx) - BOX.y) * k, B = (nx) => (S.cy + S.hh * fOf(nx) - BOX.y) * k;
+    p.moveTo(X(-1), T(-1) + r);
+    p.arcTo(X(-1), T(-1), X(-1 + 2 / M), T(-1 + 2 / M), r);
+    for (let i = 1; i < M; i++) { const nx = -1 + 2 * i / M; p.lineTo(X(nx), T(nx)); }
+    p.arcTo(X(1), T(1), X(1), B(1), r);
+    p.arcTo(X(1), B(1), X(1 - 2 / M), B(1 - 2 / M), r);
+    for (let i = M - 1; i > 0; i--) { const nx = -1 + 2 * i / M; p.lineTo(X(nx), B(nx)); }
+    p.arcTo(X(-1), B(-1), X(-1), T(-1), r);
+    p.closePath();
+    return p;
+  }
+  // Kaynak görüntünün istenen boyutta, yüksek kaliteli küçültülmüş kopyası (görüntü ve boyut başına bir kez)
+  const scaledCache = new WeakMap();
+  function scaled(img, w, h) {
+    let c = scaledCache.get(img);
+    if (c && c.width === w && c.height === h) return c;
+    let cur = img, cw = img.naturalWidth, ch = img.naturalHeight;
+    // çok büyük küçültmede yarıya inerek ilerle (tek adımda 2 kattan fazla küçültme ayrıntıyı bulanıklaştırır ya da kırpar)
+    while (cw / 2 >= w * 1.2 && ch / 2 >= h * 1.2) {
+      const t = document.createElement('canvas'); t.width = Math.round(cw / 2); t.height = Math.round(ch / 2);
+      const tc = t.getContext('2d'); tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high'; tc.drawImage(cur, 0, 0, t.width, t.height);
+      cur = t; cw = t.width; ch = t.height;
     }
-    return layer;
+    c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(cur, 0, 0, w, h);
+    scaledCache.set(img, c);
+    return c;
   }
-  function buildScreen() {
-    curved.appendChild(buildLayer('a'));
-    curved.appendChild(buildLayer('b'));
+  function paint(cv, img) {
+    const k = K, w = Math.round(BOX.w * k), h = Math.round(BOX.h * k);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.clip(shape(k));
+    if (cv === cH) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, 0, w, h); ctx.restore(); return; }
+    ctx.fillStyle = '#08090b'; ctx.fillRect(0, 0, w, h);
+    if (img && img.naturalWidth) {
+      // Önce görüntü tek seferde, yüksek kaliteyle ekrandaki boyutuna küçültülür; sütunlar bu ara kopyadan ~1:1 alınır.
+      // (Her ince sütunu büyük kaynaktan ayrı ayrı küçültmek görüntüyü yumuşatıyordu.)
+      const src = scaled(img, Math.round(w * 1.04), Math.round(2 * S.hh * k * 1.02));
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      const iw = src.width, ih = src.height, step = Math.max(1, Math.round(k));   // ~1 CSS pikseli genişliğinde sütunlar
+      for (let x0 = 0; x0 < w; x0 += step) {
+        const x1 = Math.min(w, x0 + step), n0 = x0 / w * 2 - 1, n1 = x1 / w * 2 - 1, f = fOf((n0 + n1) / 2);
+        const u0 = uOf(n0), u1 = uOf(n1);
+        ctx.drawImage(src, u0 * iw, 0, (u1 - u0) * iw, ih, x0, (S.cy - S.hh * f - BOX.y) * k, x1 - x0, 2 * S.hh * f * k);
+      }
+    }
+    // camın gölgesi (kenarlara doğru koyulaşır) ve iki parlama şeridi
+    const sh = ctx.createLinearGradient(0, 0, w, 0), gl = ctx.createLinearGradient(0, 0, w, 0);
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, n = t * 2 - 1;
+      sh.addColorStop(t, 'rgba(0,0,0,' + (0.16 * n * n).toFixed(3) + ')');
+      gl.addColorStop(t, 'rgba(255,255,255,' + glareOf(n).toFixed(3) + ')');
+    }
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h);
+    const v = ctx.createLinearGradient(0, 0, 0, h);   // üstte hafif ışık, altta koyulaşma
+    v.addColorStop(0, 'rgba(255,255,255,.05)'); v.addColorStop(0.3, 'rgba(255,255,255,0)'); v.addColorStop(0.7, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.30)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+    shot.set(cv, img);
   }
-  buildScreen();
-  const layA = curved.querySelector('.scr.a'), layB = curved.querySelector('.scr.b');
+  // Sahne ölçeği ya da ekran yoğunluğu değişince (pencere boyutu, tarayıcı yakınlaştırma, başka monitöre taşıma) yeniden çiz
+  function setScale(s) {
+    const k = Math.min(3, Math.max(0.5, s * (window.devicePixelRatio || 1)));
+    if (Math.abs(k - K) < 0.01) return;
+    K = k;
+    [cA, cB].forEach((c) => paint(c, shot.get(c)));
+    paint(cH);
+  }
 
-  // Ekran görüntüleri: açılış + her bölmenin açık hali; iki katman arasında yumuşak geçiş
+  // Ekran görüntüleri: açılış + her bölmenin açık hali; iki tuval arasında yumuşak geçiş
   const G = window.GARAGE;
   const framesFor = (l) => [1, 2, 3, 4].map((n) => 'assets/screen/' + (l === 'en' ? 'en/' : '') + 'bay' + n + '.webp');
   let FRAMES = framesFor(G.lang());
-  // Ekranda sadece yüklenmiş (ve çözülmüş) kareler döner: yavaş bağlantıda ya da çevrimdışıyken monitör boş kalmaz,
-  // açılış ekranında bekler; çözme (decode) önceden yapıldığı için kare değişirken takılma olmaz
-  const ready = new Set();
-  const preload = (list) => list.forEach((src) => {
-    if (ready.has(src)) return;
+  // Ekranda sadece yüklenmiş ve çözülmüş (decode) kareler döner: yavaş bağlantıda ya da çevrimdışıyken monitör
+  // açılış ekranında bekler; çözme önceden yapıldığı için kare değişirken takılma olmaz
+  const imgs = new Map();
+  let screenIsOn = false;
+  const load = (src, then) => {
+    if (imgs.has(src)) { if (then) then(imgs.get(src)); return; }
     const im = new Image(); im.src = src;
-    (im.decode ? im.decode() : new Promise((r, j) => { im.onload = r; im.onerror = j; })).then(() => ready.add(src), () => {});
-  });
+    (im.decode ? im.decode() : new Promise((r, j) => { im.onload = r; im.onerror = j; })).then(() => {
+      imgs.set(src, im);
+      if (then) then(im);
+      // hareket azaltılmışsa kareler dönmez: ilk kare hazır olunca bir kez göster (açılış ekranında kalmasın)
+      if (reduce && screenIsOn && fi < 0 && FRAMES.includes(src)) nextFrame();
+    }, () => {});
+  };
+  const preload = (list) => list.forEach((src) => load(src));
   preload(FRAMES);
   document.addEventListener('garage:lang', (e) => { FRAMES = framesFor(e.detail); preload(FRAMES); clock(); renderPhaseChip(); });
-  // CSS değişkenindeki göreli adres, değişkeni kullanan stil dosyasına göre çözülür: mutlak adres ver
   const abs = (p) => new URL(p, document.baseURI).href;
   const cssUrl = (p) => 'url("' + abs(p) + '")';
   let curShot = 'assets/screen/boot.webp';
-  layA.style.setProperty('--shot', cssUrl(curShot));
+  load(curShot, (im) => { if (!shot.get(cA)) paint(cA, im); });
   let showingB = false, fi = -1, frameTimer = 0;
   function nextFrame() {
-    const list = FRAMES.filter((f) => ready.has(f));
+    const list = FRAMES.filter((f) => imgs.has(f));
     if (!list.length) return;
     fi = (fi + 1) % list.length;
     curShot = list[fi];
-    if (showingB) { layA.style.setProperty('--shot', cssUrl(curShot)); layB.classList.remove('on'); }
-    else { layB.style.setProperty('--shot', cssUrl(curShot)); layB.classList.add('on'); }
+    if (showingB) { paint(cA, imgs.get(curShot)); cB.classList.remove('on'); }
+    else { paint(cB, imgs.get(curShot)); cB.classList.add('on'); }
     showingB = !showingB;
   }
   function screenOn() {
+    screenIsOn = true;
     nextFrame();
     if (!reduce) frameTimer = setInterval(nextFrame, 2600);
   }
@@ -116,12 +183,20 @@
     }
     wrap.style.setProperty('--s', s.toFixed(4));
     wrap.style.setProperty('--oy', oy.toFixed(1) + 'px');
+    setScale(s);
     // Sahne ekranı kaplamıyorsa (telefon, tablet) kenarları arkadaki bulanık görsele yumuşakça karışsın (maske);
     // kaplıyorsa kenarlar zaten ekran dışında: ucuz koyu geçiş yeterli
     body.classList.toggle('scene-fit', s < cover - 0.001);
   }
   fit();
   document.addEventListener('DOMContentLoaded', fit);
+  // Pencere başka yoğunlukta bir ekrana taşınırsa (ör. dizüstü ↔ harici monitör) tuval o çözünürlükte yeniden çizilir
+  (function watchDpr() {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+    const ch = () => { if (mq.removeEventListener) mq.removeEventListener('change', ch); fit(); watchDpr(); };
+    if (mq.addEventListener) mq.addEventListener('change', ch);
+  })();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 120); });
@@ -316,8 +391,8 @@
   }
 
   // ---- Monitör üzerine gelme: ekran hafifçe aydınlanır, kamera yaklaşır
-  const on = () => { hovering = true; body.classList.add('hovering'); curved.style.setProperty('--hov', '1'); };
-  const off = () => { hovering = false; body.classList.remove('hovering'); curved.style.setProperty('--hov', '0'); };
+  const on = () => { hovering = true; body.classList.add('hovering'); curved.classList.add('hov'); };
+  const off = () => { hovering = false; body.classList.remove('hovering'); curved.classList.remove('hov'); };
   hit.addEventListener('mouseenter', on);
   hit.addEventListener('mouseleave', off);
   hit.addEventListener('focus', on);
@@ -334,16 +409,20 @@
     entering = true;
     clearInterval(frameTimer);
     G.sfx('dive');
+    // Katman en baştan son (tam ekran) boyutunda kurulur ve küçültülmüş hâlden açılır: tarayıcı onu son boyutta
+    // çizer, büyürken bulanıklaşmaz (küçük çizilip büyütülseydi sonda bulanık görünürdü).
     const r = hit.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
     const hasPoint = e && e.clientX && e.target === hit;
-    takeover.style.cssText = 'left:' + r.left.toFixed(1) + 'px;top:' + r.top.toFixed(1) + 'px;width:' + r.width.toFixed(1) + 'px;height:' + r.height.toFixed(1) + 'px;' +
-      'background-image:' + cssUrl(curShot) + ';--cx:' + (hasPoint ? ((e.clientX - r.left) / r.width * 100).toFixed(1) : 50) + '%;--cy:' + (hasPoint ? ((e.clientY - r.top) / r.height * 100).toFixed(1) : 50) + '%';
-    const k = Math.min(Math.max(vw / r.width, vh / r.height) * 1.06, 3);   // dik telefonda ekranı 3 kattan fazla büyütme: sonda zaten kararıyor
-    const dx = vw / 2 - (r.left + r.width / 2), dy = vh / 2 - (r.top + r.height / 2);
+    const k = Math.min(Math.max(vw / r.width, vh / r.height) * 1.06, 3);   // dik telefonda 3 kattan fazla değil: sonda zaten kararıyor
+    const fw = r.width * k, fh = r.height * k;
+    takeover.style.cssText = 'left:' + ((vw - fw) / 2).toFixed(1) + 'px;top:' + ((vh - fh) / 2).toFixed(1) + 'px;width:' + fw.toFixed(1) + 'px;height:' + fh.toFixed(1) + 'px;' +
+      'border-radius:' + (10 * k).toFixed(1) + 'px;background-image:' + cssUrl(curShot) + ';' +
+      '--cx:' + (hasPoint ? ((e.clientX - r.left) / r.width * 100).toFixed(1) : 50) + '%;--cy:' + (hasPoint ? ((e.clientY - r.top) / r.height * 100).toFixed(1) : 50) + '%';
+    const dx = r.left + r.width / 2 - vw / 2, dy = r.top + r.height / 2 - vh / 2;
     takeover.classList.add('on');
     body.classList.add('entering');
     off();
-    const anim = takeover.animate([{ transform: 'none' }, { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')' }],
+    const anim = takeover.animate([{ transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + (1 / k).toFixed(4) + ')' }, { transform: 'none' }],
       { duration: 720, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'forwards' });
     anim.onfinish = () => {
       takeover.classList.add('dark');
