@@ -30,8 +30,55 @@
     return f === 'index' || f === '' ? 'giris' : f;
   };
 
-  // Bölme sayfalarında kepenk animasyonu: oturumdaki ilk girişte tam, sonrakilerde hızlı
-  if (store.sget('garage-curtain')) document.documentElement.classList.add('curtain-quick');
+  // ===================================================================== AÇILIŞ PERDESİ
+  // Her sayfanın kısa, kendi temasına uygun açılışı (site.css → .perde). Perde ilk boyamadan itibaren
+  // sayfanın üstündedir; arkada yazı tipleri yüklenir, görseller çözülür, sayfanın ilk karesi çizilir.
+  // Sayfa hazır olunca kalkar: oturumdaki ilk ziyarette kendi sahnesi bitene kadar (data-sure), sonraki
+  // ziyaretlerde iki kat hızlı; hazır olmasa da en fazla 1 sn sonra. Girişten monitöre dalarak gelince
+  // (kendi geçişi var), geri/ileri ile dönünce, hareket azaltılmışsa ya da kapatılmışsa hiç çıkmaz.
+  const perde = (function () {
+    const html = document.documentElement, T0 = performance.now();
+    let nav = null;
+    try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) { /* eski tarayıcı */ }
+    if (G.reduce || store.sget('garage-from-intro') || store.get('garage-perde') === 'kapali' ||
+        (nav && nav.type === 'back_forward') || /[?&]perde=0\b/.test(location.search)) {
+      html.classList.add('perde-yok');
+      return null;
+    }
+    const key = 'garage-perde:' + (location.pathname.split('/').pop() || 'index.html');
+    const seen = !!store.sget(key);
+    store.sset(key, '1');
+    if (seen) html.classList.add('perde-hizli');
+    if (location.hash === '#kat-1') html.classList.add('perde-alt');   // garaj: doğrudan atölye katına → asansör
+    return { T0, seen, done: false };
+  })();
+  G.perde = () => !!(perde && !perde.done && document.querySelector('.perde'));
+  function perdeKaldir() {
+    if (!perde || perde.done) return;
+    perde.done = true;
+    const els = document.querySelectorAll('.perde');
+    els.forEach((el) => el.classList.add('kalk'));
+    setTimeout(() => { els.forEach((el) => el.remove()); emit('perde', 'kalkti'); }, perde.seen ? 160 : 280);
+  }
+  function perdeBaslat() {
+    if (!perde) return;
+    const vis = Array.from(document.querySelectorAll('.perde')).filter((el) => getComputedStyle(el).display !== 'none');
+    if (!vis.length) { perde.done = true; return; }
+    if (/[?&]perde=tut\b/.test(location.search)) return;   // tasarım incelemesi: perde ekranda kalır
+    const sure = Math.min(800, +vis[0].dataset.sure || 600);
+    const min = perde.seen ? Math.max(300, sure / 2) : Math.max(300, sure), max = 1000;
+    const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+    const since = () => performance.now() - perde.T0;
+    const loaded = new Promise((r) => { if (document.readyState === 'complete') r(); else window.addEventListener('load', r, { once: true }); });
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    const painted = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // arkadaki ilk kare çizildi
+    Promise.race([Promise.all([loaded, fonts]).then(painted), wait(max - since())])
+      .then(() => wait(Math.min(max, min) - since()))
+      .then(perdeKaldir);
+    if (vis[0].classList.contains('p-kepenk') && !perde.seen) G.sfx('door', 0.55);
+  }
+  // Geri tuşuyla sayfa önbellekten (bfcache) dönerse perde kalmışsa hemen kaldır
+  window.addEventListener('pageshow', (e) => { if (e.persisted && perde && !perde.done) { perde.seen = true; perdeKaldir(); } });
 
   // ===================================================================== DİL
   // HTML'de Türkçe yazılır, İngilizcesi data-en özniteliğine konur.
@@ -664,7 +711,7 @@
   function init() {
     applyLang(); applyPhase(); renderControls();
     G.markVisited(G.page() === 'yazi' ? 'seyir-defteri' : G.page());
-    if (document.querySelector('.door-curtain')) store.sset('garage-curtain', '1');
+    perdeBaslat();
   }
   applyPhase();                                  // ilk boyamadan önce doğru zaman dilimi sınıfı
   let inited = false;
