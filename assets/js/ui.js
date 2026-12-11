@@ -163,7 +163,6 @@
       { icon: 'xray', t: ['Röntgen modu', 'X-ray mode'], s: ['Bölümleri, onları yapan dosyalarla etiketle', 'Label sections with the files that build them'], hint: 'X', k: 'rontgen xray kaynak source kod code github dosya file nasil yapildi', run: () => G.xray() },
       { icon: 'book', t: G.explain() === 'basit' ? ['Anlatım: teknik', 'Explanations: technical'] : ['Anlatım: basit', 'Explanations: simple'], s: ['Teknik odalardaki açıklamaların düzeyi', 'Level of the explanations in the technical rooms'], k: 'anlatim explain basit simple teknik technical aciklama', run: () => { G.setExplain(G.explain() === 'basit' ? 'teknik' : 'basit'); G.toast(G.explain() === 'basit' ? G.t('Anlatım: basit', 'Explanations: simple') : G.t('Anlatım: teknik', 'Explanations: technical'), 'book'); } },
       { icon: 'globe', t: [G.lang() === 'tr' ? 'Switch to English' : 'Türkçeye geç', G.lang() === 'tr' ? 'Switch to English' : 'Türkçeye geç'], s: ['Dil: TR / EN', 'Language: TR / EN'], k: 'dil language english turkce ingilizce', run: () => G.setLang(G.lang() === 'tr' ? 'en' : 'tr') },
-      { icon: G.soundOn() ? 'mute' : 'volume', t: G.soundOn() ? ['Sesi kapat', 'Mute sound'] : ['Sesi aç', 'Turn sound on'], s: ['Kapı, şalter ve terminal sesleri', 'Door, switch and terminal sounds'], k: 'ses sound audio', run: () => G.setSound(!G.soundOn()) },
       { icon: 'copy', t: ['E-posta adresini kopyala', 'Copy email address'], s: [G.email, G.email], k: 'mail eposta email kopyala', run: () => G.copy(G.email, G.t('E-posta adresi', 'Email address')) },
       { icon: 'qr', t: ['Siteyi paylaş · QR kod', 'Share the site · QR code'], s: ['Telefonla okutulacak kod, bağlantı ve kişi kartı', 'A scannable code, the link and a contact card'], k: 'paylas share qr karekod kod telefon tanit', run: () => G.openShare() },
       { icon: 'card', t: ['Rehbere ekle (vCard)', 'Add to contacts (vCard)'], s: ['Kişi kartını indir', 'Download the contact card'], k: 'vcard rehber kisi kart contact telefon', run: () => G.vcard() },
@@ -287,7 +286,6 @@
     renderPalette();
     openLayer(pal, input);
     G.metrics.inc('garage_palette_opens_total');
-    G.sfx('click');
     loadPosts().then(() => { if (G.topLayer() === pal) renderPalette(); });
   };
 
@@ -442,7 +440,7 @@
     if (e.target.closest && e.target.closest('[data-print]')) { e.preventDefault(); window.print(); }
     if (e.target.closest && e.target.closest('[data-plan]')) { e.preventDefault(); G.openPlan(); return; }
     const ex = e.target.closest && e.target.closest('[data-explain-set]');
-    if (ex) { G.setExplain(ex.dataset.explainSet); G.sfx('click'); return; }
+    if (ex) { G.setExplain(ex.dataset.explainSet); return; }
   });
   document.addEventListener('click', (e) => {
     document.querySelectorAll('details.nav-drop[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });

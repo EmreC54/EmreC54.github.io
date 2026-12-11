@@ -14,7 +14,7 @@
     ['.site-header', ['assets/js/ui.js', 'assets/css/site.css'], ['üst bar · Atölye menüsü · plan · arama', 'top bar · workshop menu · plan · search']],
     ['.scene .hotspots', ['assets/js/intro.js', 'assets/css/intro.css', 'index.html'], ['tıklanabilir nesneler · kamera · odak', 'clickable objects · camera · focus']],
     ['.curved', ['assets/js/intro.js', 'assets/screen/'], ['kavisli monitör · ekran kareleri', 'curved monitor · screen frames']],
-    ['.intro-ui.corner', ['assets/js/intro.js', 'assets/js/site.js'], ['garaj zamanı · ses · dil', 'garage time · sound · language']],
+    ['.intro-ui.corner', ['assets/js/intro.js', 'assets/js/site.js'], ['garaj zamanı · dil', 'garage time · language']],
     ['.garage-stage, .bays', ['assets/js/garaj.js', 'assets/css/site.css'], ['iki kat, sekiz kapı · ışıklar · klavye 1–8 · asansör paneli', 'two floors, eight doors · lights · keys 1–8 · lift panel']],
     ['.routes', ['assets/js/site.js', 'assets/js/ui.js'], ['rotalar (G.ROUTES) · gezilen duraklar', 'routes (G.ROUTES) · visited stops']],
     ['.bench', ['assets/js/garaj.js'], ['tezgâh: terminal ve CV', 'bench: terminal and CV']],

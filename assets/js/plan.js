@@ -106,7 +106,6 @@
     });
     const narrow = matchMedia('(max-width: 720px)').matches;
     G.openLayer(el, narrow ? (el.querySelector('.pll-item.here') || el.querySelector('.pll-item')) : (el.querySelector('.pl-room.here, .pl-hub.here, .pl-ext.here') || el.querySelector('.pl-room')));
-    G.sfx('click');
     G.metrics.inc('garage_plan_opened_total', { page: here });
     G.log('info', 'plan opened', { here });
   }

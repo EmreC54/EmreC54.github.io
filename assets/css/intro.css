@@ -113,7 +113,6 @@ body.entering .intro-ui { opacity: 0; pointer-events: none; }
 .phase-chip svg { color: #F2B33D; }
 .phase-chip .pv { color: #101215; background: #F2B33D; border-radius: 3px; padding: 0 5px; font-size: 10px; letter-spacing: .06em; }
 .intro-ui.corner .ctrl-set { order: 2; }
-.sound-btn[aria-checked="true"] { color: #F2B33D; border-color: rgba(242, 179, 61, .5); }
 .intro-ui .icon-btn { height: 44px; border-radius: 999px; background: rgba(16, 18, 22, .82); border-color: rgba(255, 255, 255, .16); color: #C9CCD1; }
 .intro-ui .icon-btn:hover { border-color: #F2B33D; color: #E8E6E1; }
 .intro-ui .pal-btn kbd { font-size: 11px; padding: 0 5px; border-bottom-width: 1px; color: #A9AEB6; }

@@ -336,7 +336,6 @@
     S.traces.unshift({ id: trace, method, path, status, total, spans, at: Date.now(), hit, coalesced, retries });
     if (S.traces.length > 30) S.traces.pop();
     renderTrace();
-    G.sfx('blip', status >= 500 || status === 429 ? false : hit ? 'hit' : true);
     announce(status + ' · ' + fmt(total) + ' · ' + (status === 429 ? G.t('hız sınırı', 'rate limited') : hit ? G.t('önbellek isabeti', 'cache hit') : status >= 500 ? G.t('hata', 'error') : method === 'PUT' ? G.t('yazıldı, önbellek silindi', 'written, cache invalidated') : G.t('veritabanından', 'from the database')));
     renderStory(); updateStats();
     return { status, hit, coalesced, total };
@@ -618,7 +617,7 @@
       const b = e.target.closest('button[data-v]'); if (!b) return;
       S[key] = cast ? cast(b.dataset.v) : b.dataset.v;
       box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      G.sfx('click'); updateStats(); renderInspectorStats();
+      updateStats(); renderInspectorStats();
     });
   }
   seg('segRoute', 'route'); seg('segId', 'idMode'); seg('segTtl', 'ttl', Number); seg('segMethod', 'method');
@@ -631,7 +630,7 @@
       const k = n.toLowerCase(), v = !S[k]; S[k] = v; b.setAttribute('aria-pressed', String(v));
       if (v) ['slow', 'down', 'flaky'].filter((o) => o !== k).forEach((o) => { S[o] = false; const ob = $('#chaos' + o[0].toUpperCase() + o.slice(1)); if (ob) ob.setAttribute('aria-pressed', 'false'); });
       pushLog(v ? 'WARN' : 'INFO', { version: '1.1', host: 'chaos', short_message: (v ? 'injected: ' : 'cleared: ') + ({ slow: 'database latency ×8', down: 'database unreachable', flaky: 'database flaky (50% transient errors)' }[k]), timestamp: +(Date.now() / 1000).toFixed(3), level: v ? 4 : 6 });
-      updateStats(); G.sfx('click');
+      updateStats();
     });
   });
   const POLICY = {
@@ -646,7 +645,7 @@
       if (k === 'rl') S.bucket = { tokens: RL.cap, at: Date.now() };
       pushLog('INFO', { version: '1.1', host: 'api-01', short_message: 'resilience policy ' + (S[k] ? 'enabled: ' : 'disabled: ') + desc, timestamp: +(Date.now() / 1000).toFixed(3), level: 6 });
       G.toast(S[k] ? G.t(msg[0], msg[1]) : G.t('Kapatıldı', 'Turned off'), 'shield');
-      updateStats(); renderInspectorStats(); G.sfx('click');
+      updateStats(); renderInspectorStats();
     });
   });
   const scnBtn = (id, fn) => { const b = $('#' + id); if (b) b.addEventListener('click', () => { b.disabled = true; fn().then(() => { b.disabled = false; }); }); };
@@ -658,7 +657,7 @@
     cbBtn.setAttribute('aria-pressed', String(S.cb));
     pushLog('INFO', { version: '1.1', host: 'api-01', short_message: 'resilience policy ' + (S.cb ? 'enabled: circuit breaker (' + CB_LIMIT + ' failures → break ' + CB_OPEN_MS / 1000 + 's)' : 'disabled'), timestamp: +(Date.now() / 1000).toFixed(3), level: 6 });
     G.toast(S.cb ? G.t('Devre kesici açık: veritabanı çökerse istekler beklemeden hata döner', 'Circuit breaker on: if the database fails, requests fail fast instead of waiting') : G.t('Devre kesici kapalı', 'Circuit breaker off'), 'shield');
-    updateStats(); renderInspectorStats(); G.sfx('click');
+    updateStats(); renderInspectorStats();
   });
   const term = $('#btnRedisCli');
   if (term) term.addEventListener('click', () => G.openTerminal('redis-cli KEYS cache:*'));

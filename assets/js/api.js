@@ -147,7 +147,6 @@
     if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
     G.metrics.inc('garage_api_requests_total', { path: '/' + base() + op.file, status: String(r.status || 0) });
     G.log(r.status && r.status < 400 ? 'info' : 'warn', 'api GET /' + base() + op.file + ' ' + (r.status || 'ERR'), { ms: +r.ms.toFixed(1), bytes: r.size || 0 });
-    G.sfx('blip', !!(r.status && r.status < 400));
   }
 
   // ------------------------------------------------------------------ olaylar
@@ -160,7 +159,7 @@
     $(id + '-b').hidden = !isOpen;
   }
   opsEl.addEventListener('click', (e) => {
-    const h = e.target.closest('.op-h'); if (h) { toggle(h.dataset.op); G.sfx('click'); return; }
+    const h = e.target.closest('.op-h'); if (h) { toggle(h.dataset.op); return; }
     const run = e.target.closest('[data-run]'); if (run) { execute(run.dataset.run); return; }
     const term = e.target.closest('[data-term]');
     if (term) { const op = ops().find((o) => o.operationId === term.dataset.term); G.openTerminal('curl /' + base() + op.file); return; }
@@ -169,7 +168,7 @@
     const cj = e.target.closest('[data-copy-json]'); if (cj && last[cj.dataset.copyJson] && last[cj.dataset.copyJson].json !== undefined) { G.copy(JSON.stringify(last[cj.dataset.copyJson].json, null, 2), 'JSON'); return; }
     const cc = e.target.closest('[data-copy-curl]'); if (cc && last[cc.dataset.copyCurl]) G.copy(last[cc.dataset.copyCurl].curl, 'curl');
   });
-  server.addEventListener('change', () => { userServer = true; Object.keys(last).forEach((k) => delete last[k]); render(); G.sfx('click'); });
+  server.addEventListener('change', () => { userServer = true; Object.keys(last).forEach((k) => delete last[k]); render(); });
   curlCopy.addEventListener('click', () => G.copy(curlTop.textContent, 'curl'));
   document.addEventListener('garage:lang', () => {
     if (!userServer) server.value = G.lang() === 'en' ? 'api/en/' : 'api/';

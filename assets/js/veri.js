@@ -420,7 +420,6 @@
     G.metrics.inc('garage_db_queries_total', { lang, status: out.errors ? 'error' : 'ok' });
     G.metrics.observe('garage_db_query_duration_ms', { lang }, out.ms);
     G.log(out.errors ? 'warn' : 'info', 'db query ' + lang + (out.errors ? ' with errors' : ''), { rows, ms: +out.ms.toFixed(2) });
-    G.sfx('key');
   }
   // Mongo belgeleri → tablo (üst düzey alanlar; diziler virgülle, nesneler JSON)
   function docsToSet(docs, ms) {
@@ -754,7 +753,7 @@
     out = null; tab = 'grid';
     renderTree(); render();
   }
-  langBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.lang !== lang) { setLang(b.dataset.lang); G.sfx('click'); input.focus(); } }));
+  langBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.lang !== lang) { setLang(b.dataset.lang); input.focus(); } }));
   tabBtns.forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
   root.querySelector('.db-tabs').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
