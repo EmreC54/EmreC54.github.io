@@ -1,10 +1,13 @@
-# Her push'ta siteyi kontrol eder ve GitHub Pages'e yayınlar.
+# Her push'ta siteyi kontrol eder ve GitHub Pages'e yayınlar. Her sabah bir kez de kendiliğinden
+# yayınlar: "son çalışmalar" (GitHub) ve gerçek hız özeti (GoatCounter) taze kalsın.
 # Ayarlar → Pages → "Build and deployment" → Source: GitHub Actions seçili olmalı.
 name: Yayınla
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 3 * * *'   # her gün 06:17 (İstanbul)
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,10 @@ jobs:
           node-version: 22
       - name: Kontrol et ve hazırla (bağlantılar, yazılar, RSS, site haritası)
         run: node scripts/build.mjs
+      - name: Canlı veriler (son çalışmalar ve gerçek hız özeti → api/activity.json, api/vitals.json)
+        run: node scripts/canli.mjs _site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Ekran görüntüleri (monitör kareleri ve paylaşım görseli)
         run: node scripts/ekran.mjs _site
       - uses: actions/configure-pages@v6

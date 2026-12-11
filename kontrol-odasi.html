@@ -32,6 +32,7 @@
   <script src="assets/js/icerik.js"></script>
   <script src="config.js"></script>
   <script src="assets/js/site.js"></script>
+  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/","/index.html","/offline.html","/api/*","/assets/*","/*.json","/*.xml","/*.txt","/*.pdf","/*.webmanifest"]}},{"not":{"selector_matches":"[download], [target=_blank], [data-terminal], [data-no-prerender], [href=\"./\"], [href=\"index.html\"], [href$=\"/index.html\"], [href$=\"offline.html\"], [href^=\"api/\"], [href*=\"/api/\"], [href^=\"assets/\"], [href*=\"/assets/\"], [href$=\".json\"], [href$=\".xml\"], [href$=\".txt\"], [href$=\".pdf\"], [href$=\".webmanifest\"]"}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body class="sub-page room-kontrol has-dock" data-page="kontrol-odasi">
 <div class="perde p-gosterge" data-sure="700" aria-hidden="true"><div class="p-in"><div class="p-leds"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="p-gauge"><div class="p-ibre"></div></div></div><span class="p-ad"><span class="tr">ATÖLYE · KONTROL ODASI</span><span class="en">WORKSHOP · CONTROL ROOM</span></span></div>
@@ -64,15 +65,15 @@
     <section class="sub-hero">
       <p class="kicker" data-en="$ watch -n5 curl -s /metrics">$ watch -n5 curl -s /metrics</p>
       <h1 data-en="Control Room">Kontrol Odası</h1>
-      <p class="lead" data-en="This site’s own observability: real load times measured by your browser, Web Vitals, frame rate and this session’s logs. Data stays in this tab; nothing is sent to any server.">Bu sitenin kendi gözlemlenebilirliği: tarayıcının ölçtüğü gerçek yükleme süreleri, Web Vitals, kare hızı ve bu oturumun logları. Veriler sadece bu sekmede tutulur; hiçbir sunucuya gönderilmez.</p>
+      <p class="lead" data-en="This site’s own observability: real load times measured by your browser, Web Vitals, frame rate and this session’s logs. This session’s data stays in this tab. The “Real visitors” panel shows how fast the site is for everyone, in coarse ranges and without identifying anyone.">Bu sitenin kendi gözlemlenebilirliği: tarayıcının ölçtüğü gerçek yükleme süreleri, Web Vitals, kare hızı ve bu oturumun logları. Bu oturumun verileri sadece bu sekmede tutulur. “Gerçek ziyaretçiler” paneli ise bütün ziyaretçilerin hızını kaba aralıklar hâlinde, kimliksiz gösterir.</p>
       <div class="explain">
         <div class="explain-switch" role="group" aria-label="Anlatım düzeyi" data-en-label="Explanation level">
           <span class="mono" data-en="explain:">anlatım:</span>
           <button type="button" data-explain-set="basit" data-en="Simple">Basit</button>
           <button type="button" data-explain-set="teknik" data-en="Technical">Teknik</button>
         </div>
-        <p class="x-basit" data-en="This site’s own health screen. It shows, live, how fast the pages opened, whether the screen runs smoothly and what was logged in the background. Everything is measured in your browser and sent nowhere.">Bu sitenin kendi sağlık ekranı. Sayfaların ne kadar hızlı açıldığını, ekranın akıcı olup olmadığını ve arka planda kaydedilen olayları canlı gösterir. Hepsi senin tarayıcında ölçülür, hiçbir yere gönderilmez.</p>
-        <p class="x-teknik" data-en="Navigation and Resource Timing, LCP, CLS, INP and frame rate via <code>requestAnimationFrame</code>; <code>/metrics</code> in Prometheus exposition format, structured logs and PromQL-style alert rules. Data lives in <code>sessionStorage</code>, per tab.">Navigation ve Resource Timing, LCP, CLS, INP ve <code>requestAnimationFrame</code> ile kare hızı; Prometheus exposition biçiminde <code>/metrics</code>, yapılandırılmış loglar ve PromQL benzeri uyarı kuralları. Veriler <code>sessionStorage</code>’da, sekmeye özel.</p>
+        <p class="x-basit" data-en="This site’s own health screen. It shows, live, how fast the pages opened, whether the screen runs smoothly and what was logged in the background. Everything is measured in your browser. Only how fast the page opened is counted, in coarse ranges and anonymously; the “Real visitors” panel is the sum of those.">Bu sitenin kendi sağlık ekranı. Sayfaların ne kadar hızlı açıldığını, ekranın akıcı olup olmadığını ve arka planda kaydedilen olayları canlı gösterir. Hepsi senin tarayıcında ölçülür. Sadece sayfanın ne kadar hızlı açıldığı, kaba aralıklar hâlinde ve kimliksiz sayılır; “Gerçek ziyaretçiler” paneli bunların toplamı.</p>
+        <p class="x-teknik" data-en="Navigation and Resource Timing, LCP, CLS, INP and frame rate via <code>requestAnimationFrame</code>; <code>/metrics</code> in Prometheus exposition format, structured logs and PromQL-style alert rules. Session data lives in <code>sessionStorage</code>, per tab. Real user monitoring (RUM): LCP, INP and the intro room’s ready time are bucketed and sent as cookieless counter events when the page closes; at deploy <code>scripts/canli.mjs</code> sums the last 30 days → <code>/api/vitals.json</code>.">Navigation ve Resource Timing, LCP, CLS, INP ve <code>requestAnimationFrame</code> ile kare hızı; Prometheus exposition biçiminde <code>/metrics</code>, yapılandırılmış loglar ve PromQL benzeri uyarı kuralları. Oturum verileri <code>sessionStorage</code>’da, sekmeye özel. Gerçek kullanıcı ölçümü (RUM): LCP, INP ve giriş odasının hazır olma süresi kovalara bölünüp sayfa kapanırken çerezsiz sayaca olay olarak gider; yayında <code>scripts/canli.mjs</code> son 30 günü toplar → <code>/api/vitals.json</code>.</p>
       </div>
     </section>
 
@@ -101,6 +102,16 @@
       <div class="dgrid two">
         <section class="dp"><h2 class="dp-h"><span data-en="Frame rate">Kare hızı</span><span class="info" data-en="requestAnimationFrame · last 60 s">requestAnimationFrame · son 60 sn</span></h2><div class="dp-b"><div class="chart"><svg id="fpsChart" role="img" aria-label="Kare hızı grafiği" data-en-label="Frame rate chart"></svg></div></div></section>
         <section class="dp"><h2 class="dp-h"><span data-en="Page loads">Sayfa yükleme</span><span class="info" data-en="Navigation Timing · selected range">Navigation Timing · seçili aralık</span></h2><div class="dp-b"><div class="chart ts" id="loadsWrap"><svg id="loadsChart" role="img" aria-label="Sayfa yükleme süreleri, zamana göre" data-en-label="Page load times over time"></svg><div class="ts-tip" hidden></div></div><div class="legend"><span><i class="ln" style="background:#3987e5"></i><span data-en="load">yükleme</span></span><span><i class="ln" style="background:#d95926"></i>TTFB</span><span><i class="ann err"></i><span data-en="error">hata</span></span><span><i class="ann ev"></i><span data-en="event">olay</span></span></div></div></section>
+      </div>
+
+      <div class="dgrid wf">
+        <section class="dp rum" id="rum" aria-labelledby="rumH">
+          <h2 class="dp-h" id="rumH"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><span data-en="Real visitors">Gerçek ziyaretçiler</span><span class="info" id="rumInfo" data-en="RUM · all visitors · last 30 days">RUM · tüm ziyaretçiler · son 30 gün</span></h2>
+          <div class="dp-b">
+            <div class="rum-grid" id="rumGrid"><p class="rum-wait mono" data-en="Loading…">Yükleniyor…</p></div>
+            <p class="rum-foot mono" id="rumFoot"></p>
+          </div>
+        </section>
       </div>
 
       <div class="dgrid wf">
