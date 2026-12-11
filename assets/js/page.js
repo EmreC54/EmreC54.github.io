@@ -13,9 +13,6 @@
     return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
   };
 
-  // Kepenk sesi (ses açıksa ve tarayıcı izin verirse)
-  if (document.querySelector('.door-curtain') && !G.reduce) setTimeout(() => G.sfx('door', document.documentElement.classList.contains('curtain-quick') ? 0.6 : 1.15), 150);
-
   // =================================================================== DERİNLİK: toz + arka plan paralaksı
   const bg = document.querySelector('.bg-scene'), canvas = $('dust');
   const dust = canvas && window.GarageFX ? window.GarageFX.dust(canvas, { count: window.innerWidth < 700 ? 25 : 55, fps: 30 }) : null;
