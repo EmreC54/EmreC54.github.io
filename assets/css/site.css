@@ -137,6 +137,26 @@ body.leaving main, body.leaving .site-footer { opacity: .25; transition: opacity
 html.phase-night .neon-word { text-shadow: 0 0 8px #FFD27A, 0 0 30px #F2B33D, 0 0 80px rgba(242, 179, 61, .8); }
 @keyframes flicker { 0%, 17%, 21%, 60%, 63%, 100% { opacity: 1; } 19%, 61.5% { opacity: .6; } }
 .hero .lead { margin: 0; max-width: 640px; font-size: 17px; line-height: 1.65; color: #BFC3C9; }
+/* Son çalışmalar: GitHub'daki son 28 gün (api/activity.json). Yer baştan ayrılır; veri gelince belirir, sayfa kaymaz. */
+.son-is { display: flex; align-items: center; gap: 14px; min-height: 22px; max-width: 840px; margin-top: 12px; font: 12px var(--f-mono); color: var(--faint); opacity: 0; transition: opacity .5s ease; }
+.son-is.on { opacity: 1; }
+.si-lbl { flex: none; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); text-decoration: none; }
+.si-lbl:hover, .si-lbl:focus-visible { color: var(--text-2); }
+.si-hm { flex: none; display: inline-flex; gap: 2px; padding: 4px 5px; border-radius: 4px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.si-hm i { width: 6px; height: 10px; border-radius: 1.5px; background: rgba(255, 255, 255, .07); }
+.si-hm i.l1 { background: rgba(79, 209, 139, .38); }
+.si-hm i.l2 { background: rgba(79, 209, 139, .68); }
+.si-hm i.l3 { background: #4FD18B; box-shadow: 0 0 6px rgba(79, 209, 139, .55); }
+.si-sum { flex: none; color: var(--muted); }
+.si-last { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding-left: 14px; border-left: 1px solid var(--line-2); color: var(--muted); text-decoration: none; }
+.si-last time { flex: none; color: var(--amber); }
+.si-last b { flex: none; font-weight: 600; color: var(--text-2); }
+.si-msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.si-last .ico { flex: none; width: 13px; height: 13px; opacity: .55; }
+.si-last:hover .si-msg, .si-last:focus-visible .si-msg { color: var(--text-hi); }
+.si-last:hover .ico { opacity: .9; }
+@media (max-width: 760px) { .son-is { flex-wrap: wrap; gap: 8px 12px; } .si-last { flex-basis: 100%; padding-left: 0; border-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .son-is { transition: none; } }
 
 /* Durum paneli: tıklanınca Kontrol Odası */
 .status {
@@ -358,6 +378,8 @@ button.tool-card { width: 100%; text-align: left; font: inherit; cursor: pointer
 html.perde-yok .perde, .perde.p-asansor, html.perde-alt .perde.p-kepenk { display: none; }
 html.perde-alt:not(.perde-yok) .perde.p-asansor { display: grid; }
 html.perde-hizli .perde { --x: .5; }
+/* önceden hazırlanan sayfa (prerender): perde ilk karesinde bekler, sayfa gösterilince oynar */
+html.perde-bekle .perde, html.perde-bekle .perde *, html.perde-bekle .perde *::before, html.perde-bekle .perde *::after { animation-play-state: paused !important; }
 .perde * { animation-duration: calc(var(--x) * var(--t, 500ms)); animation-fill-mode: both; }
 .perde .en { display: none; }
 html:lang(en) .perde .en, html.i18n-pending .perde .en { display: inline; }

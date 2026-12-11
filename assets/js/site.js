@@ -30,27 +30,51 @@
     return f === 'index' || f === '' ? 'giris' : f;
   };
 
+  // ===================================================================== ÖNCEDEN HAZIRLANAN SAYFALAR (prerender)
+  // Alt sayfalardaki kurallar (speculation rules) sayesinde Chrome ve Edge, imleç bir bağlantının üstünde biraz
+  // durunca o sayfayı arkada hazırlar; tıklayınca bekleme olmadan açılır. Hazırlanırken ziyaretçi sayfayı henüz
+  // görmüyor: ziyaretle ilgili her şey (sayaç, 'gezildi' işareti, perde, ölçümler) sayfa gösterilince yapılır.
+  G.whenActive = (fn) => { if (document.prerendering) document.addEventListener('prerenderingchange', () => fn(), { once: true }); else fn(); };
+  const navEntry = () => { try { return performance.getEntriesByType('navigation')[0] || null; } catch (e) { return null; } };
+  G.activationStart = () => { const n = navEntry(); return (n && n.activationStart) || 0; };
+  // Gezinme süreleri (ms). Önceden hazırlanan sayfada süreler sayfanın gösterildiği andan itibaren sayılır.
+  G.navTimes = function () {
+    const n = navEntry(); if (!n) return null;
+    const a = n.activationStart || 0, d = (t) => (t ? Math.max(0, t - a) : null);
+    return { pre: a > 0, load: d(n.loadEventEnd), dom: d(n.domContentLoadedEventEnd), ttfb: a > 0 ? 0 : Math.max(0, n.responseStart - n.requestStart), type: a > 0 ? 'prerender' : n.type };
+  };
+
   // ===================================================================== AÇILIŞ PERDESİ
   // Her sayfanın kısa, kendi temasına uygun açılışı (site.css → .perde). Perde ilk boyamadan itibaren
   // sayfanın üstündedir; arkada yazı tipleri yüklenir, görseller çözülür, sayfanın ilk karesi çizilir.
   // Sayfa hazır olunca kalkar: oturumdaki ilk ziyarette kendi sahnesi bitene kadar (data-sure), sonraki
   // ziyaretlerde iki kat hızlı; hazır olmasa da en fazla 1 sn sonra. Girişten monitöre dalarak gelince
   // (kendi geçişi var), geri/ileri ile dönünce, hareket azaltılmışsa ya da kapatılmışsa hiç çıkmaz.
+  // Önceden hazırlanan sayfada perde bekler; sayfa gösterilince hızlı sürümü baştan oynar (sayfa zaten hazır).
   const perde = (function () {
-    const html = document.documentElement, T0 = performance.now();
-    let nav = null;
-    try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) { /* eski tarayıcı */ }
-    if (G.reduce || store.sget('garage-from-intro') || store.get('garage-perde') === 'kapali' ||
-        (nav && nav.type === 'back_forward') || /[?&]perde=0\b/.test(location.search)) {
-      html.classList.add('perde-yok');
-      return null;
-    }
-    const key = 'garage-perde:' + (location.pathname.split('/').pop() || 'index.html');
-    const seen = !!store.sget(key);
-    store.sset(key, '1');
-    if (seen) html.classList.add('perde-hizli');
+    const html = document.documentElement, nav = navEntry();
+    const st = { T0: performance.now(), seen: false, done: false, pre: !!document.prerendering };
     if (location.hash === '#kat-1') html.classList.add('perde-alt');   // garaj: doğrudan atölye katına → asansör
-    return { T0, seen, done: false };
+    const off = () => G.reduce || store.get('garage-perde') === 'kapali' || /[?&]perde=0\b/.test(location.search);
+    function decide() {
+      if (off() || store.sget('garage-from-intro') || (nav && nav.type === 'back_forward')) { html.classList.add('perde-yok'); st.done = true; return false; }
+      const key = 'garage-perde:' + (location.pathname.split('/').pop() || 'index.html');
+      st.seen = st.pre || !!store.sget(key);
+      store.sset(key, '1');
+      if (st.seen) html.classList.add('perde-hizli');
+      return true;
+    }
+    if (st.pre && !off()) {
+      html.classList.add('perde-bekle');
+      document.addEventListener('prerenderingchange', () => {
+        st.T0 = performance.now();
+        const go = decide();
+        html.classList.remove('perde-bekle');
+        if (go) perdeBaslat();
+      }, { once: true });
+      return st;
+    }
+    return decide() ? st : null;
   })();
   G.perde = () => !!(perde && !perde.done && document.querySelector('.perde'));
   function perdeKaldir() {
@@ -61,7 +85,7 @@
     setTimeout(() => { els.forEach((el) => el.remove()); emit('perde', 'kalkti'); }, perde.seen ? 160 : 280);
   }
   function perdeBaslat() {
-    if (!perde) return;
+    if (!perde || perde.done || document.prerendering) return;
     const vis = Array.from(document.querySelectorAll('.perde')).filter((el) => getComputedStyle(el).display !== 'none');
     if (!vis.length) { perde.done = true; return; }
     if (/[?&]perde=tut\b/.test(location.search)) return;   // tasarım incelemesi: perde ekranda kalır
@@ -293,12 +317,12 @@
   // INP (Interaction to Next Paint): tıklama/tuş ile ekranın tepki vermesi arasındaki en uzun süre
   let inp = 0;
   try { new PerformanceObserver((l) => { l.getEntries().forEach((x) => { if (x.interactionId && x.duration > inp) { inp = x.duration; emit('vitals', null); } }); }).observe({ type: 'event', buffered: true, durationThreshold: 16 }); } catch (e) { /* desteklenmiyor */ }
-  G.vitals = () => ({ lcp, cls, inp });
-  window.addEventListener('load', () => setTimeout(() => {
+  G.vitals = () => ({ lcp: lcp ? Math.max(0, lcp - G.activationStart()) : 0, cls, inp });
+  window.addEventListener('load', () => setTimeout(() => G.whenActive(() => {
     const page = G.page();
-    const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || null;
-    const loadMs = nav && nav.loadEventEnd ? nav.loadEventEnd - nav.startTime : performance.now();
-    const ttfb = nav ? nav.responseStart - nav.requestStart : 0;
+    const nav = navEntry(), nt = G.navTimes();
+    const loadMs = nt && nt.load != null ? nt.load : performance.now();
+    const ttfb = nt ? nt.ttfb : 0;
     const bytes = (performance.getEntriesByType('resource') || []).reduce((a, r) => a + (r.transferSize || 0), nav ? nav.transferSize || 0 : 0);
     G.metrics.inc('garage_page_views_total', { page });
     G.metrics.observe('garage_page_load_seconds', { page }, loadMs / 1000);
@@ -308,19 +332,21 @@
       (r.name.split('?')[0].split('/').pop() || r.name).slice(0, 60), r.initiatorType || 'other', Math.round(r.startTime), Math.round(r.duration), r.transferSize || 0
     ]);
     if (nav) res.unshift([(location.pathname.split('/').pop() || 'index.html'), 'document', 0, Math.round(nav.responseEnd - nav.startTime), nav.transferSize || 0]);
-    T.views.push({ page, t: Date.now(), load: Math.round(loadMs), ttfb: Math.round(ttfb), bytes, type: nav ? nav.type : 'navigate', res });
+    T.views.push({ page, t: Date.now(), load: Math.round(loadMs), ttfb: Math.round(ttfb), bytes, type: nt ? nt.type : 'navigate', res });
     if (T.views.length > 60) T.views.shift();
     T.views.slice(0, -12).forEach((v) => { delete v.res; });
-    G.log('info', 'GET /' + (page === 'giris' ? '' : page + '.html') + ' 200', { load_ms: Math.round(loadMs), ttfb_ms: Math.round(ttfb), transfer_kb: +(bytes / 1024).toFixed(1), nav: nav ? nav.type : 'navigate' });
-  }, 0));
+    G.log('info', 'GET /' + (page === 'giris' ? '' : page + '.html') + ' 200', { load_ms: Math.round(loadMs), ttfb_ms: Math.round(ttfb), transfer_kb: +(bytes / 1024).toFixed(1), nav: nt ? nt.type : 'navigate' });
+  }), 0));
   const flushVitals = () => {
-    if (lcp) G.metrics.set('garage_lcp_seconds', null, +(lcp / 1000).toFixed(3));
+    if (document.prerendering) return;
+    const lcpV = G.vitals().lcp;
+    if (lcpV) G.metrics.set('garage_lcp_seconds', null, +(lcpV / 1000).toFixed(3));
     G.metrics.set('garage_cls', null, +cls.toFixed(4));
     if (inp) G.metrics.set('garage_inp_seconds', null, +(inp / 1000).toFixed(3));
     const v = T.views[T.views.length - 1];
-    if (v && v.page === G.page()) { v.lcp = Math.round(lcp); v.cls = +cls.toFixed(4); if (inp) v.inp = Math.round(inp); }
+    if (v && v.page === G.page()) { v.lcp = Math.round(lcpV); v.cls = +cls.toFixed(4); if (inp) v.inp = Math.round(inp); }
   };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushVitals(); store.setJson(TKEY, T, true); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !document.prerendering) { flushVitals(); store.setJson(TKEY, T, true); } });
   window.addEventListener('pagehide', flushVitals);
 
   // ===================================================================== MİNİ REDIS (paylaşılan önbellek)
@@ -564,12 +590,34 @@
   // ===================================================================== ZİYARET SAYACI (GoatCounter, çerezsiz; sadece yayında)
   const NOTRACK = 'garage-notrack';
   const canCount = () => !!(G.analytics && G.analytics.goatcounter) && /(^|\.)github\.io$/.test(location.hostname) && !G.store.get(NOTRACK) && window.self === window.top;   // önizleme çerçevesi sayılmaz
-  if (canCount()) window.addEventListener('load', () => {
+  if (canCount()) window.addEventListener('load', () => G.whenActive(() => {   // önceden hazırlanıp açılmayan sayfa sayılmaz
     const s = document.createElement('script');
     s.async = true; s.src = 'https://gc.zgo.at/count.js';
     s.dataset.goatcounter = 'https://' + G.analytics.goatcounter + '.goatcounter.com/count';
     document.head.appendChild(s);
-  });
+  }));
+
+  // ===================================================================== GERÇEK HIZ ÖLÇÜMÜ (RUM)
+  // Ziyaretçinin gördüğü açılış süresi (LCP), tıklamalara tepki süresi (INP) ve giriş odasının ışıkları yanana
+  // kadar geçen süre kaba aralıklara (kovalara) bölünür ve sayfa kapanırken sayaca kimliksiz olay olarak gider
+  // (ör. 'hiz-lcp-250' = açılış 250–500 ms). Ayrıca alt sayfaya geçişin anında mı (önceden hazırlanmış) yoksa
+  // normal mi olduğu. Yayında scripts/canli.mjs bunları toplar → /api/vitals.json → Kontrol Odası.
+  const KOVA = { lcp: [0, 250, 500, 1000, 2500, 4000], inp: [0, 50, 100, 200, 500], oda: [0, 500, 1000, 2000, 4000] };
+  G.KOVA = KOVA;
+  G.kova = (m, v) => { let b = KOVA[m][0]; for (const x of KOVA[m]) if (v >= x) b = x; return b; };
+  let rumSent = false;
+  function rumSend() {
+    if (rumSent || document.prerendering || !canCount() || !window.goatcounter || !window.goatcounter.count) return;
+    rumSent = true;
+    const page = G.page(), v = G.vitals(), nt = G.navTimes(), ev = [];
+    if (page !== 'giris' && v.lcp) ev.push('lcp-' + G.kova('lcp', v.lcp));
+    if (v.inp) ev.push('inp-' + G.kova('inp', v.inp));
+    if (page === 'giris' && window.__oda && window.__oda.lit) ev.push('oda-' + G.kova('oda', window.__oda.lit));
+    if (page !== 'giris' && nt && (nt.type === 'navigate' || nt.type === 'prerender')) ev.push('gecis-' + (nt.pre ? 'anlik' : 'normal'));
+    ev.forEach((e) => { try { window.goatcounter.count({ path: 'hiz-' + e, title: G.t('Hız ölçümü', 'Speed measurement'), event: true }); } catch (err) { /* sayaç engellendiyse sorun değil */ } });
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rumSend(); });
+  window.addEventListener('pagehide', rumSend);
   function notrackLabel(btn) { btn.textContent = G.store.get(NOTRACK) ? G.t('Bu tarayıcıda sayma kapalı — aç', 'Counting is off in this browser — turn on') : G.t('Bu tarayıcıda saymayı kapat', 'Stop counting in this browser'); }
   document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-notrack]').forEach(notrackLabel));
   document.addEventListener('garage:lang', () => document.querySelectorAll('[data-notrack]').forEach(notrackLabel));
@@ -613,7 +661,7 @@
   // ===================================================================== BAŞLAT
   function init() {
     applyLang(); applyPhase(); renderControls();
-    G.markVisited(G.page() === 'yazi' ? 'seyir-defteri' : G.page());
+    G.whenActive(() => G.markVisited(G.page() === 'yazi' ? 'seyir-defteri' : G.page()));
     perdeBaslat();
   }
   applyPhase();                                  // ilk boyamadan önce doğru zaman dilimi sınıfı

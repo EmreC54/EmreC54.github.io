@@ -46,6 +46,40 @@ body.booting .screen-hit, body.entering .screen-hit { pointer-events: none; }
 .hs3 { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; appearance: none; outline: none; pointer-events: none; }
 .hs3:focus-visible { box-shadow: 0 0 0 2px #F2B33D, 0 0 0 7px rgba(242, 179, 61, .22); background: rgba(242, 179, 61, .1); }
 body.booting .hs3-layer, body.entering .hs3-layer { visibility: hidden; }
+/* ---------- Zamana göre ayrıntılar: sabah kupadan buhar, gece masa lambasının ışığında toz ----------
+   intro.js yalnızca kutunun yerini ve ölçeğini ayarlar (kamera oynadığında). Hareket CSS animasyonu: yalnızca
+   transform ve opacity, ekran kartında birleşir; sahne yeniden çizilmez. Kapalıyken display: none (hiç çalışmaz). */
+.oda-fx { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.fx-steam, .fx-dust { position: absolute; left: 0; top: 0; display: none; transform-origin: 0 0; }
+.oda-fx.steam .fx-steam, .oda-fx.dust .fx-dust { display: block; }
+body.booting .oda-fx, body.entering .oda-fx, body.diving .oda-fx { display: none; }
+html.idle .oda-fx i { animation-play-state: paused; }   /* 3 dk hareketsizlikte (site.js) diğer süslerle birlikte durur */
+.fx-steam i { position: absolute; left: -7px; top: -30px; width: 14px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(238, 238, 232, .62), rgba(238, 238, 232, 0)); opacity: 0; animation: fxSteam 4.8s cubic-bezier(.35, .1, .4, 1) infinite; }
+.fx-steam i:nth-child(2) { left: -4px; animation-duration: 5.4s; animation-delay: -1.8s; }
+.fx-steam i:nth-child(3) { left: -10px; animation-duration: 5.1s; animation-delay: -3.4s; }
+@keyframes fxSteam {
+  0% { transform: translate(0, 8px) scale(.5, .45); opacity: 0; }
+  22% { opacity: .85; }
+  55% { transform: translate(3px, -14px) scale(.95, 1); opacity: .5; }
+  100% { transform: translate(-2px, -44px) scale(1.5, 1.35); opacity: 0; }
+}
+.fx-dust i { position: absolute; width: 1.6px; height: 1.6px; border-radius: 50%; background: #ffecca; box-shadow: 0 0 3px rgba(255, 214, 150, .75); opacity: 0; animation: fxDust 9s ease-in-out infinite; }
+.fx-dust i:nth-child(1) { left: -14px; top: -30px; animation-duration: 8.2s; animation-delay: -1.1s; }
+.fx-dust i:nth-child(2) { left: 2px; top: -20px; animation-duration: 10.4s; animation-delay: -6.3s; }
+.fx-dust i:nth-child(3) { left: -20px; top: -8px; animation-duration: 9.1s; animation-delay: -3.7s; }
+.fx-dust i:nth-child(4) { left: 12px; top: -4px; animation-duration: 11.2s; animation-delay: -8.4s; }
+.fx-dust i:nth-child(5) { left: -4px; top: 8px; animation-duration: 7.6s; animation-delay: -2.2s; }
+.fx-dust i:nth-child(6) { left: 24px; top: 12px; animation-duration: 9.8s; animation-delay: -5.1s; }
+.fx-dust i:nth-child(7) { left: -26px; top: 20px; animation-duration: 10.9s; animation-delay: -0.4s; }
+.fx-dust i:nth-child(8) { left: 8px; top: 26px; animation-duration: 8.7s; animation-delay: -7.2s; }
+.fx-dust i:nth-child(9) { left: 30px; top: 34px; animation-duration: 9.5s; animation-delay: -4.6s; }
+@keyframes fxDust {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: .9; }
+  45% { transform: translate(5px, 6px); opacity: .35; }
+  70% { opacity: .85; }
+  100% { transform: translate(-3px, 14px); opacity: 0; }
+}
 .hs-tip {
   position: fixed; left: 0; top: 0; z-index: 15; display: flex; flex-direction: column; gap: 5px; padding: 9px 13px 10px; border-radius: 10px;
   background: rgba(10, 11, 14, .86); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 10px 30px rgba(0, 0, 0, .4);
@@ -54,6 +88,8 @@ body.booting .hs3-layer, body.entering .hs3-layer { visibility: hidden; }
 .hs-tip.on { opacity: 1; }
 .hs-tip b { font: 700 16px/1 var(--f-display); letter-spacing: .1em; color: #F6F4EE; }
 .hs-tip span { font: 400 11.5px/1.2 var(--f-mono); color: #F2B33D; }
+.hs-tip small { font: 400 11px/1.2 var(--f-mono); color: #A9AEB6; }
+.hs-tip small[hidden] { display: none; }
 body.entering .hs-tip { opacity: 0; }
 
 /* ---------- Açılış: oda hazırlanırken marka ve ince bir ilerleme çizgisi ---------- */

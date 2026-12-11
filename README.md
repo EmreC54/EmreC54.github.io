@@ -44,6 +44,7 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 - **Ana dalı koru (önerilir, bir kez):** Settings → Rules → Rulesets → New branch ruleset → Target: `main` → "Require a pull request before merging" + "Require status checks to pass" (Kontrol / build).
 - **Gizlilik:** `gizlilik.html` — site çerez kullanmaz; dışarıya giden istekler listelidir. Ziyaretçi sayacı bu sayfadan tarayıcı bazında kapatılabilir.
 - **Ziyaret sayacı (GoatCounter):** goatcounter.com → Sign up → Code: **emrec54** (adres `emrec54.goatcounter.com` olur). Sayaç yayındaki sitede kendiliğinden çalışır; panelden ziyaretleri görürsün. Kapatmak: `config.js` → `analytics.goatcounter: ''`.
+  Gerçek hız ölçümü için bir kez: GoatCounter → **Settings** → **"Allow adding visitor counts on your website"** açık olmalı (yayındaki özet sayaçları buradan okur). Panelde `hiz-…` ile başlayan olaylar hız ölçümleridir.
 - **Lisans:** kod MIT (`LICENSE`); yazılar, `icerik.json` ve görseller kapsam dışı, hakları saklı.
 - **Yönetim paneli sürümü sabit:** `admin/index.html` Sveltia CMS'in belirli bir sürümünü bütünlük özetiyle (integrity) yükler; paketin ileride bozuk ya da kötü niyetli bir sürümü çıksa bile anahtarını girdiğin sayfa onu çalıştırmaz. Güncellemek için sürüm ve özet birlikte değişmeli.
 - **Yazı paylaşım görseli:** yayında her yazı için `assets/img/og/<slug>.png` çizilir (GitHub Actions'taki Chrome ile); LinkedIn'de yazının kendi başlığı görünür.
@@ -60,11 +61,19 @@ Ziyaretçiler `kur.html` sayfasında bu siteyi kendi bilgileriyle kişiselleşti
 ## API
 `scripts/build.mjs` her yayında `config.js` ve `posts/index.json`'dan şu dosyaları üretir (Türkçe `api/`, İngilizce `api/en/`):
 `index.json`, `emre.json`, `stack.json`, `experience.json`, `posts.json`, `cv.json` (JSON Resume v1.0.0), `health.json` ve `api/openapi.json`.
+`scripts/canli.mjs` ayrıca `api/activity.json` (son çalışmalar) ve `api/vitals.json` (gerçek hız özeti) yazar; bunlar sadece yayında üretilir, depoda yoktur.
 Yerelde önizlerken (ve her yeni yazıdan sonra) bir kez `node scripts/build.mjs --write` çalıştır; API dosyaları ve `yazi/<slug>.html` sayfaları kök klasöre yazılır. Yayında GitHub Actions hep tazesini üretir.
 
 ```
 curl -s https://emrec54.github.io/api/emre.json
 ```
+
+## Hız ve canlı veriler
+- **Anında açılış:** her sayfada (giriş hariç) `<script type="speculationrules">` var. Chrome ve Edge'de imleç bir iç bağlantının üstünde kısa bir süre durunca hedef sayfa arkada hazırlanır (prerender); tıklayınca bekleme olmaz. Hazırlanan sayfada açılış perdesi bekler ve sayfa gösterilince hızlı sürümü oynar; ölçümler sayfanın gösterildiği andan sayılır; hazırlanıp hiç açılmayan sayfa sayaca girmez. `data-no-prerender` özniteliği bir bağlantıyı dışarıda bırakır. Kapatmak: sayfalardaki `speculationrules` satırını silmek yeterli.
+- **Gerçek hız ölçümü (RUM):** `site.js` sayfa kapanırken o sayfanın açılış süresini (LCP), en yavaş tıklama tepkisini (INP) ve giriş odasının hazır olma süresini kaba aralıklar (kovalar) hâlinde GoatCounter'a kimliksiz olay olarak gönderir (`hiz-lcp-250` = 250–500 ms). Yayında `scripts/canli.mjs` son 30 günün sayılarını okur, dağılımı ve p75'i hesaplar → `/api/vitals.json`. Kontrol Odası'ndaki **Gerçek ziyaretçiler** paneli bunu grafik olarak gösterir (Web Vitals eşikleriyle: iyi / iyileştirilmeli / kötü). Ziyaretçi sayacı kapatılınca bunlar da gitmez.
+- **Canlı garaj:** `scripts/canli.mjs` GitHub'daki herkese açık depoların son 28 gününü de okur → `/api/activity.json` (son commit'ler, günlük commit sayısı, son güncellenen projeler). Garaj sayfasında başlığın altındaki **son çalışmalar** şeridi ve giriş odasındaki sunucu dolabının üst ünitesi (14×2 LED: her LED bir gün, parlaklık o günün commit sayısı) bunu gösterir; dolabın ipucunda son commit yazar.
+- **Ne zaman güncellenir:** her yayında ve her sabah 06:17'de (`deploy.yml` → `schedule`). GitHub, 60 gün boyunca depoda hiçbir hareket olmazsa zamanlanmış işleri durdurur; bir push ya da Actions → Yayınla → Run workflow yeniden başlatır. Ağ ya da ayar sorununda yayın durmaz; dosyalar "veri yok" durumuyla yazılır ve sayfalar bunu sessizce geçer.
+- **Odada zamana göre ayrıntılar:** giriş odasında sabahları kupadan buhar yükselir, gece masa lambası yanarken ışığında toz süzülür. Yalnızca CSS (transform ve opacity): sahne yeniden çizilmez; hareket azaltılmışsa, hafif modda ve 3 dk hareketsizlikte durur.
 
 ## Yayın (GitHub Pages)
 1. Bütün dosyaları `EmreC54/EmreC54.github.io` deposunun köküne yükle. Gizli `.github` klasörü ve `.nojekyll` dosyası da yüklenmeli.

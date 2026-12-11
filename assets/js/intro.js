@@ -22,6 +22,10 @@
   const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const cvs = $('gl'), scrEl = $('scr'), hit = $('enter'), btn = $('enterBtn'), blackout = $('blackout');
   const tip = $('hsTip'), bar = $('odaBar');
+  // Son çalışmalar (yayında scripts/canli.mjs üretir): sunucu dolabının üst ünitesi son 28 günün commit ısı haritası
+  // olur, dolabın ipucunda son commit görünür. Açılışı bekletmez: sahne kurulana kadar gelmezse dolap eskisi gibi kalır.
+  const ACTP = fetch('api/activity.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  let ACT = null;
 
   // ======================================================================= MATEMATİK
   const v3 = {
@@ -265,9 +269,19 @@
     as('veri', () => box(S, rx0, 0.02, rz0, rx1, 0.98, rz1, M.rack, { cell: 0.35 }));
     for (const x of [rx0 + 0.02, rx1 - 0.05]) box(S, x, 0.04, rz1, x + 0.03, 1.94, rz1 + 0.012, M.steel, { cell: 1, noOcc: true });
     let led = 0;
+    const days = ACT ? ACT.daily : null, dmax = days ? Math.max(1, ...days.map((d) => d.count)) : 1;
     for (const [y0, y1, id, n] of units) as(id, () => {
       box(S, rx0 + 0.055, y0, rz1, rx1 - 0.055, y1, rz1 + 0.018, n ? M.unit : M.unitL, { cell: 0.3, noOcc: true });
       if (n === 0) return;
+      if (days && y1 === 1.84) {   // üst ünite: 14×2 LED, soldan sağa ve yukarıdan aşağı eskiden bugüne; parlaklık = o günün commit sayısı
+        box(S, rx0 + 0.2, y0 + 0.045, rz1 + 0.018, rx1 - 0.08, y0 + 0.057, rz1 + 0.021, M.black, { cell: 1, noOcc: true });
+        days.forEach((d, i) => {
+          const lv = !d.count ? 0 : d.count >= dmax * 0.66 ? 3 : d.count >= dmax * 0.33 ? 2 : 1;
+          const x = rx0 + 0.09 + (i % 14) * 0.022, y = y1 - 0.03 - Math.floor(i / 14) * 0.024;
+          grid(em('hm' + lv), [x, y, rz1 + 0.0195], [0.013, 0, 0], [0, -0.011, 0], [0, 0, 1], 1, 1, M.white);
+        });
+        return;
+      }
       // ön yüz: havalandırma çizgileri ve LED'ler
       box(S, rx0 + 0.2, (y0 + y1) / 2 - 0.006, rz1 + 0.018, rx1 - 0.08, (y0 + y1) / 2 + 0.006, rz1 + 0.021, M.black, { cell: 1, noOcc: true });
       for (let k = 0; k < n + 1; k++) {
@@ -689,12 +703,12 @@ void main(){
     for (const L of LIGHTS) { const v = p.on[L.id] ? 1 : 0; if (v && !L.on && L.id === 'fluo' && !RM && !instant) L.flick = now() + 60; L.on = v; }
     ENV.tAmb = { amb: p.amb.slice(), ambB: p.ambB.slice() }; ENV.tExp = p.exp;
     if (instant) { ENV.amb = p.amb.slice(); ENV.ambB = p.ambB.slice(); ENV.exp = p.exp; ENV.tAmb = null; }
-    invalidate();
+    invalidate(); fxUpdate();
   }
   function toggleLight(id) {
     const L = LBY[id]; L.on = L.on ? 0 : 1;
     if (L.on && id === 'fluo' && !RM) L.flick = now() + 60;
-    invalidate();
+    invalidate(); fxUpdate();
   }
 
   // ---- monitör ışığı: ekranın altı bölgesi, ekranda ne varsa onun renginde odayı aydınlatır
@@ -782,6 +796,25 @@ void main(){
     if (focusA) focusTip(focusA);
   }
 
+  // ---- Zamana göre küçük ayrıntılar: sabah kupadan buhar yükselir, gece masa lambası yanarken ışığında toz süzülür.
+  // Hareketin kendisi CSS animasyonudur (transform ve opacity, ekran kartında birleşir): sahne yeniden çizilmez,
+  // ana iş parçacığı boş kalır. Burada yalnızca kutunun yeri ve ölçeği ayarlanır, o da kamera oynadığında.
+  const fx = $('odaFx'), fxS = fx && fx.querySelector('.fx-steam'), fxD = fx && fx.querySelector('.fx-dust');
+  const FX = { steam: [0.62, 1.035, -2.56], dust: [-1.34, 1.17, -2.56] }, FX0 = 21;   // FX0: varsayılan bakışta 0,1 birim kaç piksel (efektler bu ölçekte çizildi)
+  let fxMode = '';
+  function fxUpdate() {
+    if (!fx) return;
+    const ph = G.phase(), m = !R || RM || G.lite() ? '' : ph === 'morning' ? 'steam' : ph === 'night' && LBY.desk.on ? 'dust' : '';
+    if (m === fxMode) return;
+    fxMode = m; fx.className = 'oda-fx' + (m ? ' ' + m : ''); placeFx();
+  }
+  function placeFx() {
+    if (!fxMode || !pose) return;
+    const el = fxMode === 'steam' ? fxS : fxD, p = FX[fxMode], a = project(p), b = project([p[0] + 0.1, p[1], p[2]]);
+    if (!a || !b) { el.style.transform = 'translate(-999px,-999px)'; return; }
+    el.style.transform = 'translate(' + a[0].toFixed(1) + 'px,' + a[1].toFixed(1) + 'px) scale(' + (Math.hypot(b[0] - a[0], b[1] - a[1]) / FX0).toFixed(3) + ')';
+  }
+
   // ======================================================================= KARE DÖNGÜSÜ (yalnızca bir şey değişince)
   let R = null, dirty = true, raf = 0, lastT = 0, frames = 0, lastMs = 0, introT = 0;
   const LU = { LP: new Float32Array(48), LC: new Float32Array(48), LD: new Float32Array(48), LX: new Float32Array(48), SM: new Float32Array(64) };
@@ -815,7 +848,7 @@ void main(){
   }
   function render() {
     const c0 = now();
-    computePose(); placeScreen(); placeAnchors();
+    computePose(); placeScreen(); placeAnchors(); placeFx();
     let nl = 0;
     for (const L of LIGHTS) {
       if (L.cur <= 0.001) continue;
@@ -855,6 +888,7 @@ void main(){
     em1('ind', [1.4, 1.4, 1.4], [0, 0, 0], 1, R.texInd);
     em1('btn', [1.6, 0.9, 0.25], [0, 0, 0], 1, R.texBtn);
     em1('ledG', [0.25, 2.4, 0.9], [0, 0, 0], 1); em1('ledB', [0.35, 1.1, 2.8], [0, 0, 0], 1); em1('ledA', [2.6, 1.3, 0.15], [0, 0, 0], 1);
+    em1('hm0', [0.03, 0.07, 0.045], [0, 0, 0], 1); em1('hm1', [0.07, 0.5, 0.2], [0, 0, 0], 1); em1('hm2', [0.14, 1.2, 0.46], [0, 0, 0], 1); em1('hm3', [0.25, 2.4, 0.9], [0, 0, 0], 1);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     { const L = LBY.neon; em1('neon', [4.2, 4.2, 4.2], [0.032, 0.03, 0.033], L.cur, R.texNeon); }
     gl.depthMask(true); gl.disable(gl.BLEND);
@@ -905,17 +939,26 @@ void main(){
   }
   const LIGHT_OF = { masa: 'desk', neon: 'neon', kepenk: 'door' };
   function tipText(id) {
-    const h = HS[id]; let t = G.t(h.t[0], h.t[1]), s = G.t(h.s[0], h.s[1]);
+    const h = HS[id]; let t = G.t(h.t[0], h.t[1]), s = G.t(h.s[0], h.s[1]), e = '';
     if (id === 'ampul') t += ': ' + G.phaseName(G.phase()).toLocaleUpperCase(G.lang() === 'en' ? 'en' : 'tr');
     const on = id === 'isik' ? !lightsOff() : LIGHT_OF[id] ? !!LBY[LIGHT_OF[id]].on : null;
     if (on !== null) s += on ? G.t(' · açık', ' · on') : G.t(' · kapalı', ' · off');
-    return [t, s];
+    if (id === 'kontrol' && ACT) {
+      const n = ACT.daily.reduce((a, d) => a + d.count, 0), c = ACT.recent && ACT.recent[0];
+      e = G.t('LED’ler: 28 günde ' + n + ' commit', 'LEDs: ' + n + ' commits in 28 days') + (c ? G.t(' · son: ', ' · last: ') + G.ago(c.date) : '');
+    }
+    return [t, s, e];
   }
+  const tipEl = [...tip.children], tipTx = ['', '', ''];
+  let tipW = 240;
   function showTip(id, x, y) {
     if (!id) { tip.classList.remove('on'); return; }
-    const [t, s] = tipText(id);
-    tip.firstElementChild.textContent = t; tip.lastElementChild.textContent = s;
-    tip.style.transform = 'translate(' + Math.round(Math.min(x + 16, innerWidth - 240)) + 'px,' + Math.round(Math.min(y + 18, innerHeight - 70)) + 'px)';
+    const tx = tipText(id);
+    if (tx.some((v, i) => v !== tipTx[i])) {   // metin değişince bir kez ölç; fare hareketinde düzen hesabı yok
+      tx.forEach((v, i) => { tipTx[i] = v; if (tipEl[i]) { tipEl[i].textContent = v; tipEl[i].hidden = !v; } });
+      tipW = tip.offsetWidth || 240;
+    }
+    tip.style.transform = 'translate(' + Math.round(Math.min(x + 16, innerWidth - tipW - 12)) + 'px,' + Math.round(Math.min(y + 18, innerHeight - 70)) + 'px)';
     tip.classList.add('on');
   }
   function setHot(id) {
@@ -1155,6 +1198,8 @@ void main(){
     if (!gl) { fallback('WebGL2 yok'); return; }
     prog(0.06);
     try { await Promise.race([Promise.all(['800 20px "Big Shoulders"', '700 20px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* yazı tipi gelmezse yedek */ }
+    const act = await Promise.race([ACTP, new Promise((r) => setTimeout(() => r(null), 250))]);
+    if (act && act.status === 'ok' && Array.isArray(act.daily) && act.daily.length === 28) ACT = act;
     prog(0.14); await nextFrame();
     buildScene();
     const F = new Float32Array(S.v); S.v = null;
@@ -1183,12 +1228,16 @@ void main(){
     // ışıklar yanar: tuval belirir, lambalar sırayla titreyerek yanar, monitör uyanır
     body.classList.remove('booting');
     introT = now();
+    // Ziyaretçinin gözünden "oda hazır" süresi (gezinmenin başından): gerçek hız ölçümüne gider (site.js, RUM)
+    const lit = Math.round(introT - (G.activationStart ? G.activationStart() : 0));
+    G.store.sset('garage-oda-ms', String(lit));
     const order = [['pend1', 120], ['pend0', 330], ['pend2', 470], ['desk', 640], ['neon', 760], ['door', 300], ['fluo', 200]];
     for (const [id, d] of order) if (LBY[id].on) LBY[id].flick = RM ? 0 : introT + d;
     setTimeout(() => { body.classList.add('lit'); scrOn = 1; zoneTarget(); startSlides(RM ? 0 : 1100); }, RM ? 0 : 520);
     setTimeout(() => { introT = 0; }, 1500);
     invalidate(); armDiscover();
-    window.__oda = { ready: true, ms: Math.round(now() - T0), verts: S.n, occ: OCC.length / 6, samples: SAMPLES, hdr: HDR };
+    fxUpdate(); document.addEventListener('garage:lite', fxUpdate);
+    window.__oda = { ready: true, ms: Math.round(now() - T0), lit, verts: S.n, occ: OCC.length / 6, samples: SAMPLES, hdr: HDR };
   }
   cvs.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (raf) cancelAnimationFrame(raf); raf = 0; fallback('grafik bağlamı kayboldu'); });
   boot().catch((err) => { console.error(err); fallback('sahne kurulamadı'); });

@@ -1,6 +1,8 @@
 // Kontrol Odası (kontrol.js) — bu sitenin kendi telemetrisi: gerçek ölçümler, uyarı kuralları, loglar, /metrics.
-// Veri kaynağı site.js'teki oturum telemetrisi ve tarayıcının Performance API'leri. Hiçbir şey dışarı gönderilmez
-// (tek istisna: Yayınlar paneli, GitHub'ın herkese açık API'sinden bu deponun son çalıştırmalarını okur).
+// Veri kaynağı site.js'teki oturum telemetrisi ve tarayıcının Performance API'leri; oturum verisi dışarı gönderilmez.
+// İstisnalar: Yayınlar paneli GitHub'ın herkese açık API'sinden bu deponun son çalıştırmalarını okur; "Gerçek
+// ziyaretçiler" paneli bütün ziyaretçilerin kovalara bölünmüş hız ölçümlerini /api/vitals.json'dan okur
+// (site.js gönderir, yayında scripts/canli.mjs toplar).
 // v7.1: zaman aralığı seçici, ortak artı imleçli zaman serileri, olay işaretleri, sayfa yükleme şelalesi,
 // Graylog sözdizimiyle log arama + histogram, GitHub Actions yayın geçmişi.
 (function () {
@@ -108,10 +110,11 @@
     G.odo(n, String(text));
   }
   function renderStats() {
-    const n = nav();
-    const load = n && n.loadEventEnd ? n.loadEventEnd - n.startTime : null;
-    setNum($('stLoad'), load ? Math.round(load) : null, 'ms');
-    $('stLoadSub').textContent = n ? 'TTFB ' + Math.round(n.responseStart - n.requestStart) + ' ms · DOM ' + Math.round(n.domContentLoadedEventEnd - n.startTime) + ' ms' : '—';
+    const n = nav(), nt = G.navTimes();
+    const load = nt ? nt.load : null;
+    setNum($('stLoad'), load != null ? Math.round(load) : null, 'ms');
+    $('stLoadSub').textContent = nt && nt.pre ? G.t('önceden hazırlandı · anında açıldı', 'prerendered · opened instantly')
+      : n ? 'TTFB ' + Math.round(nt.ttfb) + ' ms · DOM ' + Math.round(nt.dom || 0) + ' ms' : '—';
     cls($('stLoad'), load, 1000, 2500);
     const v = G.vitals();
     setNum($('stLcp'), v.lcp ? (v.lcp / 1000).toFixed(2) : null, 's');
@@ -571,16 +574,124 @@
   $('promCopy').addEventListener('click', () => G.copy(G.metrics.exposition(), '/metrics'));
   $('dashTerm').addEventListener('click', () => G.openTerminal('curl -i /health'));
 
+
+  // ------------------------------------------------------------------ gerçek ziyaretçiler (RUM): son 30 gün, herkes
+  // Her ölçüm kaba bir aralığa (kova) düşer; sütun o aralıktaki ziyaretlerin payı. Kovalar Web Vitals eşikleriyle
+  // hizalı, renk de o eşik: iyi / iyileştirilmeli / kötü. p75: ziyaretlerin %75'i bu süreden hızlı (Google'ın ölçüsü).
+  const RUM = {
+    lcp: { t: ['Açılış (LCP)', 'Page load (LCP)'], good: 2500, poor: 4000, own: () => G.vitals().lcp || null },
+    inp: { t: ['Tıklama tepkisi (INP)', 'Click response (INP)'], good: 200, poor: 500, own: () => G.vitals().inp || null },
+    oda: { t: ['Giriş odası hazır', 'Intro room ready'], good: 2000, poor: 4000, own: () => +G.store.sget('garage-oda-ms') || null }
+  };
+  const ZC = { good: 'var(--green)', warn: 'var(--amber)', poor: 'var(--red)' };
+  let rumData, rumKey = '';
+  const pctS = (n) => G.t('%' + n, n + '%');
+  const secs = (v) => (v / 1000).toLocaleString(locale(), { maximumFractionDigits: 2 });
+  const msFmt = (v) => (v == null ? '—' : v < 1000 ? Math.round(v) + ' ms' : secs(v) + G.t(' sn', ' s'));
+  const zone = (m, from, to) => (to != null && to <= RUM[m].good ? 'good' : from >= RUM[m].poor ? 'poor' : 'warn');
+  const zoneName = (z) => ({ good: G.t('iyi', 'good'), warn: G.t('iyileştirilmeli', 'needs work'), poor: G.t('kötü', 'poor') })[z];
+  const rangeTxt = (b) => (b.to == null ? G.t(msFmt(b.from) + ' ve üzeri', msFmt(b.from) + ' and up') : b.from === 0 ? G.t(msFmt(b.to) + ' altı', 'under ' + msFmt(b.to)) : msFmt(b.from) + ' – ' + msFmt(b.to));
+  function rumHist(m, d) {
+    const tot = d.n || 1, mx = Math.max(...d.buckets.map((b) => b.count)) || 1, own = RUM[m].own();
+    let top = 0; d.buckets.forEach((b, i) => { if (b.count > d.buckets[top].count) top = i; });
+    let cols = '', ax = '', you = '', mineAny = false;
+    d.buckets.forEach((b, i) => {
+      const z = zone(m, b.from, b.to), h = b.count ? Math.max(2.5, b.count / mx * 100) : 0;
+      const mine = own != null && own >= b.from && (b.to == null || own < b.to); mineAny = mineAny || mine;
+      cols += '<div class="rum-col ' + z + (mine ? ' mine' : '') + '" data-i="' + i + '">' + (i === top ? '<span class="pct">' + pctS(Math.round(b.count / tot * 100)) + '</span>' : '') + '<i style="height:' + h.toFixed(1) + '%"></i></div>';
+      ax += '<span>' + b.from + '</span>';
+      you += '<span>' + (mine ? '<b>' + G.t('sen', 'you') + '</b>' : '') + '</span>';
+    });
+    const sum = d.buckets.map((b) => rangeTxt(b) + ' ' + pctS(Math.round(b.count / tot * 100))).join(', ');
+    return '<div class="rum-c" tabindex="0" data-m="' + m + '" role="img" aria-label="' + esc(G.t(RUM[m].t[0], RUM[m].t[1]) + ': ' + sum) + '">' +
+      '<div class="rum-cols">' + cols + '</div><div class="rum-ax">' + ax + '<span class="u">ms</span></div>' + (mineAny ? '<div class="rum-you">' + you + '</div>' : '') + '</div>';
+  }
+  function rumTip(grid, html, el) {
+    const tip = grid.querySelector('.ts-tip'); if (!tip) return;
+    if (!el) { tip.hidden = true; return; }
+    tip.innerHTML = html; tip.hidden = false;
+    const gr = grid.getBoundingClientRect(), r = el.getBoundingClientRect();
+    let x = r.right - gr.left + 10;
+    if (x + tip.offsetWidth > gr.width - 4) x = r.left - gr.left - tip.offsetWidth - 10;
+    tip.style.left = Math.max(2, x) + 'px'; tip.style.top = Math.max(2, r.top - gr.top + 8) + 'px';
+  }
+  function bindRum(grid) {
+    grid.querySelectorAll('.rum-c').forEach((c) => {
+      const m = c.dataset.m, d = rumData.metrics[m], cols = [...c.querySelectorAll('.rum-col')];
+      let ki = -1;
+      const show = (i) => {
+        cols.forEach((x, j) => x.classList.toggle('on', j === i));
+        if (i < 0) { rumTip(grid, '', null); return; }
+        const b = d.buckets[i], z = zone(m, b.from, b.to);
+        rumTip(grid, tipRow(rangeTxt(b), zoneName(z), ZC[z]) + tipRow(pctS(Math.round(b.count / (d.n || 1) * 100)), fmtN(b.count) + G.t(' ölçüm', ' measurements')) +
+          (cols[i].classList.contains('mine') ? '<small>' + esc(G.t('senin ölçümün bu aralıkta', 'your measurement is in this range')) + '</small>' : ''), cols[i].querySelector('i') || cols[i]);
+      };
+      c.addEventListener('pointermove', (e) => { const x = e.target.closest('.rum-col'); show(x ? cols.indexOf(x) : -1); });
+      c.addEventListener('pointerleave', () => show(-1));
+      c.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { ki = -1; show(-1); return; }
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault(); ki = Math.max(0, Math.min(cols.length - 1, ki < 0 ? 0 : ki + (e.key === 'ArrowRight' ? 1 : -1))); show(ki);
+      });
+      c.addEventListener('blur', () => { ki = -1; show(-1); });
+    });
+  }
+  const ownKey = () => ['lcp', 'inp', 'oda'].map((m) => { const v = RUM[m].own(), k = G.KOVA && G.KOVA[m]; return v == null || !k ? '-' : G.kova(m, v); }).join();
+  function renderRum() {
+    const grid = $('rumGrid'), foot = $('rumFoot'), d = rumData;
+    if (!grid || d === undefined) return;
+    rumKey = ownKey();
+    if (d && d.status === 'off') { $('rum').closest('.dgrid').hidden = true; return; }   // sayaç kurulmamış (şablon)
+    const ok = d && d.status === 'ok' && d.metrics && Object.values(d.metrics).some((x) => x && x.n > 0);
+    if (!ok) {
+      grid.innerHTML = '<p class="rum-wait">' + esc(d && d.status === 'ok'
+        ? G.t('Ölçümler toplanıyor. Ziyaretçiler geldikçe açılış ve tepki sürelerinin dağılımı burada görünecek.', 'Collecting measurements. As visitors arrive, the spread of load and response times will show up here.')
+        : G.t('Henüz özet yok: ölçümler yayındaki sitede toplanır, özet her gün ve her yayında güncellenir.', 'No summary yet: measurements are collected on the live site; the summary refreshes daily and on every deploy.')) + '</p>';
+      foot.textContent = d && d.status === 'counter-off' ? G.t('Not: sayaç okuması kapalı olduğu için özet çıkarılamadı.', 'Note: counter reads are turned off, so no summary could be built.') : '';
+      return;
+    }
+    let html = '';
+    for (const m of ['lcp', 'inp', 'oda']) {
+      const x = d.metrics[m]; if (!x || !x.n) continue;
+      const z = x.p75 == null ? 'good' : x.p75 <= RUM[m].good ? 'good' : x.p75 <= RUM[m].poor ? 'warn' : 'poor';
+      const good = x.buckets.filter((b) => zone(m, b.from, b.to) === 'good').reduce((a, b) => a + b.count, 0), own = RUM[m].own();
+      html += '<figure class="rum-m"><figcaption><span class="rum-t">' + esc(G.t(RUM[m].t[0], RUM[m].t[1])) + '</span>' +
+        '<span class="rum-p"><b>' + esc(msFmt(x.p75)) + '</b><small>p75 · <i class="dot" style="background:' + ZC[z] + '"></i>' + esc(zoneName(z)) + '</small></span></figcaption>' +
+        rumHist(m, x) + '<p class="rum-n">' + fmtN(x.n) + G.t(' ölçüm · %', ' measurements · ') + Math.round(good / x.n * 100) + G.t(' iyi', '% good') + (own != null ? G.t(' · senin: ', ' · yours: ') + esc(msFmt(own)) : '') + '</p></figure>';
+    }
+    const nv = d.navigation;
+    if (nv && nv.instant + nv.normal > 0) {
+      const tot = nv.instant + nv.normal, p = Math.round(nv.instant / tot * 100);
+      html += '<figure class="rum-m rum-nav"><figcaption><span class="rum-t">' + esc(G.t('Anında açılan geçişler', 'Instant page switches')) + '</span><span class="rum-p"><b>' + pctS(p) + '</b><small>' + esc(G.t('önceden hazırlandı', 'prerendered')) + '</small></span></figcaption>' +
+        '<div class="rum-split" role="img" aria-label="' + esc(G.t('Anında: ' + nv.instant + ', normal: ' + nv.normal, 'Instant: ' + nv.instant + ', normal: ' + nv.normal)) + '">' +
+        (nv.instant ? '<i class="a" style="flex:' + nv.instant + '"></i>' : '') + (nv.normal ? '<i class="n" style="flex:' + nv.normal + '"></i>' : '') + '</div>' +
+        '<p class="rum-leg"><span><i class="a"></i>' + esc(G.t('anında', 'instant')) + ' · ' + fmtN(nv.instant) + '</span><span><i class="n"></i>' + esc(G.t('normal', 'normal')) + ' · ' + fmtN(nv.normal) + '</span></p>' +
+        '<p class="rum-n">' + esc(G.t('İmleç bir bağlantıda durunca sayfa arkada hazırlanır (Chrome, Edge); tıklayınca beklemeden açılır.', 'When the pointer rests on a link the page is prepared in the background (Chrome, Edge); clicking opens it with no wait.')) + '</p></figure>';
+    }
+    grid.innerHTML = html + '<div class="ts-tip" hidden></div>';
+    bindRum(grid);
+    const ago = d.updated ? Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 36e5)) : null;
+    foot.innerHTML = '<span class="rum-zones">' + ['good', 'warn', 'poor'].map((z) => '<span><i style="background:' + ZC[z] + '"></i>' + esc(zoneName(z)) + '</span>').join('') + '</span>' +
+      '<span>' + esc(G.t('p75: ziyaretlerin %75’i bundan hızlı · kaynak: kimliksiz sayaç olayları → /api/vitals.json', 'p75: 75% of visits were faster · source: anonymous counter events → /api/vitals.json') +
+      (ago == null ? '' : ' · ' + (ago < 1 ? G.t('az önce güncellendi', 'updated just now') : ago < 48 ? G.t(ago + ' sa önce güncellendi', 'updated ' + ago + 'h ago') : G.t(Math.round(ago / 24) + ' gün önce güncellendi', 'updated ' + Math.round(ago / 24) + 'd ago')))) + '</span>';
+  }
+  function loadRum() {
+    // Veri paralel gelir; çizim sayfa yüklendikten sonra, kendi LCP'n de belli olunca ("sen" işareti için)
+    const data = fetch('api/vitals.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const loaded = new Promise((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', r, { once: true }))).then(() => new Promise((r) => setTimeout(r, 300)));
+    Promise.all([data, loaded]).then(([d]) => { rumData = d; renderRum(); });
+  }
+
   function renderAll() { renderStats(); renderLive(); renderLoads(); renderWaterfall(); renderResources(); renderCounters(); renderAlerts(); renderProm(); renderEnv(); renderLogs(); renderFps(); }
   function schedule() { clearInterval(S.timer); if (S.refresh) S.timer = setInterval(() => { if (!document.hidden) { renderStats(); renderLoads(); renderResources(); renderCounters(); renderAlerts(); renderProm(); if (S.range) renderLogs(); } }, S.refresh * 1000); }
   window.addEventListener('load', () => setTimeout(() => { renderAll(); }, 60));
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { renderFps(); renderLoads(); renderLogs(); renderWaterfall(); }, 120); });
   $('dashRange').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.v === S.range)));
-  renderAll(); schedule(); loadRuns(false);
-  document.addEventListener('garage:lang', () => { renderAll(); const c = G.store.json(GH_KEY, true); if (c) renderRuns(c); });
+  renderAll(); schedule(); loadRuns(false); loadRum();
+  document.addEventListener('garage:lang', () => { renderAll(); renderRum(); const c = G.store.json(GH_KEY, true); if (c) renderRuns(c); });
   let vq = 0;
-  document.addEventListener('garage:vitals', () => { clearTimeout(vq); vq = setTimeout(() => { renderStats(); renderAlerts(); }, 120); });
+  document.addEventListener('garage:vitals', () => { clearTimeout(vq); vq = setTimeout(() => { renderStats(); renderAlerts(); if (rumData && ownKey() !== rumKey) renderRum(); }, 120); });
   document.addEventListener('garage:phase', renderEnv);
   document.addEventListener('garage:lite', renderEnv);
   window.addEventListener('online', renderAlerts); window.addEventListener('offline', renderAlerts);

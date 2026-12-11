@@ -397,6 +397,29 @@
   }
   showLatest();
 
+  // =================================================================== SON ÇALIŞMALAR
+  // GitHub'daki son 28 günün commit'leri: yayında scripts/canli.mjs → api/activity.json (her yayında ve her sabah).
+  // Yer baştan ayrılmıştır (CSS min-height): veri geç gelse de sayfa kaymaz. Veri yoksa şerit boş kalır.
+  const sonIs = $('sonIs');
+  let act = null;
+  function renderAct() {
+    if (!sonIs || !act || act.status !== 'ok' || !Array.isArray(act.daily) || !act.recent || !act.recent.length) return;
+    const days = act.daily, tot = days.reduce((a, d) => a + d.count, 0), mx = Math.max(1, ...days.map((d) => d.count));
+    const lvl = (c) => (!c ? 0 : c >= mx * 0.66 ? 3 : c >= mx * 0.33 ? 2 : 1);
+    const loc = G.lang() === 'en' ? 'en-GB' : 'tr-TR';
+    const dd = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+    const c = act.recent[0], esc = G.esc;
+    sonIs.innerHTML =
+      '<a class="si-lbl" href="' + esc(act.profile || 'https://github.com/' + act.user) + '" target="_blank" rel="noopener">' + G.t('son çalışmalar', 'recent work') + '</a>' +
+      '<span class="si-hm" role="img" aria-label="' + esc(G.t('Son 28 günde ' + tot + ' commit', tot + ' commits in the last 28 days')) + '">' +
+        days.map((d) => '<i class="l' + lvl(d.count) + '" title="' + esc(dd(d.date) + ' · ' + d.count + ' commit') + '"></i>').join('') + '</span>' +
+      '<span class="si-sum">' + esc(G.t('28 günde ' + tot + ' commit', tot + ' commits · 28 days')) + '</span>' +
+      '<a class="si-last" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + esc(c.repo + ' · ' + c.sha + ' · ' + c.message) + '">' +
+        '<time datetime="' + esc(c.date) + '">' + esc(G.ago(c.date)) + '</time><b>' + esc(c.repo) + '</b><span class="si-msg">' + esc(c.message) + '</span>' + G.icon('external') + '</a>';
+    sonIs.classList.add('on');
+  }
+  if (sonIs) fetch('api/activity.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { act = d; renderAct(); });
+
   // =================================================================== TEZGÂH: canlı veriler
   function spark(values, w, h) {
     if (values.length < 2) return '';
@@ -431,10 +454,10 @@
         : G.t('12 tablo · içerik + bu ziyaret', '12 tables · content + this visit');
     }
     const lm = $('loadMs');
-    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    if (lm && nav && nav.loadEventEnd) G.odo(lm, String(Math.round(nav.loadEventEnd - nav.startTime)));
+    const nt = G.navTimes && G.navTimes();   // önceden hazırlanmış sayfada sayfanın gösterildiği andan itibaren
+    if (lm && nt && nt.load != null) G.odo(lm, String(Math.round(nt.load)));
   }
-  window.addEventListener('load', () => setTimeout(renderBench, 120));
+  window.addEventListener('load', () => setTimeout(() => G.whenActive(renderBench), 120));
   document.addEventListener('garage:redis', renderBench);
 
   // Terminal kartındaki ekran: örnek komutlar yazılır (görünürken)
@@ -452,7 +475,7 @@
 
   // =================================================================== GEÇİŞLER VE BAŞLANGIÇ
   if (G.store.sget('garage-from-intro')) { G.store.sset('garage-from-intro', null); document.body.classList.add('from-intro'); }
-  document.addEventListener('garage:lang', () => { tick(); showLatest(); renderBench(); renderWx(); if (openLabel) openLabel.textContent = current ? bayLabel(current) : G.t('yok', 'none'); FLOORS.forEach((f) => { if (f.dots) f.dots.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', bayName(f.bays[i]))); }); });
+  document.addEventListener('garage:lang', () => { tick(); showLatest(); renderAct(); renderBench(); renderWx(); if (openLabel) openLabel.textContent = current ? bayLabel(current) : G.t('yok', 'none'); FLOORS.forEach((f) => { if (f.dots) f.dots.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', bayName(f.bays[i]))); }); });
   if (!fromHash() && mqMobile.matches) setTimeout(() => { if (!current) setOpen(centered(FLOORS[0]), true); }, G.reduce ? 0 : 700);
   renderDots();
 })();

@@ -218,3 +218,44 @@
 #sessAge { font-variant-numeric: tabular-nums; }
 .stat .sub { display: block; min-height: 15px; line-height: 15px; }
 @media (max-width: 560px) { .dash-bar .db-row:first-child .grow { display: none; } }
+
+/* Gerçek ziyaretçiler (RUM): kovalara bölünmüş dağılım, Web Vitals eşik renkleri */
+.rum-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 22px; padding-top: 4px; }
+.rum-wait { grid-column: 1 / -1; margin: 6px 0 2px; font: 12.5px var(--f-body); color: var(--muted); }
+.rum-m { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.rum-m figcaption { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-height: 40px; margin-bottom: 8px; }
+.rum-t { font: 600 12px var(--f-body); color: var(--text-2); }
+.rum-p { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.rum-p b { font: 700 22px/1 var(--f-display); color: var(--text-hi); font-variant-numeric: tabular-nums; }
+.rum-p small { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font: 10.5px var(--f-mono); color: var(--faint); white-space: nowrap; }
+.rum-p .dot { width: 7px; height: 7px; border-radius: 50%; }
+.rum-c { position: relative; border-radius: 4px; outline-offset: 4px; }
+.rum-cols { display: flex; align-items: flex-end; gap: 3px; height: 92px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.rum-col { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; padding-top: 16px; cursor: default; }
+.rum-col i { display: block; min-height: 0; border-radius: 4px 4px 0 0; background: var(--green); opacity: .78; transition: opacity .12s; }
+.rum-col.warn i { background: var(--amber); } .rum-col.poor i { background: var(--red); }
+.rum-col.on i, .rum-c:hover .rum-col.on i { opacity: 1; }
+.rum-c:hover .rum-col:not(.on) i { opacity: .5; }
+.rum-col.mine i { box-shadow: 0 0 0 2px #111217, 0 0 0 3.5px var(--text-hi); }
+.rum-col .pct { position: absolute; left: 0; right: 0; top: 0; text-align: center; font: 600 10.5px var(--f-mono); color: var(--text-2); }
+.rum-ax, .rum-you { display: flex; gap: 3px; font: 10px var(--f-mono); color: #7d838c; }
+.rum-ax { position: relative; margin-top: 4px; }
+.rum-ax span { flex: 1; min-width: 0; white-space: nowrap; transform: translateX(-1.5px); }
+.rum-ax span:first-child { transform: none; }
+.rum-ax .u { position: absolute; right: 0; top: 0; transform: none; color: var(--faint); opacity: .8; }
+.rum-you span { flex: 1; text-align: center; }
+.rum-you b { display: inline-block; margin-top: 2px; padding: 0 5px; border-radius: 3px; font-weight: 600; font-size: 10px; color: #111217; background: var(--text-hi); }
+.rum-n { margin: 8px 0 0; font: 11px var(--f-mono); color: var(--muted); }
+.rum-split { display: flex; gap: 2px; height: 10px; margin-top: 34px; }
+.rum-split i { min-width: 4px; border-radius: 4px; }
+.rum-split .a, .rum-leg .a { background: var(--blue); }
+.rum-split .n, .rum-leg .n { background: rgba(255, 255, 255, .22); }
+.rum-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; font: 11px var(--f-mono); color: var(--text-2); }
+.rum-leg i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 3px; }
+.rum-nav .rum-n { color: var(--faint); font-family: var(--f-body); line-height: 1.45; }
+.rum-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 14px 0 0; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .06); font: 11px var(--f-mono); color: var(--faint); }
+.rum-foot:empty { display: none; }
+.rum-zones { display: inline-flex; gap: 12px; color: var(--muted); }
+.rum-zones i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; vertical-align: 0; opacity: .85; }
+@media (forced-colors: active) { .rum-col i, .rum-split i { forced-color-adjust: none; border: 1px solid CanvasText; } }
+@media (prefers-reduced-motion: reduce) { .rum-col i { transition: none; } }
