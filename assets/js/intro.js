@@ -694,7 +694,7 @@ void main(){
   function toggleLight(id) {
     const L = LBY[id]; L.on = L.on ? 0 : 1;
     if (L.on && id === 'fluo' && !RM) L.flick = now() + 60;
-    G.sfx('click'); invalidate();
+    invalidate();
   }
 
   // ---- monitör ışığı: ekranın altı bölgesi, ekranda ne varsa onun renginde odayı aydınlatır
@@ -967,7 +967,7 @@ void main(){
     if (entering) return;
     const h = HS[id];
     if (id === 'ekran') { enter(e); return; }
-    if (id === 'klavye') { G.sfx('key'); G.openTerminal(); return; }
+    if (id === 'klavye') { G.openTerminal(); return; }
     if (id === 'ampul') { nextPhase(); refreshTip(id); return; }
     if (id === 'isik') { toggleLights(); refreshTip(id); return; }
     if (id === 'masa') { toggleLight('desk'); refreshTip(id); return; }
@@ -1030,7 +1030,7 @@ void main(){
     G.store.sset('garage-from-intro', '1');
     if (RM || !R) { entering = true; window.location.href = TARGET; return; }
     entering = true; stopSlides(); showTip(null); setHot(null);
-    body.classList.add('entering', 'diving'); G.sfx('dive'); prefetch();
+    body.classList.add('entering', 'diving'); prefetch();
     DIVE.to = { pos: null, yaw: 0, pitch: 0 }; DIVE.dur = 850; DIVE.t0 = now(); DIVE.d = 0; DIVE.on = true;
     CAM.tpush = 0; invalidate();
     setTimeout(() => blackout.classList.add('on'), DIVE.dur);
@@ -1041,7 +1041,7 @@ void main(){
     if (entering) return;
     if (RM || !R) { window.location.href = href; return; }
     entering = true; stopSlides(); showTip(null);
-    body.classList.add('entering', 'diving'); G.sfx(id === 'asansor' ? 'lift' : 'dive');
+    body.classList.add('entering', 'diving');
     const c = hsCenter(id), p = pose.pos, d = v3.sub(c, p), dist = v3.len(d), dir = v3.mul(d, 1 / dist);
     const stop = Math.min(dist * 0.62, Math.max(0, dist - 0.9));
     DIVE.to = { pos: v3.add(p, v3.mul(dir, stop)), yaw: Math.atan2(dir[0], -dir[2]), pitch: Math.asin(clamp(dir[1], -0.9, 0.9)) };
@@ -1109,12 +1109,12 @@ void main(){
     chip.title = chip.getAttribute('aria-label');
   }
   function nextPhase() {
-    const ov = G.cyclePhase(); G.sfx('click');
+    const ov = G.cyclePhase();
     G.toast(G.t('Garaj zamanı: ', 'Garage time: ') + G.phaseName(G.phase()) + (ov ? G.t(' (önizleme)', ' (preview)') : G.t(' (Kocaeli saati)', ' (Kocaeli time)')), { morning: 'sunrise', day: 'sun', evening: 'sunset', night: 'moon' }[G.phase()]);
   }
   function toggleLights() {
     G.store.sset('garage-lights', lightsOff() ? null : 'off');
-    body.classList.toggle('lights-off', lightsOff()); G.sfx('click');
+    body.classList.toggle('lights-off', lightsOff());
     G.metrics.inc('garage_light_switch_total', { page: 'giris' });
     applyRoom(false);
     G.toast(lightsOff() ? G.t('Işıklar kapandı: ekran tek ışık kaynağı', 'Lights off: the screen is the only light') : G.t('Işıklar açıldı', 'Lights on'), 'bulb');

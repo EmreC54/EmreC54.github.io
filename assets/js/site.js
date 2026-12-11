@@ -75,7 +75,6 @@
     Promise.race([Promise.all([loaded, fonts]).then(painted), wait(max - since())])
       .then(() => wait(Math.min(max, min) - since()))
       .then(perdeKaldir);
-    if (vis[0].classList.contains('p-kepenk') && !perde.seen) G.sfx('door', 0.55);
   }
   // Geri tuşuyla sayfa önbellekten (bfcache) dönerse perde kalmışsa hemen kaldır
   window.addEventListener('pageshow', (e) => { if (e.persisted && perde && !perde.done) { perde.seen = true; perdeKaldir(); } });
@@ -347,96 +346,8 @@
     entries() { return this.keys('*').map((k) => ({ k, v: R[k].v, ttl: this.pttl(k), max: R[k].x ? R[k].x - R[k].t : 0 })); }
   };
 
-  // ===================================================================== SES (Web Audio; dosya yok, varsayılan kapalı)
-  let ctx = null, soundOn = store.get('garage-sound') === 'on';
-  G.soundOn = () => soundOn;
-  function ac() {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    return ctx;
-  }
-  function noise(c, sec) { const b = c.createBuffer(1, Math.floor(c.sampleRate * sec), c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
-  const env = (c, t, a, peak, d) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); return g; };
-  const sfx = {
-    door(dur) {   // seksiyonel kapı: makara tıkırtısı + motor uğultusu + tok duruş
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime, len = dur || 0.95;
-      const src = c.createBufferSource(); src.buffer = noise(c, len + 0.2);
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.9;
-      const rattle = c.createGain(); rattle.gain.value = 0;
-      const lfo = c.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(18, t); lfo.frequency.linearRampToValueAtTime(30, t + len);
-      const lg = c.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(rattle.gain);
-      const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.16, t + 0.08); e.gain.setValueAtTime(0.16, t + len - 0.15); e.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      src.connect(bp).connect(rattle).connect(e).connect(c.destination);
-      const hum = c.createOscillator(); hum.type = 'sawtooth'; hum.frequency.setValueAtTime(52, t); hum.frequency.linearRampToValueAtTime(64, t + len);
-      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180;
-      hum.connect(lp).connect(env(c, t, 0.1, 0.09, len - 0.1)).connect(c.destination);
-      const thud = c.createOscillator(); thud.frequency.setValueAtTime(110, t + len - 0.05); thud.frequency.exponentialRampToValueAtTime(45, t + len + 0.15);
-      thud.connect(env(c, t + len - 0.05, 0.02, 0.25, 0.2)).connect(c.destination);
-      [src, lfo, hum, thud].forEach((n) => { n.start(t); n.stop(t + len + 0.3); });
-    },
-    click() {   // elektrik şalteri
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime;
-      const src = c.createBufferSource(); src.buffer = noise(c, 0.05);
-      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
-      src.connect(hp).connect(env(c, t, 0.002, 0.35, 0.04)).connect(c.destination); src.start(t);
-      const o = c.createOscillator(); o.frequency.value = 1900; o.connect(env(c, t, 0.002, 0.08, 0.03)).connect(c.destination); o.start(t); o.stop(t + 0.06);
-    },
-    dive() {    // monitöre dalış
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime;
-      const o = c.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(1100, t + 1.2);
-      o.connect(env(c, t, 0.3, 0.12, 1.1)).connect(c.destination); o.start(t); o.stop(t + 1.5);
-      const src = c.createBufferSource(); src.buffer = noise(c, 1.5);
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(4000, t + 1.3);
-      src.connect(bp).connect(env(c, t, 0.9, 0.18, 0.55)).connect(c.destination); src.start(t);
-    },
-    key() {     // klavye tuşu
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime;
-      const src = c.createBufferSource(); src.buffer = noise(c, 0.03);
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3000 + Math.random() * 600;
-      src.connect(bp).connect(env(c, t, 0.002, 0.12, 0.025)).connect(c.destination); src.start(t);
-    },
-    lift() {    // asansör: kapıların kayması + kabin motorunun uğultusu (~1,3 sn)
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime;
-      [0, 0.95].forEach((d) => {   // kapanış ve açılış
-        const src = c.createBufferSource(); src.buffer = noise(c, 0.45);
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.8;
-        src.connect(bp).connect(env(c, t + d, 0.12, 0.05, 0.3)).connect(c.destination); src.start(t + d);
-      });
-      const hum = c.createOscillator(); hum.type = 'sawtooth'; hum.frequency.setValueAtTime(58, t + 0.4); hum.frequency.linearRampToValueAtTime(74, t + 0.75); hum.frequency.linearRampToValueAtTime(60, t + 1);
-      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 200;
-      hum.connect(lp).connect(env(c, t + 0.4, 0.15, 0.07, 0.5)).connect(c.destination); hum.start(t + 0.4); hum.stop(t + 1.2);
-    },
-    ding() {    // asansör: varış zili (iki ton, metalik)
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime;
-      [[1318.5, 0], [1046.5, 0.17]].forEach(([f, d]) => {
-        const e = env(c, t + d, 0.006, 0.09, 1.1); e.connect(c.destination);
-        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(e);
-        const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.76;
-        const g2 = c.createGain(); g2.gain.value = 0.22; o2.connect(g2).connect(e);
-        [o, o2].forEach((n) => { n.start(t + d); n.stop(t + d + 1.2); });
-      });
-    },
-    blip(ok) {  // simülasyon: istek tamamlandı (isabet tiz, ıska pes)
-      const c = ac(); if (!c || c.state !== 'running') return;
-      const t = c.currentTime;
-      const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = ok === false ? 220 : ok === 'hit' ? 1320 : 880;
-      o.connect(env(c, t, 0.005, 0.05, 0.09)).connect(c.destination); o.start(t); o.stop(t + 0.12);
-    }
-  };
-  G.sfx = (name, arg) => { if (soundOn && sfx[name]) { try { sfx[name](arg); } catch (e) { /* ses yoksa sorun değil */ } } };
-  G.setSound = function (on) {
-    soundOn = !!on;
-    store.set('garage-sound', soundOn ? 'on' : 'off');
-    if (soundOn) { ac(); setTimeout(() => G.sfx('click'), 60); }
-    renderControls();
-    emit('sound', soundOn);
-  };
+  // Ses yok: site sessiz (eski kayıtlı ses tercihi silinir)
+  try { localStorage.removeItem('garage-sound'); } catch (e) { /* önemli değil */ }
 
   // ===================================================================== İKONLAR (24x24, çizgi)
   const I = {
@@ -451,8 +362,6 @@
     gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6M8 18h8"/>',
     file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
-    volume: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
-    mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
     sunrise: '<path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.8 1.4M18.4 10.6l-1.8 1.4"/>',
     sunset: '<path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 9V5M9.5 7.5L12 10l2.5-2.5"/>',
@@ -515,27 +424,21 @@
     }).join('');
   };
 
-  // ===================================================================== DİL + SES DÜĞMELERİ ([data-controls] içine)
+  // ===================================================================== DİL DÜĞMESİ ([data-controls] içine)
   function renderControls() {
     document.querySelectorAll('[data-controls]').forEach((box) => {
       let wrap = box.querySelector('.ctrl-set');
       if (!wrap) {
         wrap = document.createElement('div'); wrap.className = 'ctrl-set';
-        wrap.innerHTML = '<button type="button" class="icon-btn lang-btn"></button><button type="button" class="icon-btn sound-btn" role="switch"></button>';
+        wrap.innerHTML = '<button type="button" class="icon-btn lang-btn"></button>';
         const anchor = box.querySelector('[data-palette]');
         if (anchor) anchor.after(wrap); else box.prepend(wrap);
         wrap.querySelector('.lang-btn').addEventListener('click', () => G.setLang(lang === 'tr' ? 'en' : 'tr'));
-        wrap.querySelector('.sound-btn').addEventListener('click', () => G.setSound(!soundOn));
       }
       const lb = wrap.querySelector('.lang-btn');
       lb.innerHTML = '<span class="' + (lang === 'tr' ? 'on' : '') + '">TR</span><span class="sep">/</span><span class="' + (lang === 'en' ? 'on' : '') + '">EN</span>';
       lb.setAttribute('aria-label', lang === 'tr' ? 'Switch to English' : 'Türkçeye geç');
       lb.title = lb.getAttribute('aria-label');
-      const sb = wrap.querySelector('.sound-btn');
-      sb.innerHTML = G.icon(soundOn ? 'volume' : 'mute');
-      sb.setAttribute('aria-checked', String(soundOn));
-      sb.setAttribute('aria-label', G.t('Ses efektleri', 'Sound effects'));
-      sb.title = G.t(soundOn ? 'Sesi kapat' : 'Sesi aç', soundOn ? 'Mute' : 'Unmute');
     });
   }
   G.renderControls = renderControls;

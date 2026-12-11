@@ -30,7 +30,6 @@
     });
     if (openLabel) openLabel.textContent = bay ? bayLabel(bay) : G.t('yok', 'none');
     if (bay && !quiet) {
-      G.sfx('door');
       G.metrics.inc('garage_doors_opened_total', { bay: bay.id });
       if (live) live.textContent = G.t('Kapı açıldı: ', 'Door open: ') + bayName(bay);
     }
@@ -187,7 +186,6 @@
     rideEl.querySelector('.ri-arrow').className = 'ri-arrow ' + (dn ? 'dn' : 'up');
     rideEl.className = 'ride on ' + (dn ? 'dn' : 'up');
     if (lift) lift.classList.add('riding', dn ? 'go-dn' : 'go-up');
-    G.sfx('lift');
     const ease = 'cubic-bezier(.55, 0, .25, 1)';
     const slide = (el, a, b, ms) => el.animate([{ transform: a }, { transform: b }], { duration: ms, easing: ease, fill: 'forwards' });
     const anims = [slide(L, 'translateX(-100%)', 'none', 400), slide(R, 'translateX(100%)', 'none', 400)];
@@ -205,7 +203,6 @@
     await wait(260);
     rideEl.classList.remove('moving');
     rideEl.animate([{ transform: 'none' }, { transform: 'translateY(1.5px)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
-    G.sfx('ding');
     await wait(140);
     rideEl.classList.remove('shown');
     anims.push(slide(L, 'none', 'translateX(-100%)', 440), slide(R, 'none', 'translateX(100%)', 440));
@@ -224,7 +221,6 @@
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
     e.preventDefault();
     a.classList.add('calling'); setTimeout(() => a.classList.remove('calling'), 900);
-    G.sfx('click');
     ride(a.dataset.floorGo || a.dataset.floor, { focus: true });   // odak yeni kata geçer (Tab oradan devam eder; fareyle gelince halka görünmez)
   });
   // Sağdaki panel: kabin kaydırmaya göre konumlanır, gösterge ve düğmeler bulunulan katı gösterir
@@ -276,7 +272,6 @@
     if (sw) sw.setAttribute('aria-checked', String(on));
     G.store.sset('garage-lights', on ? null : 'off');
     if (!quiet) {
-      G.sfx('click');
       G.metrics.inc('garage_light_toggles_total', { to: on ? 'on' : 'off' });
       G.toast(on ? G.t('Işıklar açık', 'Lights on') : G.t('Işıklar kapalı — imleç artık bir el feneri', 'Lights off — your cursor is a flashlight'), 'bulb');
     }

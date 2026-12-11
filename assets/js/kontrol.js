@@ -556,7 +556,7 @@
     $('dashRange').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.v === v)));
     renderLoads(); renderLogs(); renderWaterfall();
   }
-  $('dashRange').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { setRange(+b.dataset.v); G.sfx('click'); } });
+  $('dashRange').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { setRange(+b.dataset.v); } });
   $('dashRefresh').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
     S.refresh = +b.dataset.v;

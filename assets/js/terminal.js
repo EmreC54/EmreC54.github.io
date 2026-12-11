@@ -108,7 +108,7 @@
         g(T('sistem', 'system'), ['curl &lt;yol&gt;', 'ping', 'top', 'logs [-f]', 'metrics', 'build', 'uptime', 'date']),
         g(T('veri', 'data'), ['redis-cli', 'sqlcmd', 'sql &lt;sorgu&gt;', 'mongosh']),
         g(T('boru', 'pipes'), ['| grep', '| jq', '| wc', '| head', '| tail', '| sort', '| uniq', '| cut']),
-        g(T('garaj', 'garage'), ['lights', 'phase &lt;sabah|gunduz|aksam|gece|auto&gt;', 'sound', 'lang']),
+        g(T('garaj', 'garage'), ['lights', 'phase &lt;sabah|gunduz|aksam|gece|auto&gt;', 'lang']),
         g(T('diğer', 'other'), ['man &lt;komut&gt;', 'neofetch', 'history', 'echo', 'clear', 'exit']), '',
         T('<span class="m">Örnekler:</span>', '<span class="m">Try:</span>'),
         '  curl /api/stack.json | jq \'.drawers[].name\'',
@@ -203,7 +203,6 @@
       if (!(k in m)) return text(T('kullanım: phase sabah|gunduz|aksam|gece|auto  (şu an: ', 'usage: phase morning|day|evening|night|auto  (now: ') + G.phaseName(G.phase()) + ')', 'm');
       G.setPhase(m[k]); text(T('garaj zamanı: ', 'garage time: ') + G.phaseName(G.phase()) + (m[k] ? '' : T(' (Kocaeli saati)', ' (Kocaeli time)')));
     } },
-    sound: { d: ['ses aç/kapat', 'toggle sound'], run(a) { const v = a[0] === 'on' ? true : a[0] === 'off' ? false : !G.soundOn(); G.setSound(v); text(v ? T('ses efektleri açık.', 'sound effects on.') : T('ses efektleri kapalı.', 'sound effects off.')); } },
     lang: { d: ['dil', 'language'], run(a) { const v = a[0] === 'tr' || a[0] === 'en' ? a[0] : (G.lang() === 'tr' ? 'en' : 'tr'); G.setLang(v); text(v === 'en' ? 'language: English' : 'dil: Türkçe'); renderChips(); } },
     'redis-cli': { d: ['Redis istemcisi', 'Redis client'], run(a) {
       if (a.length) return redis(a);
@@ -774,7 +773,7 @@
     open: Object.keys(TARGETS).concat(['1', '2', '3', '4']), cd: Object.keys(TARGETS),
     curl: ['/api/emre.json', '/api/stack.json', '/api/experience.json', '/api/posts.json', '/api/cv.json', '/api/health.json', '/api/index.json', '/api/openapi.json', '/api/en/emre.json', '/health', '/metrics', '/build.json', '/feed.xml', '-i', '-I'], get: ['/api/emre.json', '/health', '/metrics'],
     man: [], route: ['tanis', 'kurcala', 'next'], mongosh: ['--eval'], sqlcmd: ['-Q'],
-    phase: ['sabah', 'gunduz', 'aksam', 'gece', 'auto'], logs: ['-f', 'info', 'warn', 'error'], lang: ['tr', 'en'], sound: ['on', 'off'],
+    phase: ['sabah', 'gunduz', 'aksam', 'gece', 'auto'], logs: ['-f', 'info', 'warn', 'error'], lang: ['tr', 'en'],
     cat: ['hakkimda.md', 'iletisim.txt', 'cv.pdf', 'api/emre.json'], 'redis-cli': REDIS_CMDS
   };
   const FILTER_HINTS = { grep: ['-i', '-v', '-c', '-n'], wc: ['-l', '-w', '-c'], head: ['-n'], tail: ['-n'], sort: ['-r', '-n', '-u'], uniq: ['-c'], cut: ['-d', '-f'], jq: ["'.'", "'keys'", "'length'", '-r', '-c'] };
@@ -861,7 +860,6 @@
     root.querySelector('.term-out').addEventListener('mouseup', () => { if (!window.getSelection().toString()) input.focus(); });
     chips.addEventListener('click', (e) => { const b = e.target.closest('.term-chip'); if (!b) return; input.value = b.textContent; submit(); });
     root.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
-    input.addEventListener('input', () => G.sfx('key'));
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') { e.preventDefault(); complete(); }
       else if (e.key === 'ArrowUp') { if (hIdx > 0) { hIdx--; input.value = hist[hIdx]; } e.preventDefault(); }
@@ -877,7 +875,6 @@
     if (!root) build();
     if (G.topLayer && G.topLayer() === root) { input.focus(); if (cmd) { input.value = cmd; submit(); } return; }
     G.openLayer(root, input);
-    G.sfx('click');
     if (!greeted) {
       greeted = true;
       const d = new Date();

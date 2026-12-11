@@ -80,14 +80,13 @@
         const tool = G.toolbox[+tag.dataset.d].tools[+tag.dataset.t];
         pickedTool = tool.name;
         toolbox.querySelectorAll('.tool-tag').forEach((x) => x.setAttribute('aria-pressed', String(x === tag)));
-        showTool(tool); G.sfx('key');
+        showTool(tool);
         return;
       }
       const front = e.target.closest('.drawer-front');
       if (front) {
         const open = front.parentElement.classList.toggle('open');
         front.setAttribute('aria-expanded', String(open));
-        G.sfx('click');
       }
     });
     if (!toolbox.children.length) renderToolbox();
