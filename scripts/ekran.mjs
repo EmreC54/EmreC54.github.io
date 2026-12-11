@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || join(ROOT, '_site'));
 const TO_SRC = process.argv.includes('--kaynak');
-// Sayfa 1440 px genişlikte açılır (monitörde yazılar okunaklı büyüklükte) ve 1,875 kat yoğunlukta çekilir:
-// 2700×1446 piksel. Büyük ve retina ekranlarda monitör ve monitöre dalış animasyonu net görünür.
-const W = 1440, H = 771, DSF = 1.875;
+// Sayfa 1440×810 (16:9, giriş odasındaki monitörle aynı oran) açılır ve 1,875 kat yoğunlukta çekilir:
+// 2700×1519 piksel. Büyük ve retina ekranlarda monitör ve monitöre dalış animasyonu net görünür.
+const W = 1440, H = 810, DSF = 1.875;
 const log = (m) => console.log(m);
 
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find((b) => { try { execSync('command -v ' + b, { stdio: 'ignore' }); return true; } catch (e) { return false; } });
@@ -116,7 +116,7 @@ h1{margin:26px 0 0;font:700 ${name.length > 20 ? 78 : 96}px/.98 B;text-transform
 h1 span{color:#f6c35a;text-shadow:0 0 28px rgba(242,179,61,.45)}
 .t{margin-top:30px;font:22px I;color:#c8cbd0}
 .u{position:absolute;left:72px;bottom:46px;font:20px M;color:#4fd18b}.u:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#4fd18b;margin-right:12px;vertical-align:2px}
-.s{position:absolute;left:640px;top:92px;width:760px;height:407px;border-radius:12px;background:url(data:image/webp;base64,${bay2.toString('base64')}) 0 0/100% 100%;
+.s{position:absolute;left:640px;top:92px;width:760px;height:428px;border-radius:12px;background:url(data:image/webp;base64,${bay2.toString('base64')}) 0 0/100% 100%;
   transform:perspective(1600px) rotateY(-14deg) rotateX(3deg);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
 .z{position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(135deg,#f2b33d 0 18px,#121316 18px 36px)}
 </style></head><body><div class="bg"></div><div class="s"></div><div class="l"><div class="k">// ${esc(role)}</div>

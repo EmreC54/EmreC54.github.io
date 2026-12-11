@@ -24,8 +24,7 @@
   <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
-  <link rel="preload" as="image" href="assets/img/garage-scene.avif" imagesrcset="assets/img/garage-scene.avif 1408w, assets/img/garage-scene-15x.avif 2112w, assets/img/garage-scene-2x.avif 2816w" imagesizes="(max-aspect-ratio: 1/1) 170vw, max(103vw, 189vh)" type="image/avif" fetchpriority="high">
-  <link rel="preload" as="image" href="assets/screen/boot.webp">
+  <link rel="preload" href="assets/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/base.css">
@@ -42,95 +41,32 @@
 </main>
 
 <div class="viewport" id="viewport">
-  <div class="ambient" aria-hidden="true"></div>
-  <div class="zoom" id="zoom">
-    <div class="scene-wrap" id="sceneWrap">
-      <div class="scene" id="scene">
-        <picture><source srcset="assets/img/garage-scene.avif 1408w, assets/img/garage-scene-15x.avif 2112w, assets/img/garage-scene-2x.avif 2816w" sizes="(max-aspect-ratio: 1/1) 170vw, max(103vw, 189vh)" type="image/avif"><source srcset="assets/img/garage-scene.webp 1408w, assets/img/garage-scene-15x.webp 2112w, assets/img/garage-scene-2x.webp 2816w" sizes="(max-aspect-ratio: 1/1) 170vw, max(103vw, 189vh)" type="image/webp"><img class="plate" src="assets/img/garage-scene.jpg" alt="" width="1408" height="768" draggable="false" fetchpriority="high"></picture>
-        <div class="focus-wrap" aria-hidden="true"><img class="focus-blur" id="focusBlur" src="assets/img/garage-focus.jpg" alt="" width="1408" height="768" draggable="false" decoding="async" fetchpriority="low"></div>
-        <div class="plate-fade" aria-hidden="true"></div>
-        <div class="boot-dark" aria-hidden="true"></div>
-
-        <!-- Gün döngüsü katmanları (Kocaeli saatine göre sınıf: phase-morning/day/evening/night) -->
-        <div class="phase-layers" aria-hidden="true">
-          <div class="ph-tint"></div>
-          <div class="ph-shafts"><i style="--x:120px;--w:150px;--d:0s"></i><i style="--x:330px;--w:90px;--d:-4s"></i><i style="--x:980px;--w:120px;--d:-8s"></i><i style="--x:1180px;--w:170px;--d:-2s"></i></div>
-          <div class="ph-night"></div>
-        </div>
-
-        <!-- Arka plandaki cihazların LED'leri -->
-        <div class="leds" aria-hidden="true">
-          <i style="left:1217px;top:330px;--t:1.7s"></i><i style="left:1218px;top:343px;--t:2.3s"></i>
-          <i style="left:1215px;top:360px;--t:1.1s"></i><i style="left:1227px;top:360px;--t:2.9s"></i>
-          <i style="left:1215px;top:398px;--t:1.4s"></i><i style="left:1227px;top:398px;--t:.9s"></i>
-          <i class="blue" style="left:1270px;top:346px;--t:3.4s"></i>
-        </div>
-
-        <!-- Işık hüzmeleri ve ampul parlamaları -->
-        <div class="lights" aria-hidden="true">
-          <span class="beam" style="left:58px;top:168px;--h:360px;--w:260px;--d:0s"></span>
-          <span class="beam" style="left:105px;top:158px;--h:330px;--w:220px;--d:-2s"></span>
-          <span class="beam" style="left:152px;top:240px;--h:300px;--w:220px;--d:-1s"></span>
-          <span class="beam" style="left:1320px;top:176px;--h:340px;--w:240px;--d:-3s"></span>
-          <span class="beam" style="left:1358px;top:183px;--h:360px;--w:260px;--d:-1.5s"></span>
-          <span class="glow" style="left:58px;top:160px;--s:150px;--f:5.3s"></span>
-          <span class="glow" style="left:105px;top:150px;--s:120px;--f:7.1s"></span>
-          <span class="glow" style="left:152px;top:232px;--s:120px;--f:4.4s"></span>
-          <span class="glow" style="left:178px;top:200px;--s:90px;--f:6.2s"></span>
-          <span class="glow" style="left:1303px;top:198px;--s:100px;--f:5.8s"></span>
-          <span class="glow" style="left:1320px;top:168px;--s:110px;--f:3.9s"></span>
-          <span class="glow" style="left:1358px;top:175px;--s:140px;--f:6.7s"></span>
-          <span class="tube" style="left:0px;top:224px;width:116px;--r:16deg"></span>
-          <span class="tube" style="left:180px;top:278px;width:112px;--r:13deg"></span>
-          <span class="tube cold" style="left:262px;top:250px;width:58px;--r:15deg"></span>
-        </div>
-
-        <!-- Ekranın masaya ve klavyeye vuran ışığı -->
-        <div class="spill" aria-hidden="true"></div>
-
-        <!-- Cam tabela -->
-        <div class="banner" aria-hidden="true">
-          <div>
-            <strong>GARAGE BY EMRE ÇUHADAR</strong>
-            <span class="type" id="typeline" data-en="Backend Software Developer · Seyir Mobil">Backend Yazılım Geliştirici · Seyir Mobil</span>
-          </div>
-          <div class="banner-status mono"><span class="dot" id="wsDot"></span><span id="clock">Kocaeli</span></div>
-        </div>
-
-        <!-- Monitör: kavisli yüzey. intro.js ekran görüntüsünü tuvale (canvas) ekranın kendi çözünürlüğünde, kavisli çizer. -->
-        <div class="curved" id="screen" aria-hidden="true"></div>
-        <button class="screen-hit" id="enter" type="button" aria-label="Bilgisayarın ekranına tıkla ve siteye gir" data-en-label="Click the computer screen to enter the site"></button>
-        <div class="bezel-light" aria-hidden="true"></div>
-
-        <!-- Sahnedeki tıklanabilir nesneler -->
-        <svg class="hotspots" viewBox="0 0 1408 768" width="1408" height="768" aria-label="Masadaki nesneler" data-en-label="Objects on the desk" role="group">
-          <a class="hs" href="sema.html" data-hs="sema" aria-label="Masadaki şema kâğıdı: bir isteğin yolculuğu" data-en-label="The blueprint on the desk: a request’s journey"><polygon points="145,680 452,659 506,710 141,738"/></a>
-          <a class="hs" href="takim-cantasi.html" data-hs="canta" aria-label="Takım çantası: kullandığım teknolojiler" data-en-label="The toolbox: technologies I use"><polygon points="70,606 104,593 280,593 288,606 285,664 276,676 75,677 68,664"/></a>
-          <a class="hs" href="kontrol-odasi.html" data-hs="kontrol" aria-label="Sunucu dolabı: Kontrol Odası, canlı metrikler" data-en-label="The server rack: Control Room, live metrics"><polygon points="1196,306 1312,302 1314,412 1196,418"/></a>
-          <a class="hs" href="garaj.html#terminal" data-hs="klavye" aria-label="Klavye: terminali aç" data-en-label="The keyboard: open the terminal" data-terminal><polygon points="535,679 871,679 891,720 516,720"/></a>
-          <a class="hs" href="#" data-hs="ampul" aria-label="Ampuller: garajın zamanını değiştir" data-en-label="The light bulbs: change the garage’s time of day" role="button"><polygon points="30,128 128,116 206,178 204,262 132,264 32,204"/></a>
-          <a class="hs" href="veri-odasi.html" data-hs="veri" aria-label="Veritabanı sunucusu: Veri Odası, SQL ve MongoDB" data-en-label="The database server: Data Room, SQL and MongoDB"><polygon points="1097,301 1195,305 1195,421 1099,424"/></a>
-          <a class="hs" href="api.html" data-hs="api" aria-label="İşleme tezgâhı: API, gerçek JSON uçları" data-en-label="The machining bench: API, real JSON endpoints"><polygon points="166,318 314,314 318,424 170,428"/></a>
-          <a class="hs" href="seyir-defteri.html" data-hs="defter" aria-label="Arşiv kutuları: Seyir Defteri, notlar ve yazılar" data-en-label="The archive boxes: Logbook, notes and posts"><polygon points="168,484 236,482 238,556 166,558"/></a>
-          <a class="hs" href="#" data-hs="isik" aria-label="Floresan: garajın ışıklarını aç ya da kapat" data-en-label="The fluorescent tube: turn the garage lights on or off" role="button"><polygon points="176,265 293,276 291,303 173,292"/></a>
-        </svg>
-        <div class="hs-label" data-for="sema" style="left:323px;top:650px" aria-hidden="true"><b data-en="BLUEPRINT">ŞEMA</b><span data-en="a request’s journey">bir isteğin yolculuğu</span></div>
-        <div class="hs-label" data-for="canta" style="left:178px;top:584px" aria-hidden="true"><b data-en="TOOLBOX">TAKIM ÇANTASI</b><span data-en="C# · .NET · Redis · MSSQL">C# · .NET · Redis · MSSQL</span></div>
-        <div class="hs-label" data-for="kontrol" style="left:1255px;top:292px" aria-hidden="true"><b data-en="CONTROL ROOM">KONTROL ODASI</b><span data-en="live metrics and logs">canlı metrikler ve loglar</span></div>
-        <div class="hs-label" data-for="klavye" style="left:703px;top:670px" aria-hidden="true"><b data-en="TERMINAL">TERMİNAL</b><span data-en="curl · redis-cli · sqlcmd">curl · redis-cli · sqlcmd</span></div>
-        <div class="hs-label below" data-for="ampul" style="left:226px;top:268px" aria-hidden="true"><b id="bulbTitle" data-en="TIME">ZAMAN</b><span data-en="click: next time of day">tıkla: sonraki dilim</span></div>
-        <div class="hs-label" data-for="veri" style="left:1147px;top:292px" aria-hidden="true"><b data-en="DATA ROOM">VERİ ODASI</b><span data-en="SQL · MongoDB console">SQL · MongoDB konsolu</span></div>
-        <div class="hs-label" data-for="api" style="left:242px;top:306px" aria-hidden="true"><b data-en="API">API</b><span data-en="request in, JSON out">istek gir, JSON çıksın</span></div>
-        <div class="hs-label" data-for="defter" style="left:232px;top:476px" aria-hidden="true"><b data-en="LOGBOOK">SEYİR DEFTERİ</b><span data-en="archive: notes and posts">arşiv: notlar ve yazılar</span></div>
-        <div class="hs-label below" data-for="isik" style="left:232px;top:312px" aria-hidden="true"><b data-en="LIGHTS">IŞIK</b><span data-en="click: on / off">tıkla: aç / kapat</span></div>
-      </div>
-    </div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <!-- Monitör: garaj sayfasının ekran görüntüleri (scripts/ekran.mjs). intro.js onu 3B ekranın köşelerine oturtur. -->
+  <div class="scr" id="scr">
+    <div class="scr-boot" aria-hidden="true"><b>GARAGE OS</b><span><span data-en="booting services…">servisler başlatılıyor…</span> <em data-en="ok">tamam</em></span></div>
+    <img class="scr-f" alt="" draggable="false" decoding="async">
+    <img class="scr-f" alt="" draggable="false" decoding="async">
+    <div class="scr-hov" aria-hidden="true"></div>
+    <div class="scr-glass" aria-hidden="true"></div>
+    <div class="scr-wake" aria-hidden="true"></div>
+    <button class="screen-hit" id="enter" type="button" aria-label="Bilgisayarın ekranına tıkla ve siteye gir" data-en-label="Click the computer screen to enter the site"></button>
   </div>
-
-  <canvas class="dust" id="dust" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
+  <div class="hs3-layer" role="group" aria-label="Garajdaki nesneler" data-en-label="Objects in the garage">
+    <a class="hs3" href="sema.html" data-hs="sema" aria-label="Duvardaki mavi çizim: Şema, bir isteğin yolculuğu" data-en-label="The blueprint on the wall: Blueprint, a request’s journey"></a>
+    <a class="hs3" href="takim-cantasi.html" data-hs="canta" aria-label="Kırmızı takım dolabı: Takım Çantası, kullandığım teknolojiler" data-en-label="The red tool chest: Toolbox, technologies I use"></a>
+    <a class="hs3" href="kontrol-odasi.html" data-hs="kontrol" aria-label="Sunucu dolabının üstü: Kontrol Odası, canlı metrikler ve loglar" data-en-label="Top of the server rack: Control Room, live metrics and logs"></a>
+    <a class="hs3" href="veri-odasi.html" data-hs="veri" aria-label="Sunucu dolabının altı: Veri Odası, SQL ve MongoDB" data-en-label="Bottom of the server rack: Data Room, SQL and MongoDB"></a>
+    <a class="hs3" href="api.html" data-hs="api" aria-label="Mengene: API, gerçek JSON uçları" data-en-label="The vise: API, real JSON endpoints"></a>
+    <a class="hs3" href="seyir-defteri.html" data-hs="defter" aria-label="Tezgâhtaki defter: Seyir Defteri, notlar ve yazılar" data-en-label="The notebook on the bench: Logbook, notes and posts"></a>
+    <a class="hs3" href="garaj.html#terminal" data-hs="klavye" aria-label="Klavye: terminali aç" data-en-label="The keyboard: open the terminal" data-terminal></a>
+    <a class="hs3" href="garaj.html#kat-1" data-hs="asansor" aria-label="Asansör: atölye katına in" data-en-label="The lift: down to the workshop floor"></a>
+    <button class="hs3" type="button" data-hs="ampul" aria-label="Sarkıt lambalar: garajın zamanını değiştir" data-en-label="The pendant lamps: change the garage’s time of day"></button>
+    <button class="hs3" type="button" data-hs="isik" aria-label="Tavan floresanı: garajın ışıklarını aç ya da kapat" data-en-label="The ceiling light: turn the garage lights on or off"></button>
+  </div>
+  <div class="hs-tip" id="hsTip" aria-hidden="true"><b></b><span></span></div>
+  <div class="oda-yuk" aria-hidden="true"><p><b>GARAGE</b><span>by Emre Çuhadar</span></p><div class="oy-bar"><i id="odaBar"></i></div></div>
   <div class="blackout" id="blackout" aria-hidden="true"></div>
-  <div class="takeover" id="takeover" aria-hidden="true"></div>
 </div>
 
 <header class="intro-ui top">
@@ -145,7 +81,7 @@
 </div>
 
 <div class="intro-ui bottom">
-  <p class="hint"><span class="pulse" aria-hidden="true"></span><span data-en="Click the monitor to step inside · or explore the objects">Monitöre tıkla, içeri gir · ya da nesneleri keşfet</span></p>
+  <p class="hint"><span class="pulse" aria-hidden="true"></span><span data-en="Click the monitor to step inside · drag to look around">Monitöre tıkla, içeri gir · sürükle, etrafa bak</span></p>
   <button class="enter-btn" id="enterBtn" type="button" data-en="Turn on the computer">Bilgisayarı aç</button>
   <nav class="quick" aria-label="Kısayollar" data-en-label="Shortcuts">
     <a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span data-en="Blueprint">Şema</span></a>
@@ -167,7 +103,6 @@
 
 <noscript><p class="noscript">JavaScript kapalı / JavaScript is off. <a href="garaj.html">Siteye buradan gir / Enter here.</a></p></noscript>
 
-<script defer src="assets/js/fx.js"></script>
 <script defer src="assets/js/ui.js"></script>
 <script defer src="assets/js/intro.js"></script>
 </body>
