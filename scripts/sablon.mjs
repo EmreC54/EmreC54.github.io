@@ -138,7 +138,8 @@ export function templateFiles() {
       t = t.replace(/\s*<a href="kur\.html"[^>]*>[^<]*<\/a>/g, '');   // sihirbaz sadece bu sitede
       t = t.replace(/\s*<!-- kur -->[\s\S]*?<!-- \/kur -->/g, '');
       t = t.replace(/\s*<a [^>]*href="https:\/\/zehrabetulcuhadar\.github\.io\/"[^>]*>[\s\S]*?<\/a>/g, '');   // Emre'nin komşu garaj bağlantısı
-      t = t.replace(/(<div class="foot-l">[\s\S]*?)(<\/div>)/, (m, a, b) => (a.includes('sablon-atif') ? m : a + ATIF + b));
+      // Şablon bağlantısı telifle aynı satırda (altbilginin sol bloğu: telif + şablon üstte, sürüm bilgisi altta)
+      t = t.replace(/(<div class="foot-l">)(<span>[^<]*<\/span>)/, (m, a, c) => a + '<span class="foot-satir">' + c + ATIF + '</span>');
     }
     metin[f] = t;
   }
