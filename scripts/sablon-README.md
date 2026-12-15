@@ -24,6 +24,8 @@ Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel sit
 - **Yazı eklemek ve metinleri değiştirmek:** `https://kullanıcı-adın.github.io/admin/` adresindeki yönetim paneli (kurulumu: `docs/yazi-ekleme.md`). Panelin anahtarı (token) sadece sende kalmalı.
 - **Ziyaretçi defteri (isteğe bağlı):** [giscus.app](https://giscus.app) üzerinden kendi deponu bağla, çıkan `repoId` ve `categoryId` değerlerini `config.js` içindeki `giscus` bölümüne yaz.
 - **Ziyaret sayacı (isteğe bağlı):** [GoatCounter](https://www.goatcounter.com) hesabı aç, kodunu `config.js` içindeki `analytics.goatcounter` alanına yaz. Kontrol Odası'ndaki **Gerçek ziyaretçiler** paneli (sitenin ziyaretçilerde ne kadar hızlı açıldığı) için GoatCounter → Settings → **"Allow adding visitor counts on your website"** ayarını da aç.
+- **Durum sayfası:** `durum.html` (altbilgide "Durum") sitenin ve yayın hattının durumunu, son 30 günün kontrollerini gösterir; ayar gerekmez.
+- **Bekçi:** pull request açarsan `Kontrol` iş akışı değişikliğin görünümünü ana dalla karşılaştırır, boyut bütçesine (`scripts/butce.json`) ve erişilebilirliğe bakar, sonucu PR'a yorum olarak yazar.
 - **Son çalışmalar:** garaj sayfasındaki şerit ve giriş odasındaki dolabın LED'leri GitHub'daki herkese açık depolarının son 28 gününü gösterir. Ayar gerekmez; her yayında ve her sabah kendiliğinden güncellenir.
 - **Bilgisayarda denemek:** `node scripts/build.mjs` sonra `_site` klasörünü herhangi bir sunucuyla aç (ör. `npx serve _site`).
 

@@ -53,8 +53,8 @@
       <!-- kur --><a class="nav-kur" href="kur.html" title="Garajını kur" data-en-title="Build your garage"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Build your garage">Garajını kur</span></a><!-- /kur -->
     </nav>
     <div class="tools" data-controls>
-      <button class="icon-btn plan-btn" type="button" data-plan aria-label="Garaj planı: neredesin, nereye gidebilirsin (M)" data-en-label="Garage plan: where you are, where to go (M)" title="Garaj planı (M)" data-en-title="Garage plan (M)"><span class="mini-plan" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg></span><span class="label" data-en="Plan">Plan</span></button>
-      <button class="icon-btn pal-btn" type="button" data-palette aria-label="Ara: sayfalar, yazılar, eylemler (Ctrl K)" data-en-label="Search pages, posts and actions (Ctrl K)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label" data-en="Search">Ara</span><kbd>Ctrl K</kbd></button>
+      <button class="icon-btn plan-btn" type="button" data-plan aria-label="Plan: garajın planı, neredesin ve nereye gidebilirsin (M)" data-en-label="Plan: the garage plan, where you are and where to go (M)" title="Garaj planı (M)" data-en-title="Garage plan (M)"><span class="mini-plan" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg></span><span class="label" data-en="Plan">Plan</span></button>
+      <button class="icon-btn pal-btn" type="button" data-palette aria-label="Ara, Ctrl K: sayfalar, yazılar, eylemler" data-en-label="Search, Ctrl K: pages, posts and actions"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label" data-en="Search">Ara</span> <kbd>Ctrl K</kbd></button>
       <button class="icon-btn term-btn" type="button" data-terminal aria-label="Terminali aç" data-en-label="Open the terminal" title="Terminal ( &quot; )"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
       <button class="switch" id="lightSwitch" type="button" role="switch" aria-checked="true" aria-label="Garaj ışıkları (L)" data-en-label="Garage lights (L)">
         <span class="switch-plate" aria-hidden="true"><span class="switch-lever"></span></span>
@@ -73,7 +73,7 @@
         <p class="lead" data-en="Every door hides a section: hover to lift the shutter, click to step inside.<span class=&quot;hint-fine&quot;> Press <kbd>Ctrl</kbd> <kbd>K</kbd> to jump anywhere, <kbd>&quot;</kbd> for the terminal.</span>">Her kapının arkasında bir bölüm var: üzerine gel, kepenk kalksın; içeri girmek için tıkla.<span class="hint-fine"> Her yere atlamak için <kbd>Ctrl</kbd> <kbd>K</kbd>, terminal için <kbd>"</kbd>.</span></p>
         <div class="son-is" id="sonIs"></div>
       </div>
-      <a class="status glass" href="kontrol-odasi.html" aria-label="Sistem durumu — Kontrol Odası’na git" data-en-label="System status — go to the Control Room">
+      <a class="status glass" href="kontrol-odasi.html">
         <span class="row"><span class="ok" aria-hidden="true">●</span> GET /emre/health <span class="ok">200 OK</span></span>
         <span class="row">stack: C# · .NET · Redis · MSSQL</span>
         <span class="row"><span data-en="open door">açık kapı</span>: <strong id="open-label" data-en="none">yok</strong></span>
@@ -116,9 +116,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-01" aria-label="Kapı 1: Hakkımda" data-en-label="Door 1: About">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-01" aria-label="HAKKIMDA whoami — kapı 1" data-en-label="ABOUT whoami — door 1">
                 <span class="door-windows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="ABOUT">HAKKIMDA</b><small data-en="whoami">whoami</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="ABOUT">HAKKIMDA</b> <small data-en="whoami">whoami</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -137,9 +137,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-02" aria-label="Kapı 2: Takım Çantası" data-en-label="Door 2: Toolbox">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-02" aria-label="TAKIM ÇANTASI yetenekler — kapı 2" data-en-label="TOOLBOX skills — door 2">
                 <span class="door-windows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="TOOLBOX">TAKIM ÇANTASI</b><small data-en="skills">yetenekler</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="TOOLBOX">TAKIM ÇANTASI</b> <small data-en="skills">yetenekler</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -158,9 +158,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-03" aria-label="Kapı 3: Seyir Defteri" data-en-label="Door 3: Logbook">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-03" aria-label="SEYİR DEFTERİ blog — kapı 3" data-en-label="LOGBOOK blog — door 3">
                 <span class="door-windows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="LOGBOOK">SEYİR DEFTERİ</b><small data-en="blog">blog</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="LOGBOOK">SEYİR DEFTERİ</b> <small data-en="blog">blog</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -179,9 +179,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-04" aria-label="Kapı 4: İletişim" data-en-label="Door 4: Contact">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-04" aria-label="İLETİŞİM interkom — kapı 4" data-en-label="CONTACT intercom — door 4">
                 <span class="door-windows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="CONTACT">İLETİŞİM</b><small data-en="intercom">interkom</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="CONTACT">İLETİŞİM</b> <small data-en="intercom">interkom</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -229,9 +229,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-05" aria-label="Kapı 5: Şema" data-en-label="Door 5: Blueprint">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-05" aria-label="ŞEMA istek simülatörü — kapı 5" data-en-label="BLUEPRINT request simulator — door 5">
                 <span class="door-glass" aria-hidden="true"><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="BLUEPRINT">ŞEMA</b><small data-en="request simulator">istek simülatörü</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="BLUEPRINT">ŞEMA</b> <small data-en="request simulator">istek simülatörü</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -250,9 +250,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-06" aria-label="Kapı 6: Kontrol Odası" data-en-label="Door 6: Control Room">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-06" aria-label="KONTROL ODASI canlı metrikler — kapı 6" data-en-label="CONTROL ROOM live metrics — door 6">
                 <span class="door-glass" aria-hidden="true"><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="CONTROL ROOM">KONTROL ODASI</b><small data-en="live metrics">canlı metrikler</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="CONTROL ROOM">KONTROL ODASI</b> <small data-en="live metrics">canlı metrikler</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -271,9 +271,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-07" aria-label="Kapı 7: Veri Odası" data-en-label="Door 7: Data Room">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-07" aria-label="VERİ ODASI SQL · MongoDB — kapı 7" data-en-label="DATA ROOM SQL · MongoDB — door 7">
                 <span class="door-glass" aria-hidden="true"><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="DATA ROOM">VERİ ODASI</b><small data-en="SQL · MongoDB">SQL · MongoDB</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="DATA ROOM">VERİ ODASI</b> <small data-en="SQL · MongoDB">SQL · MongoDB</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -292,9 +292,9 @@
           <div class="led-strip" aria-hidden="true"></div>
           <div class="bay-body">
             <div class="bay-frame">
-              <button class="door" type="button" aria-expanded="false" aria-controls="in-08" aria-label="Kapı 8: API" data-en-label="Door 8: API">
+              <button class="door" type="button" aria-expanded="false" aria-controls="in-08" aria-label="API JSON uçları — kapı 8" data-en-label="API JSON endpoints — door 8">
                 <span class="door-glass" aria-hidden="true"><i></i><i></i></span>
-                <span class="plate" aria-hidden="true"><b data-en="API">API</b><small data-en="JSON endpoints">JSON uçları</small></span>
+                <span class="plate" aria-hidden="true"><b data-en="API">API</b> <small data-en="JSON endpoints">JSON uçları</small></span>
                 <span class="handle" aria-hidden="true"></span>
                 <span class="seal" aria-hidden="true"></span>
               </button>
@@ -370,6 +370,7 @@
       <a href="cv.html">CV</a>
       <a href="feed.xml">RSS</a>
       <a href="gizlilik.html" data-en="Privacy">Gizlilik</a>
+      <a href="durum.html" data-en="Status">Durum</a>
       <a href="kur.html" data-en="Build your garage">Garajını kur</a>
       <button type="button" class="linkish" data-share><span data-en="Share · QR">Paylaş · QR</span></button>
       <button type="button" class="linkish" data-keys><span data-en="Shortcuts">Kısayollar</span> <kbd>?</kbd></button>

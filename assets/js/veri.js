@@ -266,7 +266,6 @@
     Object.assign(AC, { open: true, items, idx: 0, from: pos - ctx.prefix.length, to: pos });
     acEl.innerHTML = items.map((it, k) => '<li role="option" id="dbAc' + k + '" data-k="' + k + '" aria-selected="' + (k === 0) + '"><span class="ak ' + it.kind + '" title="' + esc(T(KIND_NAME[it.kind][0], KIND_NAME[it.kind][1])) + '">' + KIND[it.kind] + '</span><b>' + esc(it.label) + '</b><small>' + esc(it.detail || '') + '</small></li>').join('');
     acEl.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
     input.setAttribute('aria-activedescendant', 'dbAc0');
     // İmlecin altına yerleştir
     const lines = before.split('\n'), ln = lines.length - 1, col = lines[ln].length - ctx.prefix.length;
@@ -295,7 +294,6 @@
   function acClose() {
     if (!AC.open && acEl.hidden) return;
     AC.open = false; acEl.hidden = true; acEl.innerHTML = '';
-    input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
   }
   acEl.addEventListener('mousedown', (e) => { const li = e.target.closest('li[data-k]'); if (!li) return; e.preventDefault(); acAccept(+li.dataset.k); });

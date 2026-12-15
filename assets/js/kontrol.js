@@ -682,14 +682,49 @@
     Promise.all([data, loaded]).then(([d]) => { rumData = d; renderRum(); });
   }
 
+  // ------------------------------------------------------------------ ziyaretçilerde hatalar (son 30 gün, herkes)
+  // site.js bu sitenin kendi kodunda bir hata görürse ziyaret sonunda kimliksiz olarak sayar (sayfa × tür); yayında
+  // scripts/canli.mjs toplar → /api/hatalar.json. Hata mesajları yalnızca yayında GoatCounter API anahtarı varsa gelir.
+  const TUR = { kod: ['kod hatası', 'code error'], kaynak: ['dosya yüklenemedi', 'file failed to load'], soz: ['karşılanmamış Promise', 'unhandled promise'] };
+  const SAYFA = { giris: ['Giriş', 'Intro'], garaj: ['Garaj', 'Garage'], hakkimda: ['Hakkımda', 'About'], 'takim-cantasi': ['Takım Çantası', 'Toolbox'],
+    'seyir-defteri': ['Seyir Defteri', 'Logbook'], iletisim: ['İletişim', 'Contact'], sema: ['Şema', 'Blueprint'], 'kontrol-odasi': ['Kontrol Odası', 'Control Room'],
+    'veri-odasi': ['Veri Odası', 'Data Room'], api: ['API', 'API'], cv: ['CV', 'CV'], kur: ['Garajını kur', 'Build your garage'], yazi: ['Yazı', 'Post'],
+    gizlilik: ['Gizlilik', 'Privacy'], durum: ['Durum', 'Status'], '404': ['404', '404'], offline: ['Çevrimdışı', 'Offline'] };
+  let hataData;
+  function renderHata() {
+    const grid = $('hataGrid'), foot = $('hataFoot'), d = hataData;
+    if (!grid || d === undefined) return;
+    if (d && d.status === 'off') { $('hata').closest('.dgrid').hidden = true; return; }
+    if (!d || d.status !== 'ok') {
+      grid.innerHTML = '<p class="rum-wait">' + esc(G.t('Henüz özet yok: hatalar yayındaki sitede sayılır, özet her gün ve her yayında güncellenir.', 'No summary yet: errors are counted on the live site; the summary refreshes daily and on every deploy.')) + '</p>';
+      foot.textContent = d && d.status === 'counter-off' ? G.t('Not: sayaç okuması kapalı olduğu için özet çıkarılamadı.', 'Note: counter reads are turned off, so no summary could be built.') : '';
+      return;
+    }
+    if (!d.toplam) {
+      grid.innerHTML = '<p class="hata-ok">' + G.icon('check') + '<span>' + esc(G.t('Son 30 günde hiçbir ziyarette bu sitenin kodundan gelen bir hata görülmedi.', 'No visit in the last 30 days hit an error in this site’s own code.')) + '</span></p>';
+    } else {
+      const rows = d.kayitlar.slice(0, 10).map((k) => '<tr><td>' + esc(SAYFA[k.sayfa] ? G.t(SAYFA[k.sayfa][0], SAYFA[k.sayfa][1]) : k.sayfa) + '</td><td><span class="tur t-' + esc(k.tur) + '">' + esc(TUR[k.tur] ? G.t(TUR[k.tur][0], TUR[k.tur][1]) : k.tur) + '</span></td>' +
+        '<td class="n">' + fmtN(k.sayi) + '</td><td class="msg">' + (k.mesaj ? '<code>' + esc(k.mesaj) + '</code>' : '<span class="muted">—</span>') + '</td></tr>').join('');
+      grid.innerHTML = '<p class="hata-sum"><b>' + fmtN(d.toplam) + '</b> ' + esc(G.t('ziyarette en az bir hata görüldü', d.toplam === 1 ? 'visit hit at least one error' : 'visits hit at least one error')) + '</p>' +
+        '<div class="hata-t-wrap"><table class="hata-t"><thead><tr><th>' + esc(G.t('sayfa', 'page')) + '</th><th>' + esc(G.t('tür', 'kind')) + '</th><th class="n">' + esc(G.t('ziyaret', 'visits')) + '</th><th>' + esc(G.t('son mesaj', 'latest message')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+    const ago = d.updated ? Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 36e5)) : null;
+    foot.textContent = G.t('Kaynak: kimliksiz sayaç olayları → /api/hatalar.json', 'Source: anonymous counter events → /api/hatalar.json') +
+      (ago == null ? '' : ' · ' + (ago < 1 ? G.t('az önce güncellendi', 'updated just now') : ago < 48 ? G.t(ago + ' sa önce güncellendi', 'updated ' + ago + 'h ago') : G.t(Math.round(ago / 24) + ' gün önce güncellendi', 'updated ' + Math.round(ago / 24) + 'd ago'))) +
+      (d.toplam && d.kaynak === 'sayac' ? G.t(' · mesajlar için yayında GoatCounter API anahtarı gerekir', ' · messages need a GoatCounter API key at deploy') : '');
+  }
+  function loadHata() {
+    fetch('api/hatalar.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { hataData = d; renderHata(); });
+  }
+
   function renderAll() { renderStats(); renderLive(); renderLoads(); renderWaterfall(); renderResources(); renderCounters(); renderAlerts(); renderProm(); renderEnv(); renderLogs(); renderFps(); }
   function schedule() { clearInterval(S.timer); if (S.refresh) S.timer = setInterval(() => { if (!document.hidden) { renderStats(); renderLoads(); renderResources(); renderCounters(); renderAlerts(); renderProm(); if (S.range) renderLogs(); } }, S.refresh * 1000); }
   window.addEventListener('load', () => setTimeout(() => { renderAll(); }, 60));
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { renderFps(); renderLoads(); renderLogs(); renderWaterfall(); }, 120); });
   $('dashRange').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.v === S.range)));
-  renderAll(); schedule(); loadRuns(false); loadRum();
-  document.addEventListener('garage:lang', () => { renderAll(); renderRum(); const c = G.store.json(GH_KEY, true); if (c) renderRuns(c); });
+  renderAll(); schedule(); loadRuns(false); loadRum(); loadHata();
+  document.addEventListener('garage:lang', () => { renderAll(); renderRum(); renderHata(); const c = G.store.json(GH_KEY, true); if (c) renderRuns(c); });
   let vq = 0;
   document.addEventListener('garage:vitals', () => { clearTimeout(vq); vq = setTimeout(() => { renderStats(); renderAlerts(); if (rumData && ownKey() !== rumKey) renderRum(); }, 120); });
   document.addEventListener('garage:phase', renderEnv);

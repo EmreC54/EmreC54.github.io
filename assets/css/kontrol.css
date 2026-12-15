@@ -259,3 +259,20 @@
 .rum-zones i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; vertical-align: 0; opacity: .85; }
 @media (forced-colors: active) { .rum-col i, .rum-split i { forced-color-adjust: none; border: 1px solid CanvasText; } }
 @media (prefers-reduced-motion: reduce) { .rum-col i { transition: none; } }
+
+/* Ziyaretçilerde hatalar: son 30 gün, sitenin kendi kodu */
+.hata-grid { padding-top: 2px; }
+.hata-ok { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; font-size: 14px; color: var(--text-2); }
+.hata-ok .ico { flex: none; width: 18px; height: 18px; color: var(--green); }
+.hata-sum { margin: 2px 0 12px; font-size: 14px; color: var(--text-2); }
+.hata-sum b { font: 700 24px/1 var(--f-display); color: var(--text-hi); margin-right: 4px; }
+.hata-t-wrap { overflow-x: auto; }
+.hata-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.hata-t th { padding: 0 10px 8px 0; text-align: left; font: 500 11px var(--f-mono); color: var(--faint); border-bottom: 1px solid var(--line); }
+.hata-t td { padding: 9px 10px 9px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); color: var(--text-2); vertical-align: top; }
+.hata-t .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hata-t .msg { width: 55%; }
+.hata-t code { font: 12px var(--f-mono); color: var(--text-2); overflow-wrap: anywhere; }
+.hata-t .tur { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hata-t .tur::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.hata-t .t-kod::before { background: var(--red); }

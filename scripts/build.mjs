@@ -21,7 +21,7 @@ const errors = [], warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
-const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store', '.kisi-son.json']);
+const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', '.bekci', '_ana', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store', '.kisi-son.json']);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

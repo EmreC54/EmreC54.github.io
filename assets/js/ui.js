@@ -150,6 +150,7 @@
     { id: 'kontrol-odasi', href: 'kontrol-odasi.html', icon: 'gauge', t: ['Kontrol Odası', 'Control Room'], s: ['Bu sitenin canlı metrikleri ve logları', 'Live metrics and logs of this site'], k: 'metrics metrik grafana prometheus graylog log telemetri' },
     { id: 'veri-odasi', href: 'veri-odasi.html', icon: 'db', t: ['Veri Odası: SQL ve MongoDB', 'Data Room: SQL and MongoDB'], s: ['Sitenin verisini sorgula', 'Query the site’s data'], k: 'veri data sql mongo mongodb sorgu query veritabani database select join aggregate' },
     { id: 'api', href: 'api.html', icon: 'api', t: ['API: gerçek JSON uçları', 'API: real JSON endpoints'], s: ['Swagger tarzı belge, dene düğmesi', 'Swagger-style docs, try it'], k: 'api json swagger openapi rest curl endpoint uc' },
+    { id: 'durum', href: 'durum.html', icon: 'pulse', t: ['Durum', 'Status'], s: ['Site çalışıyor mu? Son 30 günün kontrolleri ve olayları', 'Is the site up? The last 30 days of checks and incidents'], k: 'status durum uptime sağlık health olay incident kontrol smoke' },
     { id: 'kur', href: 'kur.html', icon: 'garage', t: ['Garajını kur', 'Build your garage'], s: ['Bu siteyi kendi bilgilerinle kendi siten yap', 'Turn this site into your own'], k: 'kur build sablon template kopya copy kendi own site garaj yap olustur create' },
     { id: 'cv', href: 'cv.html', icon: 'file', t: ['CV', 'CV / Résumé'], s: ['Tek sayfa, yazdırılabilir', 'One page, printable'], k: 'ozgecmis resume pdf' },
     { id: 'giris', href: 'index.html', icon: 'eye', t: ['Giriş sahnesi', 'Intro scene'], s: ['Masadaki bilgisayar', 'The computer on the desk'], k: 'intro masa desk 3d' }
@@ -457,6 +458,8 @@
     fillIcons();
     renderMini(); renderRoutes(); renderExplain();
     document.querySelectorAll('.pal-btn kbd').forEach((k) => { k.textContent = (isMac ? '⌘' : 'Ctrl') + ' K'; });
+    // Mac'te görünen kısayol ⌘ K: erişilebilir ad da onu söylesin (görünen yazı adın içinde kalsın)
+    if (isMac) document.querySelectorAll('.pal-btn').forEach((b) => ['aria-label', 'data-en-label', 'data-tr-label'].forEach((a) => { const v = b.getAttribute(a); if (v) b.setAttribute(a, v.replace('Ctrl K', '⌘ K')); }));
     // Alt bilgideki build bilgisi (CI üretir)
     const bi = document.querySelector('[data-build]');
     if (bi) G.build().then((b) => {
