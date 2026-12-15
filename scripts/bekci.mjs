@@ -370,9 +370,10 @@ try {
   const BF = join(ROOT, 'scripts/butce.json');
   const butce = existsSync(BF) ? JSON.parse(readFileSync(BF, 'utf8')) : { varsayilan: {}, sayfalar: {} };
   const asim = [], uyari = [];
+  const butceOf = (page) => ({ ...(butce.varsayilan || {}), ...((butce.sayfalar || {})[page] || {}) });
   for (const r of res) {
     if (!r.pr) continue;
-    const b = { ...(butce.varsayilan || {}), ...((butce.sayfalar || {})[r.page] || {}) };
+    const b = butceOf(r.page);
     const chk = (ad, val, lim, birim, sert) => { if (lim != null && val > lim) (sert ? asim : uyari).push({ page: r.page, ad, val, lim, birim }); };
     chk('toplam', r.pr.bytes.toplam / 1024, b.toplam_kb, 'KB', true);
     chk('JS', r.pr.bytes.js / 1024, b.js_kb, 'KB', true);
@@ -430,10 +431,10 @@ try {
   for (const r of res) {
     if (!r.pr) { L.push('| `' + r.page + '` | kaldırıldı | | | | | | |'); continue; }
     const d = (k) => (r.ana && r.ana.bytes ? ' (' + dkb(r.pr.bytes[k] - r.ana.bytes[k]) + ')' : '');
-    L.push('| `' + r.page + '` | ' + r.gorsel.durum + (r.gorsel.yuzde != null ? ' (%' + r.gorsel.yuzde.toLocaleString('tr-TR') + ')' : '') + ' | ' + kb(r.pr.bytes.toplam) + ' KB' + d('toplam') + ' | ' + kb(r.pr.bytes.js) + d('js') + ' | ' + kb(r.pr.bytes.css) + d('css') + ' | ' + r.pr.istek + ' | ' + r.pr.lcp + ' ms | ' + r.pr.cls + ' |');
+    L.push('| `' + r.page + '` | ' + r.gorsel.durum + (r.gorsel.yuzde != null ? ' (%' + r.gorsel.yuzde.toLocaleString('tr-TR') + ')' : '') + ' | ' + kb(r.pr.bytes.toplam) + ' KB' + d('toplam') + ' | ' + kb(r.pr.bytes.js) + d('js') + ' | ' + kb(r.pr.bytes.css) + d('css') + ' | ' + r.pr.istek + ' | ' + (butceOf(r.page).lcp_ms === null ? '—' : r.pr.lcp + ' ms') + ' | ' + r.pr.cls + ' |');
   }
   L.push('');
-  L.push('*LCP bu makinede ölçülür (ekran kartı yok); karşılaştırma için bilgi amaçlı. Gerçek ziyaretçi değerleri Kontrol Odası’nda.');
+  L.push('*LCP bu makinede ölçülür (ekran kartı yok); karşılaştırma için bilgi amaçlı. Giriş odasının 3B sahnesi burada işlemcide çizildiği için orada ölçülmez (—). Gerçek ziyaretçi değerleri Kontrol Odası’nda.');
   L.push('</details>');
   L.push('');
   if (ANA && degisen.length) {

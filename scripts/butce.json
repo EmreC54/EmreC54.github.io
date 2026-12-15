@@ -1,8 +1,8 @@
 {
-  "_aciklama": "Bekçinin sayfa başına sınırları (scripts/bekci.mjs). Boyutlar GitHub Pages'in gönderdiği gibi sıkıştırılmış (gzip) KB; istek: sayfa açılırken yerel sunucuya giden istek sayısı. toplam/js/css/istek aşılırsa PR kırmızı olur; lcp_ms, cls ve uzun_gorev_ms yalnızca uyarıdır (ölçüm makinesinde ekran kartı yok; giriş odasının 3B sahnesi işlemcide çizildiği için orada sınırlar geniş). Bir sayfa bilerek büyüyorsa sınırını burada, aynı PR'da yükselt: böylece büyüme bir karar olur, kaza değil.",
+  "_aciklama": "Bekçinin sayfa başına sınırları (scripts/bekci.mjs). Boyutlar GitHub Pages'in gönderdiği gibi sıkıştırılmış (gzip) KB; istek: sayfa açılırken yerel sunucuya giden istek sayısı. toplam/js/css/istek aşılırsa PR kırmızı olur; lcp_ms, cls ve uzun_gorev_ms yalnızca uyarıdır (ölçüm makinesinde ekran kartı yok). Giriş odasında (index.html) LCP ve uzun görev ölçülmez (null): 3B sahne orada işlemcide çizildiği için sonuç gerçeği yansıtmaz; gerçek ziyaretçi değerleri Kontrol Odası'nda. Bir sayfa bilerek büyüyorsa sınırını burada, aynı PR'da yükselt: böylece büyüme bir karar olur, kaza değil.",
   "varsayilan": { "toplam_kb": 320, "js_kb": 60, "css_kb": 40, "istek": 26, "lcp_ms": 2500, "cls": 0.1, "uzun_gorev_ms": 400 },
   "sayfalar": {
-    "index.html": { "toplam_kb": 430, "js_kb": 75, "lcp_ms": 4000, "uzun_gorev_ms": 6000 },
+    "index.html": { "toplam_kb": 430, "js_kb": 75, "lcp_ms": null, "uzun_gorev_ms": null },
     "garaj.html": { "toplam_kb": 440 },
     "kontrol-odasi.html": { "js_kb": 72 },
     "sema.html": { "js_kb": 72 },
