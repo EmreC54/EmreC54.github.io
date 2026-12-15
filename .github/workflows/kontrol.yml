@@ -1,5 +1,9 @@
-# Pull request kontrolü: merge etmeden önce siteyi yayındaki gibi derler (kırık bağlantı, yazı başlıkları,
-# icerik.json, API). Kırmızıysa merge etme — hata mesajı neyin bozuk olduğunu söyler.
+# Pull request kontrolü: merge etmeden önce iki şeye bakılır.
+#   build: siteyi yayındaki gibi derler (kırık bağlantı, yazı başlıkları, icerik.json, API). Kırmızıysa merge etme.
+#   bekçi: PR'ı ana dalla karşılaştırır: her sayfanın görünümü (değişen bölge önce/sonra), boyut bütçesi
+#          (scripts/butce.json) ve erişilebilirlik (axe). Sonuç PR'a tek bir yorum olarak yazılır, her push'ta tazelenir.
+#          Görsel fark kırmızı yapmaz (değişiklik çoğu zaman bilerek yapılır); bütçe aşımı ve yeni ciddi
+#          erişilebilirlik sorunu yapar. Tam boy ekran görüntüleri: çalıştırma → Artifacts → bekci.
 name: Kontrol
 
 on:
@@ -16,3 +20,55 @@ jobs:
       - uses: actions/checkout@v7
       - name: Siteyi derle ve kontrol et
         run: OG=0 node scripts/build.mjs
+
+  bekci:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # değişen bölgelerin resimleri "gorsel-fark" dalına konur (yorumda görünsünler diye)
+      pull-requests: write   # sonuç PR'a yorum olarak yazılır
+    concurrency:
+      group: bekci-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22   # bekçi Chrome'la Node'un yerleşik WebSocket'iyle konuşur
+      - name: Ana dalı yanına al
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _ana
+      - name: Erişilebilirlik tarayıcısı (axe-core)
+        run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/axe" axe-core@4.14.1
+      - name: İki derleme (bu PR ve ana dal)
+        run: |
+          OG=0 node scripts/build.mjs
+          cd _ana && OG=0 node scripts/build.mjs
+      - name: Bekçi
+        id: bekci
+        continue-on-error: true
+        run: node scripts/bekci.mjs --pr _site --ana _ana/_site --cikti "$RUNNER_TEMP/bekci" --axe "$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js"
+      - name: Ekran görüntüleri ve rapor (indirilebilir)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bekci
+          path: ${{ runner.temp }}/bekci
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Sonucu PR'a yaz
+        # Dependabot'un PR'larında yazma izni yoktur: orada sonuç sadece bu çalıştırmanın özetinde kalır
+        if: always() && github.event.pull_request.user.login != 'dependabot[bot]'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f "$RUNNER_TEMP/bekci/rapor.md" ] || { echo "rapor yok (bekçi çalışamadı)"; exit 0; }
+          bash scripts/bekci-yorum.sh "$RUNNER_TEMP/bekci"
+      - name: Sonuç
+        if: steps.bekci.outcome == 'failure'
+        run: |
+          echo "::error::Bekçi: bütçe aşıldı ya da yeni bir erişilebilirlik sorunu var (ayrıntı: PR yorumu ve bu çalıştırmanın özeti)."
+          exit 1

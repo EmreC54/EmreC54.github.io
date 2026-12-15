@@ -79,7 +79,6 @@
       const n = NODES[k], b = nodeEl[k];
       const nm = $('.node-name', b); nm.textContent = G.tx(n.name); nm.lang = k === 'client' ? G.lang() : 'en';   // REDIS, REDİS değil
       $('.node-role', b).textContent = G.tx(n.role);
-      b.setAttribute('aria-label', G.tx(n.name) + ' — ' + G.tx(n.role));
     });
   }
 

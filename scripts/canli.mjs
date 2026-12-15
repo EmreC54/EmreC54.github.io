@@ -8,10 +8,21 @@
 //    aralıklar (kovalar) hâlinde GoatCounter'a kimliksiz olay olarak gönderir ('hiz-lcp-250' gibi). Burada son 30
 //    günün sayıları GoatCounter'ın herkese açık sayaç uçlarından okunur, dağılım ve p75 hesaplanır; Kontrol Odası
 //    bunu grafik olarak gösterir. GoatCounter ayarlarında "Allow adding visitor counts on your website" açık olmalı.
+// 3) Ziyaretçilerde görülen hatalar → _site/api/hatalar.json
+//    site.js bir ziyarette bu sitenin kendi kodunda hata görürse sayfa kapanırken 'hata-<sayfa>-<tür>' ve 'hata-toplam'
+//    olaylarını gönderir. Önce toplam okunur; sıfırsa iş biter. Değilse sayfa × tür sayaçları tek tek okunur. İstersen
+//    GitHub'da GOATCOUNTER_TOKEN gizli değişkeni (GoatCounter → kullanıcı adın → API → okuma izinli anahtar) eklenirse
+//    GoatCounter API'sinden hata mesajları da gelir. Anahtar yalnızca yayın iş akışında kullanılır, siteye yazılmaz.
+// 4) Garaj günlüğü → _site/api/gunluk.json
+//    Bu deponun birleştirilen pull request'leri: başlık, tarih, kısa özet ve ayrıntı (PR açıklaması). PR yoksa son commit'ler.
+//    Seyir Defteri'ndeki "Garaj günlüğü" bunu gösterir.
+// 5) Durum → _site/api/durum.json
+//    Son 30 günün duman testi ve yayın çalıştırmaları (GitHub Actions). Durum sayfası canlı olarak GitHub'dan okur;
+//    GitHub'a ulaşamazsa (ör. istek sınırı) bu anlık görüntüyü kullanır.
 //
 // Ağ yoksa, kota dolduysa ya da ayar kapalıysa yayını durdurmaz: dosya "veri yok" durumuyla yazılır.
 // Yerelde denemek için:  GITHUB_TOKEN=$(gh auth token) node scripts/canli.mjs .
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 
@@ -27,6 +38,10 @@ try {
 } catch (e) { log('config.js okunamadı: ' + e.message); }
 const TZ = cfg.timeZone || 'Europe/Istanbul';
 const OWNER = process.env.GITHUB_REPOSITORY_OWNER || ((cfg.github || '').match(/github\.com\/([^/?#]+)/) || [])[1] || '';
+const REPO = process.env.GITHUB_REPOSITORY || (cfg.giscus && cfg.giscus.repo) || (OWNER ? OWNER + '/' + OWNER + '.github.io' : '');
+const GH = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+if (process.env.GITHUB_TOKEN) GH.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+const GC = cfg.analytics && cfg.analytics.goatcounter;
 
 async function get(url, headers = {}) {
   const r = await fetch(url, { headers: { 'User-Agent': 'garage-canli', ...headers }, signal: AbortSignal.timeout(12000) });
@@ -42,8 +57,7 @@ const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numer
 async function activity() {
   const base = { updated: NOW.toISOString(), user: OWNER || null, profile: OWNER ? 'https://github.com/' + OWNER : null, timeZone: TZ };
   if (!OWNER) { write('activity.json', { ...base, status: 'off', recent: [], daily: [], repos: [] }); log('activity: GitHub kullanıcısı yok'); return; }
-  const H = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  if (process.env.GITHUB_TOKEN) H.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+  const H = GH;
   const since = new Date(NOW.getTime() - 28 * 864e5);
   try {
     const rr = await get('https://api.github.com/users/' + OWNER + '/repos?type=owner&sort=pushed&per_page=30', H);
@@ -90,18 +104,18 @@ function p75(buckets) {
   }
   return null;
 }
+// GoatCounter'ın herkese açık sayacı: bir yolun (olayın) son 30 gündeki sayısı. 404 = hiç sayılmamış.
+async function count(path) {
+  const r = await get('https://' + GC + '.goatcounter.com/counter/' + encodeURIComponent(path) + '.json?start=month');
+  if (r.status === 404) return 0;
+  if (r.status === 403) throw Object.assign(new Error('sayaç ayarı kapalı'), { off: true });
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  const j = await r.json();
+  return parseInt(String(j.count || '0').replace(/\D/g, ''), 10) || 0;
+}
 async function vitals() {
-  const code = cfg.analytics && cfg.analytics.goatcounter;
   const base = { updated: NOW.toISOString(), period: '30d', source: 'GoatCounter' };
-  if (!code) { write('vitals.json', { ...base, status: 'off', metrics: {}, navigation: null }); log('vitals: sayaç kapalı'); return; }
-  const count = async (path) => {
-    const r = await get('https://' + code + '.goatcounter.com/counter/' + encodeURIComponent(path) + '.json?start=month');
-    if (r.status === 404) return 0;                              // bu kovaya henüz ölçüm düşmemiş
-    if (r.status === 403) throw Object.assign(new Error('sayaç ayarı kapalı'), { off: true });
-    if (!r.ok) throw new Error(path + ' ' + r.status);
-    const j = await r.json();
-    return parseInt(String(j.count || '0').replace(/\D/g, ''), 10) || 0;
-  };
+  if (!GC) { write('vitals.json', { ...base, status: 'off', metrics: {}, navigation: null }); log('vitals: sayaç kapalı'); return; }
   try {
     const metrics = {};
     for (const [m, ks] of Object.entries(KOVA)) {
@@ -118,5 +132,124 @@ async function vitals() {
   }
 }
 
+// ------------------------------------------------------------------ 3) GoatCounter: ziyaretçilerde görülen hatalar
+const TURLER = ['kod', 'kaynak', 'soz'];
+// Sayfa adları sitenin kendisinden (body data-page), böylece yeni bir sayfa eklenince kendiliğinden sayılır
+function sitePages() {
+  const out = new Set();
+  for (const f of readdirSync(OUT).filter((x) => x.endsWith('.html'))) {
+    const m = readFileSync(join(OUT, f), 'utf8').match(/<body[^>]*\sdata-page="([^"]+)"/);
+    out.add(m ? m[1] : f === 'index.html' ? 'giris' : f.replace(/\.html$/, ''));
+  }
+  if (existsSync(join(OUT, 'yazi'))) out.add('yazi');
+  return [...out].sort();
+}
+async function hatalar() {
+  const base = { updated: NOW.toISOString(), period: '30d', source: 'GoatCounter' };
+  if (!GC) { write('hatalar.json', { ...base, status: 'off', toplam: 0, kayitlar: [] }); log('hatalar: sayaç kapalı'); return; }
+  try {
+    const toplam = await count('hata-toplam');
+    let kayitlar = [], kaynak = 'sayac';
+    if (toplam > 0) {
+      const tok = process.env.GOATCOUNTER_TOKEN;
+      if (tok) {
+        // GoatCounter API: son 30 günün bütün yolları; 'hata-' ile başlayanlar, başlıklarıyla (= kısa hata mesajı)
+        const st = new Date(NOW.getTime() - 30 * 864e5); st.setUTCMinutes(0, 0, 0);
+        const r = await get('https://' + GC + '.goatcounter.com/api/v0/stats/hits?limit=100&start=' + encodeURIComponent(st.toISOString()), { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' });
+        if (!r.ok) throw new Error('GoatCounter API ' + r.status);
+        const j = await r.json();
+        for (const h of j.hits || []) {
+          const pth = String(h.path || '').replace(/^\//, ''), m = pth.match(/^hata-(.+)-([a-z]+)$/);
+          if (!m || pth === 'hata-toplam' || !TURLER.includes(m[2]) || !h.count) continue;
+          kayitlar.push({ sayfa: m[1], tur: m[2], sayi: h.count, mesaj: h.title && h.title !== m[2] ? String(h.title).slice(0, 120) : null });
+        }
+        kaynak = 'api';
+        if (j.more) log('hatalar: GoatCounter 100\'den fazla yol döndürdü, ilk 100 okundu');
+      } else {
+        for (const p of sitePages()) for (const t of TURLER) { const n = await count('hata-' + p + '-' + t); if (n) kayitlar.push({ sayfa: p, tur: t, sayi: n, mesaj: null }); }
+      }
+      kayitlar.sort((a, b) => b.sayi - a.sayi);
+    }
+    write('hatalar.json', { ...base, status: 'ok', kaynak, toplam, kayitlar: kayitlar.slice(0, 40) });
+    log('hatalar.json: ' + toplam + ' hatalı ziyaret' + (kayitlar.length ? ', ' + kayitlar.length + ' kayıt (' + kaynak + ')' : ''));
+  } catch (e) {
+    write('hatalar.json', { ...base, status: e.off ? 'counter-off' : 'error', toplam: 0, kayitlar: [] });
+    log('hatalar: ' + e.message);
+  }
+}
+
+// ------------------------------------------------------------------ 4) GitHub: garaj günlüğü (birleştirilen PR'lar)
+const strip = (s) => String(s).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`~]+/g, '').replace(/\s+/g, ' ').trim();
+function prParca(body) {
+  const md = String(body || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n')
+    .filter((l) => !/Generated (with|by) \[Claude Code\]/i.test(l) && !/^\s*https:\/\/claude\.ai\/code\//.test(l) && !/^\s*-{3,}\s*$/.test(l))
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const ATLA = /^(ne değişti|neler değişti|denendi|test|testler|notlar?|senin yapman gereken.*|neden.*\?|önce .*|sonuç|diğer|genel|ek|yeni)$/i;
+  const basliklar = [];
+  for (const l of md.split('\n')) {
+    const m = l.match(/^\s*\*\*(.+?)\*\*:?\s*$/) || l.match(/^#{2,3}\s+(.+?)\s*$/);
+    if (!m) continue;
+    const t = strip(m[1]).replace(/^\d+\.\s*/, '').replace(/[:.]$/, '').trim();
+    if (t && t.length <= 60 && !ATLA.test(t) && !basliklar.some((b) => b.startsWith(t) || t.startsWith(b))) basliklar.push(t);
+  }
+  // Özet: açıklamanın başındaki düz paragraf (başlıktan ya da listeden önce); açıklama başlıkla başlıyorsa özet yok
+  let ozet = '';
+  for (const para of md.split(/\n{2,}/)) {
+    const p = para.trim();
+    if (!p) continue;
+    if (/^(#|\*\*[^*]+\*\*:?\s*$|[-*] |\||\d+\. |>|```)/.test(p)) break;
+    ozet = strip(p.split('\n')[0]); if (ozet.length > 220) ozet = ozet.slice(0, 217) + '…';
+    break;
+  }
+  return { ozet, basliklar: basliklar.slice(0, 6), govde: md.length > 8000 ? md.slice(0, 8000) + '\n\n…' : md };
+}
+async function gunluk() {
+  const base = { updated: NOW.toISOString(), repo: REPO || null };
+  if (!REPO) { write('gunluk.json', { ...base, status: 'off', kayitlar: [] }); return; }
+  try {
+    const r = await get('https://api.github.com/repos/' + REPO + '/pulls?state=closed&sort=updated&direction=desc&per_page=100', GH);
+    if (!r.ok) throw new Error('pulls ' + r.status);
+    const prs = (await r.json()).filter((p) => p.merged_at).sort((a, b) => (a.merged_at < b.merged_at ? 1 : -1)).slice(0, 80);
+    let kayitlar = prs.map((p) => ({ tur: 'pr', n: p.number, baslik: p.title, tarih: p.merged_at, url: p.html_url,
+      bot: (p.user && (p.user.type === 'Bot' || /\[bot\]$/.test(p.user.login))) || false, ...prParca(p.body) }));
+    if (!kayitlar.length) {   // PR'sız çalışılan depolar (ör. şablondan kurulan siteler): son commit'ler
+      const c = await get('https://api.github.com/repos/' + REPO + '/commits?per_page=40', GH);
+      if (c.ok) kayitlar = (await c.json()).filter((x) => !(x.parents && x.parents.length > 1)).map((x) => {
+        const [baslik, ...rest] = String((x.commit && x.commit.message) || '').split('\n');
+        return { tur: 'commit', n: x.sha.slice(0, 7), baslik: baslik.trim(), tarih: (x.commit.committer || x.commit.author).date, url: x.html_url, bot: false, ozet: '', basliklar: [], govde: rest.join('\n').trim().slice(0, 4000) };
+      });
+    }
+    write('gunluk.json', { ...base, status: 'ok', kayitlar });
+    log('gunluk.json: ' + kayitlar.length + ' kayıt');
+  } catch (e) {
+    write('gunluk.json', { ...base, status: 'error', kayitlar: [] });
+    log('gunluk: ' + e.message);
+  }
+}
+
+// ------------------------------------------------------------------ 5) GitHub Actions: durum anlık görüntüsü
+async function durum() {
+  const base = { updated: NOW.toISOString(), repo: REPO || null };
+  if (!REPO) { write('durum.json', { ...base, status: 'off', smoke: [], deploy: [] }); return; }
+  const from = new Date(NOW.getTime() - 30 * 864e5).toISOString().slice(0, 10);
+  const runs = async (file) => {
+    const r = await get('https://api.github.com/repos/' + REPO + '/actions/workflows/' + file + '/runs?per_page=100&created=' + encodeURIComponent('>=' + from), GH);
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error(file + ' ' + r.status);
+    return ((await r.json()).workflow_runs || []).map((x) => ({ id: x.id, durum: x.status, sonuc: x.conclusion, olay: x.event, tarih: x.created_at, url: x.html_url }));
+  };
+  try {
+    const smoke = await runs('smoke.yml'), deploy = await runs('deploy.yml');
+    write('durum.json', { ...base, status: 'ok', smoke, deploy });
+    log('durum.json: ' + smoke.length + ' duman testi, ' + deploy.length + ' yayın (30 gün)');
+  } catch (e) {
+    write('durum.json', { ...base, status: 'error', smoke: [], deploy: [] });
+    log('durum: ' + e.message);
+  }
+}
+
 await activity();
 await vitals();
+await hatalar();
+await gunluk();
+await durum();

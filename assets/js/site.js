@@ -300,14 +300,27 @@
   G.logs = () => T.logs.slice();
   window.addEventListener('pagehide', () => { clearTimeout(saveTimer); store.setJson(TKEY, T, true); });
 
-  // Hatalar: yakala, say, logla (kendi siteni izlemenin en kolay yolu)
+  // Hatalar: yakala, say, logla (kendi siteni izlemenin en kolay yolu). Bu sitenin kendi hataları ayrıca ziyaret
+  // sonunda kimliksiz olarak sayılır (aşağıda ZİYARETÇİ HATALARI): ziyaretçide ne bozuk, buradan görülür.
+  const SAYILAN = new Map();   // tür → kısa mesaj (ziyaret başına tür başına bir kez)
+  const ownUrl = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch (err) { return false; } };
+  const cleanMsg = (m) => String(m == null ? '' : m).replace(/https?:\/\/[^\s)'"]+/g, (u) => { try { return new URL(u).pathname.split('/').pop() || '/'; } catch (err) { return '…'; } })
+    .replace(/\d{4,}/g, '#').replace(/\s+/g, ' ').trim().slice(0, 90);
+  const say = (tur, msg) => { if (!SAYILAN.has(tur)) SAYILAN.set(tur, cleanMsg(msg)); };
   window.addEventListener('error', (e) => {
     G.metrics.inc('garage_js_errors_total', { page: G.page() });
-    G.log('error', e.message || 'resource error', { source: (e.filename || (e.target && (e.target.src || e.target.href)) || '').split('/').pop(), line: e.lineno || 0 });
+    const src = e.filename || (e.target && (e.target.src || e.target.href)) || '';
+    G.log('error', e.message || 'resource error', { source: src.split('/').pop(), line: e.lineno || 0 });
+    // Sadece bu sitenin dosyaları: tarayıcı eklentileri, başka siteler ve reklam engelleyicinin kestiği sayaç sayılmaz
+    if (e.target && e.target !== window && e.target.tagName) { if (src && ownUrl(src)) say('kaynak', e.target.tagName.toLowerCase() + ' yüklenemedi: ' + src.split('/').pop().split('?')[0]); }
+    else if (src && ownUrl(src) && e.message !== 'Script error.') say('kod', (e.message || 'hata') + ' · ' + src.split('/').pop().split('?')[0] + ':' + (e.lineno || 0));
   }, true);
   window.addEventListener('unhandledrejection', (e) => {
     G.metrics.inc('garage_js_errors_total', { page: G.page() });
-    G.log('error', 'unhandled rejection: ' + ((e.reason && e.reason.message) || e.reason), {});
+    const r = e.reason, msg = (r && r.message) || r;
+    G.log('error', 'unhandled rejection: ' + msg, {});
+    const st = (r && r.stack) || '';
+    if (!st || st.includes(location.origin)) say('soz', (r && r.name ? r.name + ': ' : '') + msg);
   });
 
   // Sayfa performansı: Navigation Timing + LCP + CLS (Web Vitals ile aynı kaynaklar)
@@ -433,7 +446,9 @@
     table: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M3 14h18M9 9v11"/>',
     xray: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8M12 8v8"/>',
     steam: '<path d="M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4M16 3c-1 1.5 1 2.5 0 4"/><path d="M5 10h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M18 12h1a2 2 0 0 1 0 4h-1.5"/>',
-    pin: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'
+    pin: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+    bug: '<path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/><path d="M12 20c-3.3 0-6-2.7-6-6v-2.5A4 4 0 0 1 10 7.5h4a4 4 0 0 1 4 4V14c0 3.3-2.7 6-6 6z"/><path d="M12 20v-8M6 13H2.5M21.5 13H18M6.5 17.6 3.5 20M17.5 17.6l3 2.4M6.4 9.6 3.5 7.5M17.6 9.6l2.9-2.1"/>',
+    pulse: '<path d="M2.5 12h4l2.5-6.5 4.5 13 2.5-6.5h5.5"/>'
   };
   G.icon = (name, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (I[name] || '') + '</svg>';
 
@@ -463,8 +478,9 @@
       }
       const lb = wrap.querySelector('.lang-btn');
       lb.innerHTML = '<span class="' + (lang === 'tr' ? 'on' : '') + '">TR</span><span class="sep">/</span><span class="' + (lang === 'en' ? 'on' : '') + '">EN</span>';
-      lb.setAttribute('aria-label', lang === 'tr' ? 'Switch to English' : 'Türkçeye geç');
-      lb.title = lb.getAttribute('aria-label');
+      // Erişilebilir ad görünen yazıyı da içerir ("TR / EN"): sesle kumanda edenler gördüğünü söyleyerek tıklayabilsin
+      lb.setAttribute('aria-label', 'TR / EN: ' + (lang === 'tr' ? 'Switch to English' : 'Türkçeye geç'));
+      lb.title = lang === 'tr' ? 'Switch to English' : 'Türkçeye geç';
     });
   }
   G.renderControls = renderControls;
@@ -615,6 +631,11 @@
     if (page === 'giris' && window.__oda && window.__oda.lit) ev.push('oda-' + G.kova('oda', window.__oda.lit));
     if (page !== 'giris' && nt && (nt.type === 'navigate' || nt.type === 'prerender')) ev.push('gecis-' + (nt.pre ? 'anlik' : 'normal'));
     ev.forEach((e) => { try { window.goatcounter.count({ path: 'hiz-' + e, title: G.t('Hız ölçümü', 'Speed measurement'), event: true }); } catch (err) { /* sayaç engellendiyse sorun değil */ } });
+    // ZİYARETÇİ HATALARI: bu ziyarette görülen hatalar, tür başına bir olay (hata-<sayfa>-<tür>) ve ziyaret başına bir
+    // "hata-toplam". Başlıkta kısaltılmış mesaj (adresler dosya adına indirgenir, uzun sayılar silinir). Yayında
+    // scripts/canli.mjs toplar → /api/hatalar.json → Kontrol Odası ve Durum sayfası.
+    SAYILAN.forEach((msg, tur) => { try { window.goatcounter.count({ path: 'hata-' + page + '-' + tur, title: msg || tur, event: true }); } catch (err) { /* sorun değil */ } });
+    if (SAYILAN.size) { try { window.goatcounter.count({ path: 'hata-toplam', title: G.t('Hatalı ziyaret', 'Visit with an error'), event: true }); } catch (err) { /* sorun değil */ } }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rumSend(); });
   window.addEventListener('pagehide', rumSend);
