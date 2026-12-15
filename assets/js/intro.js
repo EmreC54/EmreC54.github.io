@@ -843,7 +843,9 @@ void main(){
     { const d = ENV.tExp - ENV.exp; if (Math.abs(d) > 0.002) { ENV.exp += d * (RM ? 1 : 1 - Math.exp(-dt * 5)); busy = true; } else ENV.exp = ENV.tExp; }
     { const d = HL.tk - HL.k; if (Math.abs(d) > 0.01) { HL.k += d * (RM ? 1 : 1 - Math.exp(-dt * 14)); busy = true; } else { HL.k = HL.tk; if (!HL.k) HL.id = 0; } }
     if (HL.discT) { const u = (t - HL.discT) / 1500; if (u >= 1) { HL.disc = 0; HL.discT = 0; } else { HL.disc = Math.sin(Math.PI * Math.min(1, u * 1.1)) * 0.5; busy = true; } }
-    if (introT && t - introT < 1400) busy = true;
+    // Açılış pozlaması 1,1 sn'de tamamlanır. Kareler yavaşsa (zayıf ekran kartı) son kare rampanın ortasında kalabilir:
+    // süre dolunca pozlamayı bitir ve bir kare daha çiz, sahne loş kalmasın.
+    if (introT) { busy = true; if (t - introT >= 1400) introT = 0; }
     return busy;
   }
   function render() {
@@ -1234,7 +1236,7 @@ void main(){
     const order = [['pend1', 120], ['pend0', 330], ['pend2', 470], ['desk', 640], ['neon', 760], ['door', 300], ['fluo', 200]];
     for (const [id, d] of order) if (LBY[id].on) LBY[id].flick = RM ? 0 : introT + d;
     setTimeout(() => { body.classList.add('lit'); scrOn = 1; zoneTarget(); startSlides(RM ? 0 : 1100); }, RM ? 0 : 520);
-    setTimeout(() => { introT = 0; }, 1500);
+    setTimeout(() => { if (introT) { introT = 0; invalidate(); } }, 1500);
     invalidate(); armDiscover();
     fxUpdate(); document.addEventListener('garage:lite', fxUpdate);
     window.__oda = { ready: true, ms: Math.round(now() - T0), lit, verts: S.n, occ: OCC.length / 6, samples: SAMPLES, hdr: HDR };

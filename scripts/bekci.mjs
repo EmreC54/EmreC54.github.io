@@ -246,7 +246,17 @@ async function measure(base, st, page, root) {
     await ev('document.fonts.ready.then(() => true)');
     if (page === 'index.html') {   // giriş odası: WebGL sahnesi hazır olana kadar
       for (let i = 0; i < 120; i++) { if (await ev('!!(window.__oda && window.__oda.ready) || document.body.classList.contains("oda-yok")', 3000)) break; await sleep(500); }
-      await sleep(1200);
+      await sleep(1700);   // açılış pozlaması 1,1 sn'de tamamlanır
+      // Ekran kartı yok: kareler yavaş, son kare pozlama rampasının ortasında kalmış olabilir (eski sürümlerde).
+      // Bir kare daha çizdir, en az bir karenin çizildiğini ve karelerin durulduğunu gör.
+      if (await ev('!!(window.__odaDebug && window.__odaDebug.invalidate)')) {
+        const fr = () => ev('window.__odaDebug.frames');
+        const f0 = await fr();
+        await ev('(window.__odaDebug.invalidate(), true)');
+        for (let i = 0; i < 40 && (await fr()) === f0; i++) await sleep(250);
+        let f = await fr();
+        for (let i = 0, ayni = 0; i < 40 && ayni < 2; i++) { await sleep(400); const g = await fr(); ayni = g === f ? ayni + 1 : 0; f = g; }
+      }
     }
     // Ağ sakinleşsin (tembel yüklenen parçalar, veri dosyaları), sonra tembel görselleri de yükle
     const settle = async (min) => { const s = Date.now(); while (Date.now() - s < 12000) { if (st.inflight === 0 && Date.now() - st.last > 700 && Date.now() - s > min) return; await sleep(100); } };
