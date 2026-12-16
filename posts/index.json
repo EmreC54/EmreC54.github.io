@@ -2,6 +2,18 @@
   "_not": "Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.",
   "posts": [
     {
+      "slug": "bekci",
+      "title": "Bekçi: her pull request'te siteye benim yerime bakan robot",
+      "date": "2026-12-16",
+      "summary": "Görsel fark, boyut bütçesi ve erişilebilirlik: siteyi her değişiklikte ana dalla karşılaştıran bekçiyi nasıl kurdum, aynı sayfanın iki çekimini nasıl birebir aynı yaptım ve bekçi ilk gününde hangi iki hatayı yakaladı.",
+      "tags": [
+        "test",
+        "ci-cd",
+        "erisilebilirlik",
+        "performans"
+      ]
+    },
+    {
       "slug": "garaj-acildi",
       "title": "Garaj açıldı: Bu siteyi nasıl kurdum?",
       "date": "2026-11-20",

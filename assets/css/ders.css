@@ -1,0 +1,164 @@
+/* =====================================================================
+   Garage — ders.css: ders kartları, panel başlıklarındaki "ders" düğmesi,
+   yandan açılan ders çekmecesi ve terim etiketleri (sözlüğe bağlanır).
+   Ders içeriği sayfada durur (Bu odanın dersleri); çekmece aynı içeriği
+   panelin yanında gösterir. ders.js davranışı ekler.
+   ===================================================================== */
+
+/* ---------- "ders" düğmesi (panel başlıklarında, metin içinde) ---------- */
+.ders-ac {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; padding: 0 9px 0 7px;
+  border-radius: 999px; border: 1px solid rgba(242, 179, 61, .32); background: rgba(242, 179, 61, .07);
+  color: #f3cf86; font: 500 11px/1 var(--f-mono); letter-spacing: .02em; cursor: pointer; white-space: nowrap;
+  text-decoration: none; transition: border-color .15s, background .15s, color .15s;
+}
+.ders-ac .ico { width: 13px; height: 13px; color: inherit; }
+.ders-ac:hover, .ders-ac[aria-expanded="true"] { border-color: rgba(242, 179, 61, .7); background: rgba(242, 179, 61, .15); color: var(--amber-hi); }
+.ders-ac:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.dp-h .ders-ac { margin-left: 8px; }
+.dp-h .ders-ac.sag { margin-left: auto; }
+.ders-ac.uzun { height: 28px; padding: 0 11px 0 9px; font-size: 11.5px; }
+.ders-ac.uzun b { font-weight: 500; color: var(--text-2); font-family: var(--f-body); letter-spacing: 0; }
+.ders-ac.uzun:hover b, .ders-ac.uzun[aria-expanded="true"] b { color: var(--text-hi); }
+.ders-ac.satir { height: 22px; margin: 0 2px; vertical-align: 1px; }
+
+/* ---------- Bu odanın dersleri ---------- */
+.dersler { margin-top: 56px; scroll-margin-top: 90px; }
+.dersler-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 24px; margin-bottom: 18px; }
+.dersler-h .kicker { grid-column: 1 / -1; grid-row: 1; }
+.dersler-h h2 { grid-column: 1; grid-row: 2; margin: 0; font: 700 38px/1 var(--f-display); letter-spacing: .01em; color: var(--text-hi); }
+.dersler-giris { grid-column: 1; grid-row: 3; margin: 0; max-width: 780px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.dersler-giris a { color: var(--amber-hi); }
+.dersler-giris b { color: var(--text-2); font-weight: 600; }
+.dersler-h .dersler-sayi { grid-column: 2; grid-row: 3; align-self: end; margin: 0; font: 400 12px var(--f-mono); color: var(--faint); white-space: nowrap; }
+.ders-liste { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Ders kartı ---------- */
+.ders { border-radius: 10px; background: #111217; border: 1px solid #24262c; scroll-margin-top: 90px; transition: border-color .2s; }
+.ders[open] { border-color: #34373f; }
+.ders.vurgu { animation: dersVurgu 1.6s var(--ease-out); }
+@keyframes dersVurgu { 0%, 30% { box-shadow: 0 0 0 2px var(--amber), 0 0 36px rgba(242, 179, 61, .25); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.ders > summary {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 20px; align-items: center; gap: 14px;
+  min-height: 66px; padding: 10px 16px; list-style: none; cursor: pointer; border-radius: 10px;
+}
+.ders > summary::-webkit-details-marker { display: none; }
+.ders > summary:hover { background: rgba(255, 255, 255, .02); }
+.ders > summary:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.ders-no { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; font: 600 13px var(--f-mono); color: var(--amber); background: rgba(242, 179, 61, .08); border: 1px solid rgba(242, 179, 61, .22); }
+.ders-baslik { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; font-size: inherit; font-weight: inherit; }
+.ders-baslik b { font: 600 16px/1.3 var(--f-body); color: var(--text-hi); }
+.ders-ozet { font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.ders-meta { font: 400 11.5px var(--f-mono); color: var(--faint); white-space: nowrap; }
+.ders-ok { width: 18px; height: 18px; color: var(--faint); transition: transform .2s var(--ease-out); }
+.ders[open] .ders-ok { transform: rotate(90deg); color: var(--amber); }
+
+.ders-b { padding: 4px 20px 20px 74px; }
+.ders-uc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; }
+.ders-k { margin: 0 0 6px; font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #d9a43a; }
+.ders-b p { margin: 0; font-size: 14.5px; line-height: 1.65; color: #C9CDD3; }
+.ders-b p + p { margin-top: 8px; }
+.ders-b b { color: var(--text-hi); font-weight: 600; }
+.ders-b code { overflow-wrap: anywhere; padding: 1px 5px; border-radius: 4px; font: .86em var(--f-mono); color: #FFD9A0; background: rgba(242, 179, 61, .09); border: 1px solid rgba(242, 179, 61, .16); }
+.ders-b a { color: var(--amber-hi); }
+.ders-alt { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px 28px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ders-alt.tek { grid-template-columns: minmax(0, 1fr); }
+
+/* kod */
+.ders-kod { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ders-pre { overflow: hidden; border-radius: 8px; background: #0a0b0d; border: 1px solid var(--line-2); }
+.ders-pre .code-bar { padding: 4px 6px 4px 12px; font-size: 11.5px; }
+.ders-pre .copy-code { min-height: 26px; padding: 0 10px; font-size: 11px; }
+.ders-pre pre { margin: 0; padding: 12px 14px; overflow-x: auto; font: 12.5px/1.65 var(--f-mono); color: #D7DAE0; tab-size: 2; }
+.ders-pre pre:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.ders-pre code { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; }
+
+/* burada dene + kısa soru */
+.ders-yan { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ders-dene p { font-size: 14px; }
+.ders-git { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ders-git .btn { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+.ders-git .btn .ico { width: 15px; height: 15px; }
+.ders-soru { border-radius: 8px; border: 1px dashed rgba(140, 180, 255, .3); background: rgba(9, 13, 21, .55); }
+.ders-soru > summary { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; list-style: none; cursor: pointer; font-size: 14px; line-height: 1.5; color: var(--text); }
+.ders-soru > summary::-webkit-details-marker { display: none; }
+.ders-soru > summary:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; border-radius: 8px; }
+.ders-soru > summary .mono { flex: none; font-size: 11px; letter-spacing: .06em; color: #8fb4ff; }
+.ders-soru > summary .ac { flex: none; margin-left: auto; font: 400 11px var(--f-mono); color: var(--faint); white-space: nowrap; }
+.ders-soru[open] > summary .ac { color: var(--green); }
+.ders-soru > p { padding: 0 12px 12px; font-size: 14px; }
+
+/* terimler */
+.ders-terim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+.ders-terim > .mono { margin-right: 4px; font-size: 11px; letter-spacing: .06em; color: var(--faint); }
+.terim {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; text-decoration: none;
+  font: 500 12.5px var(--f-body); color: var(--text-2) !important; background: rgba(255, 255, 255, .04); border: 1px solid var(--line-2);
+  transition: border-color .15s, color .15s;
+}
+.terim:hover, .terim:focus-visible { border-color: rgba(108, 182, 255, .6); color: var(--text-hi) !important; }
+.terim:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ders-ilgili { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.ders-ilgili > .mono { margin-right: 4px; font-size: 11px; letter-spacing: .06em; color: var(--faint); }
+
+/* terim ipucu (fareyle ya da odakla) */
+.terim-ipucu {
+  position: fixed; z-index: var(--z-toast); max-width: 320px; padding: 9px 12px; border-radius: 8px; pointer-events: none;
+  background: #1b1d22; border: 1px solid var(--line-2); box-shadow: var(--shadow-1); font-size: 13px; line-height: 1.5; color: var(--text-2);
+  opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s;
+}
+.terim-ipucu.on { opacity: 1; transform: none; }
+.terim-ipucu b { display: block; margin-bottom: 2px; color: var(--text-hi); font-weight: 600; }
+.terim-ipucu b .mono { margin-left: 6px; font-weight: 400; font-size: 11.5px; color: var(--faint); }
+
+/* ---------- Ders çekmecesi ---------- */
+.ders-cekmece {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: calc(var(--z-overlay) - 1); width: min(480px, 94vw);
+  display: flex; flex-direction: column; background: #0f1014; border-left: 1px solid #2a2d34; box-shadow: -30px 0 80px rgba(0, 0, 0, .55);
+  transform: translateX(104%); visibility: hidden; transition: transform .26s var(--ease-out), visibility 0s linear .26s;
+}
+.ders-cekmece.on { transform: none; visibility: visible; transition: transform .26s var(--ease-out), visibility 0s; }
+.dc-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--line); }
+.dc-h .kicker { font-size: 11.5px; }
+.dc-h h2 { grid-column: 1; margin: 0; font: 700 28px/1.05 var(--f-display); color: var(--text-hi); outline: none; }
+.dc-h p { grid-column: 1; margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.dc-kapat { grid-column: 2; grid-row: 1 / span 3; align-self: start; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03); color: var(--muted); cursor: pointer; }
+.dc-kapat:hover { color: var(--text-hi); border-color: var(--amber); }
+.dc-kapat:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.dc-b { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 24px; }
+.dc-b .ders-b { padding: 0; }
+.dc-b .ders-uc, .dc-b .ders-alt { grid-template-columns: minmax(0, 1fr); }
+.dc-b .ders-uc { gap: 16px; }
+.dc-f { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 22px; border-top: 1px solid var(--line); font: 400 12px var(--f-mono); }
+.dc-f a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; }
+.dc-f a:hover { color: var(--amber-hi); }
+.dc-f .ico { width: 14px; height: 14px; }
+
+/* "burada dene" hedefi kısa süre vurgulanır */
+.ders-hedef { animation: dersHedef 1.8s var(--ease-out); }
+@keyframes dersHedef { 0%, 35% { box-shadow: 0 0 0 2px var(--amber), 0 0 40px rgba(242, 179, 61, .3); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+@media (max-width: 980px) {
+  .ders-uc, .ders-alt { grid-template-columns: minmax(0, 1fr); }
+  .ders-b { padding-left: 20px; }
+}
+@media (max-width: 640px) {
+  .ders > summary { grid-template-columns: 36px minmax(0, 1fr) 18px; }
+  .ders-meta { display: none; }
+  .ders-no { width: 34px; height: 34px; }
+  .dersler-h { grid-template-columns: minmax(0, 1fr); }
+  .dersler-h .dersler-sayi { grid-column: 1; grid-row: 4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* base.css hareketi azaltınca her şeye .01ms geçiş verir; çekmecenin içi o arada "hidden" kalıp odak alamasın */
+  .ders-cekmece, .ders-cekmece *, .ders-ok, .terim-ipucu { transition: none !important; }
+  .ders.vurgu, .ders-hedef { animation: none; outline: 2px solid var(--amber); outline-offset: 2px; }
+}
+@media (forced-colors: active) {
+  .ders-ac, .terim, .ders-no { border: 1px solid CanvasText; }
+  .ders-cekmece { border-left: 2px solid CanvasText; }
+}
+@media print {
+  .ders-ac, .ders-cekmece, .terim-ipucu, .ders-git { display: none !important; }
+  .ders { break-inside: avoid; }
+}

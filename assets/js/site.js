@@ -224,7 +224,8 @@
     garage_sim_cache_hits_total: ['counter', 'Şema simülasyonu: önbellek isabeti', 'Blueprint simulation: cache hits'],
     garage_sim_cache_misses_total: ['counter', 'Şema simülasyonu: önbellek ıskası', 'Blueprint simulation: cache misses'],
     garage_sim_request_duration_seconds: ['histogram', 'Şema simülasyonu: istek süresi', 'Blueprint simulation: request duration'],
-    garage_sim_breaker_open_total: ['counter', 'Şema simülasyonu: devre kesicinin açılma sayısı', 'Blueprint simulation: circuit breaker trips']
+    garage_sim_breaker_open_total: ['counter', 'Şema simülasyonu: devre kesicinin açılma sayısı', 'Blueprint simulation: circuit breaker trips'],
+    garage_lessons_opened_total: ['counter', 'Açılan ders (ders kartı ya da çekmece)', 'Lessons opened (card or drawer)']
   };
   let T = store.json(TKEY, true);
   if (!T || !T.c) T = { since: Date.now(), c: {}, g: {}, h: {}, logs: [], views: [] };
@@ -413,6 +414,9 @@
     keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 11.2v1.6"/>',
+    kitap: '<path d="M3 5.5h5.5A3.5 3.5 0 0 1 12 9v10a2.5 2.5 0 0 0-2.5-2.5H3zM21 5.5h-5.5A3.5 3.5 0 0 0 12 9v10a2.5 2.5 0 0 1 2.5-2.5H21z"/>',
     rss: '<path d="M5 19a1 1 0 1 0 0-.01M5 11a8 8 0 0 1 8 8M5 4a15 15 0 0 1 15 15"/>',
     play: '<path d="M7 5l12 7-12 7z"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',

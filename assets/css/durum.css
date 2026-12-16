@@ -61,3 +61,11 @@
 }
 @media (prefers-reduced-motion: reduce) { .durum-ozet[data-d="bekle"] .d-isik { animation: none; } }
 @media (forced-colors: active) { .s-gun i, .d-rozet i, .d-isik { forced-color-adjust: none; border: 1px solid CanvasText; } }
+
+/* Duman testi şeridinin altındaki hedef satırı (SLO, slo.js ile aynı hesap) */
+.s-slo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.s-slo .mono { margin-right: 4px; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; letter-spacing: .06em; color: var(--amber); border: 1px solid rgba(242, 179, 61, .3); }
+.s-slo b { color: var(--text-2); font-weight: 600; }
+.s-slo b.b-uyari { color: var(--amber); }
+.s-slo b.b-kotu { color: var(--red); }
+.s-slo a { color: var(--amber-hi); }

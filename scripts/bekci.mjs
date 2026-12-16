@@ -59,9 +59,13 @@ const SABIT = {
 // Kısa süreli durum sınıfları (ör. Şema'da kazıma anında yanıp sönen düğüm): çekimden önce kaldırılır
 const GECICI = ['ping'];
 // Sayfa başına tarayıcıda ölçülen istek: kaç sayfa seçilecek
-function pages(root) {
+const postsOf = (root) => (existsSync(join(root, 'yazi')) ? readdirSync(join(root, 'yazi')).filter((f) => f.endsWith('.html')).sort().map((f) => 'yazi/' + f) : []);
+function pages(root, other) {
   const top = readdirSync(root).filter((f) => f.endsWith('.html') && f !== 'offline.html').sort();
-  const posts = existsSync(join(root, 'yazi')) ? readdirSync(join(root, 'yazi')).filter((f) => f.endsWith('.html')).sort().slice(0, 1).map((f) => 'yazi/' + f) : [];
+  // Yazı sayfalarının hepsi aynı kalıp: biri yeter. İki derlemede de olan ilk yazı karşılaştırılır; bu derlemede
+  // olup ötekinde olmayanlar da eklenir (yeni yazı "yeni", silinen yazı "kaldırıldı" görünsün).
+  const mine = postsOf(root), theirs = other ? new Set(postsOf(other)) : null;
+  const posts = (theirs ? mine.filter((p) => theirs.has(p)) : mine).slice(0, 1).concat(theirs ? mine.filter((p) => !theirs.has(p)) : []);
   const all = [...top, ...posts];
   return ONLY ? all.filter((p) => ONLY.includes(p)) : all;
 }
@@ -332,8 +336,8 @@ let exit = 0;
 try {
   rmSync(OUT, { recursive: true, force: true });
   for (const d of ['img', 'ss/pr', 'ss/ana', 'tmp']) mkdirSync(join(OUT, d), { recursive: true });
-  const list = pages(PR);
-  const anaList = ANA ? new Set(pages(ANA)) : new Set();
+  const list = pages(PR, ANA);
+  const anaList = ANA ? new Set(pages(ANA, PR)) : new Set();
   const sv = await serve(), stmp = await serve();
   stmp.st.root = join(OUT, 'tmp');
   const res = [];

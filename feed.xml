@@ -6,7 +6,18 @@
     <atom:link href="https://emrec54.github.io/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Backend, önbellekleme, loglama ve izleme üzerine notlar.</description>
     <language>tr</language>
-    <lastBuildDate>Fri, 20 Nov 2026 06:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 06:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Bekçi: her pull request&apos;te siteye benim yerime bakan robot</title>
+      <link>https://emrec54.github.io/yazi/bekci.html</link>
+      <guid isPermaLink="false">https://emrec54.github.io/posts/bekci</guid>
+      <pubDate>Wed, 16 Dec 2026 06:00:00 GMT</pubDate>
+      <category>test</category>
+      <category>ci-cd</category>
+      <category>erisilebilirlik</category>
+      <category>performans</category>
+      <description>Görsel fark, boyut bütçesi ve erişilebilirlik: siteyi her değişiklikte ana dalla karşılaştıran bekçiyi nasıl kurdum, aynı sayfanın iki çekimini nasıl birebir aynı yaptım ve bekçi ilk gününde hangi iki hatayı yakaladı.</description>
+    </item>
     <item>
       <title>Garaj açıldı: Bu siteyi nasıl kurdum?</title>
       <link>https://emrec54.github.io/yazi/garaj-acildi.html</link>

@@ -305,6 +305,7 @@
       [G.t('veri sorgusu (SQL / Mongo)', 'data queries (SQL / Mongo)'), m.sum('garage_db_queries_total')],
       [G.t('API isteği', 'API requests'), m.sum('garage_api_requests_total')],
       [G.t('komut paleti', 'palette opens'), m.sum('garage_palette_opens_total')],
+      [G.t('açılan ders', 'lessons opened'), m.sum('garage_lessons_opened_total')],
       [G.t('şema istekleri', 'blueprint requests'), m.sum('garage_sim_http_requests_total')],
       [G.t('önbellek isabet / ıska', 'cache hit / miss'), m.sum('garage_sim_cache_hits_total') + ' / ' + m.sum('garage_sim_cache_misses_total')],
       [G.t('JS hatası', 'JS errors'), m.sum('garage_js_errors_total')],
