@@ -8,8 +8,7 @@
   if (!G || G.page() !== 'durum') return;
   const $ = (id) => document.getElementById(id);
   const esc = G.esc;
-  const REPO = (G.giscus && G.giscus.repo) || (() => { const u = String(G.github || '').split('/').pop(); return u ? u + '/' + u + '.github.io' : ''; })();
-  const CK = 'garage-durum-gh', GUN = 30;
+  const GUN = 30;
   const loc = () => (G.lang() === 'en' ? 'en-GB' : 'tr-TR');
   const fmtN = (n) => Number(n || 0).toLocaleString(loc());
   const getJson = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -20,31 +19,18 @@
   const D = { iyi: ['çalışıyor', 'operational'], uyari: ['dikkat', 'degraded'], kotu: ['sorun var', 'down'], bilgi: ['sürüyor', 'in progress'], yok: ['bilinmiyor', 'unknown'] };
 
   // ------------------------------------------------------------------ veri
-  async function runs(file) {
-    const r = await fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/' + file + '/runs?per_page=100', { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) throw new Error('GitHub ' + r.status);
-    const since = Date.now() - GUN * 864e5;
-    return ((await r.json()).workflow_runs || []).filter((x) => Date.parse(x.created_at) >= since)
-      .map((x) => ({ id: x.id, durum: x.status, sonuc: x.conclusion, olay: x.event, tarih: x.created_at, url: x.html_url }));
-  }
-  async function liveRuns(force) {
-    const c = G.store.json(CK, true);
-    if (!force && c && Date.now() - c.at < 5 * 6e4) return c;
-    const [smoke, deploy] = await Promise.all([runs('smoke.yml'), runs('deploy.yml')]);
-    const v = { at: Date.now(), smoke, deploy };
-    G.store.setJson(CK, v, true);
-    return v;
+  // Çalıştırma geçmişi slo.js'ten gelir (G.slo.runs): canlı GitHub, 5 dk önbellek (Kontrol Odası ile ortak),
+  // ulaşılamazsa /api/durum.json anlık görüntüsü.
+  async function runsYedek() {
+    const snap = await getJson('api/durum.json');
+    return snap && snap.status === 'ok' ? { smoke: snap.smoke, deploy: snap.deploy, kaynak: 'anlik', at: Date.parse(snap.updated) } : { smoke: null, deploy: null, kaynak: 'yok', at: null };
   }
   let S = null;
   async function load(force) {
     $('durumOzet').dataset.d = 'bekle';
-    const [snap, act, vit, hat, health] = await Promise.all(['api/durum.json', 'api/activity.json', 'api/vitals.json', 'api/hatalar.json', 'api/health.json'].map(getJson));
-    let smoke = null, deploy = null, kaynak = 'yok', at = null;
-    if (REPO) {
-      try { const v = await liveRuns(force); smoke = v.smoke; deploy = v.deploy; kaynak = 'canli'; at = v.at; }
-      catch (e) { if (snap && snap.status === 'ok') { smoke = snap.smoke; deploy = snap.deploy; kaynak = 'anlik'; at = Date.parse(snap.updated); } }
-    }
-    S = { smoke, deploy, kaynak, at, act, vit, hat, health };
+    const J = (u) => (G.slo ? G.slo.json(u, force) : getJson(u));
+    const [rn, act, vit, hat, health] = await Promise.all([G.slo ? G.slo.runs(force) : runsYedek(), J('api/activity.json'), J('api/vitals.json'), J('api/hatalar.json'), J('api/health.json')]);
+    S = { smoke: rn.smoke, deploy: rn.deploy, kaynak: rn.kaynak, at: rn.at, act, vit, hat, health };
     render();
   }
 
@@ -116,7 +102,7 @@
     const gun = $('durumGun');
     if (!S.smoke && !S.deploy) gun.innerHTML = '<p class="d-bos">' + esc(G.t('Kontrol geçmişine şu an ulaşılamıyor.', 'Check history is unavailable right now.')) + '</p>';
     else gun.innerHTML = [['smoke', ['Canlı site kontrolleri', 'Live site checks'], ['kontrol', 'checks']], ['deploy', ['Yayınlar', 'Deploys'], ['yayın', 'deploys']]]
-      .filter(([k]) => S[k]).map(([k, ad, birim]) => serit(done(S[k]), G.t(ad[0], ad[1]), G.t(birim[0], birim[1]))).join('');
+      .filter(([k]) => S[k]).map(([k, ad, birim]) => serit(done(S[k]), G.t(ad[0], ad[1]), G.t(birim[0], birim[1]), k === 'smoke' ? sloSatir() : '')).join('');
 
     // Olaylar: takılan çalıştırmalar ve ne zaman düzeldikleri (aynı iş akışının sonraki başarılı çalıştırması)
     const olay = [];
@@ -139,7 +125,15 @@
       : S.kaynak === 'anlik' ? G.t('Kaynak: yayında alınmış anlık görüntü · ', 'Source: snapshot taken at deploy · ') + G.ago(new Date(S.at).toISOString()) : G.t('Kontrol geçmişi okunamadı', 'Check history unavailable')) +
       (ver ? G.t(' · sürüm ', ' · version ') + String(ver).slice(0, 12) : '');
   }
-  function serit(list, ad, birim) {
+  // Hedef (SLO) satırı: kontrollerin %99'u geçsin; kalan hata bütçesi Kontrol Odası'ndaki kartla aynı hesap
+  function sloSatir() {
+    if (!G.slo) return '';
+    const r = G.slo.hesapla(S).site;
+    if (!r.n) return '';
+    return '<p class="s-slo"><span class="mono">SLO</span>' + esc(G.t('kontrollerin ' + G.slo.pct(r.h.hedef, 0) + '’u geçsin · hata bütçesi: ', G.slo.pct(r.h.hedef, 0) + ' of checks pass · error budget: ')) +
+      '<b class="b-' + r.durum + '">' + esc(G.slo.butceMetin(r)) + '</b> · <a href="kontrol-odasi.html#slo">' + esc(G.t('Hizmet hedefleri', 'Service level objectives')) + ' →</a></p>';
+  }
+  function serit(list, ad, birim, ek) {
     const by = {}; list.forEach((x) => { const k = dayKey(x.tarih); (by[k] = by[k] || []).push(x); });
     let ok = 0, tot = 0, cells = '';
     for (let i = GUN - 1; i >= 0; i--) {
@@ -152,7 +146,7 @@
     const pct = tot ? Math.round(ok / tot * 1000) / 10 : null;
     return '<div class="serit"><div class="s-ust"><span class="s-ad">' + esc(ad) + '</span><span class="s-pct">' + (pct == null ? '—' : '%' + pct.toLocaleString(loc())) + ' <small>' + esc(G.t(ok + '/' + tot + ' ' + birim + ' geçti', ok + '/' + tot + ' ' + birim + ' passed')) + '</small></span></div>' +
       '<div class="s-gun" role="img" aria-label="' + esc(ad + ': ' + (pct == null ? G.t('kayıt yok', 'no data') : '%' + pct + ' ' + G.t('başarılı', 'passed'))) + '" tabindex="0">' + cells + '</div>' +
-      '<div class="s-alt"><span>' + esc(G.t(GUN + ' gün önce', GUN + ' days ago')) + '</span><span>' + esc(G.t('bugün', 'today')) + '</span></div></div>';
+      '<div class="s-alt"><span>' + esc(G.t(GUN + ' gün önce', GUN + ' days ago')) + '</span><span>' + esc(G.t('bugün', 'today')) + '</span></div>' + (ek || '') + '</div>';
   }
 
   // Şerit hücreleri için ipucu (fare ve klavye)

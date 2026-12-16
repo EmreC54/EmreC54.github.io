@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bekçi: her pull request&#39;te siteye benim yerime bakan robot — Seyir Defteri · Emre Çuhadar</title>
+  <meta name="description" content="Görsel fark, boyut bütçesi ve erişilebilirlik: siteyi her değişiklikte ana dalla karşılaştıran bekçiyi nasıl kurdum, aynı sayfanın iki çekimini nasıl birebir aynı yaptım ve bekçi ilk gününde hangi iki hatayı yakaladı.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://emrec54.github.io/yazi/bekci.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Garage by Emre Çuhadar">
+  <meta property="og:title" content="Bekçi: her pull request&#39;te siteye benim yerime bakan robot">
+  <meta property="og:description" content="Görsel fark, boyut bütçesi ve erişilebilirlik: siteyi her değişiklikte ana dalla karşılaştıran bekçiyi nasıl kurdum, aynı sayfanın iki çekimini nasıl birebir aynı yaptım ve bekçi ilk gününde hangi iki hatayı yakaladı.">
+  <meta property="og:url" content="https://emrec54.github.io/yazi/bekci.html">
+  <meta property="article:published_time" content="2026-12-16">
+  <meta property="article:tag" content="test">
+  <meta property="article:tag" content="ci-cd">
+  <meta property="article:tag" content="erisilebilirlik">
+  <meta property="article:tag" content="performans">
+  <meta property="og:image" content="https://emrec54.github.io/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="assets/img/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
+  <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script src="assets/js/icerik.js"></script>
+  <script src="config.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/","/index.html","/offline.html","/api/*","/assets/*","/*.json","/*.xml","/*.txt","/*.pdf","/*.webmanifest"]}},{"not":{"selector_matches":"[download], [target=_blank], [data-terminal], [data-no-prerender], [href=\"./\"], [href=\"index.html\"], [href$=\"/index.html\"], [href$=\"offline.html\"], [href^=\"api/\"], [href*=\"/api/\"], [href^=\"assets/\"], [href*=\"/assets/\"], [href$=\".json\"], [href$=\".xml\"], [href$=\".txt\"], [href$=\".pdf\"], [href$=\".webmanifest\"]"}}]},"eagerness":"moderate"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Bekçi: her pull request'te siteye benim yerime bakan robot","description":"Görsel fark, boyut bütçesi ve erişilebilirlik: siteyi her değişiklikte ana dalla karşılaştıran bekçiyi nasıl kurdum, aynı sayfanın iki çekimini nasıl birebir aynı yaptım ve bekçi ilk gününde hangi iki hatayı yakaladı.","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"tr","url":"https://emrec54.github.io/yazi/bekci.html","mainEntityOfPage":"https://emrec54.github.io/yazi/bekci.html","image":"https://emrec54.github.io/assets/img/og.jpg","keywords":"test, ci-cd, erisilebilirlik, performans","author":{"@type":"Person","name":"Emre Çuhadar","url":"https://emrec54.github.io/"},"publisher":{"@type":"Person","name":"Emre Çuhadar","url":"https://emrec54.github.io/"}}</script>
+</head>
+<body class="sub-page room-defter has-dock" data-page="yazi" data-slug="bekci">
+<div class="perde p-pusula" data-sure="720" aria-hidden="true"><div class="p-rose"><i class="p-n"><span class="tr">K</span><span class="en">N</span></i><div class="p-nd"></div></div><span class="p-ad"><span class="tr">BAY 03 · SEYİR DEFTERİ</span><span class="en">BAY 03 · LOGBOOK</span></span></div>
+<a class="skip-link" href="yazi/bekci.html#main" data-en="Skip to content">İçeriğe geç</a>
+<div class="bg-scene" aria-hidden="true"></div>
+<canvas class="dust" id="dust" aria-hidden="true"></canvas>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="garaj.html" title="Garaja dön" data-en-title="Back to the garage"><span class="back">← cd ..</span><b>GARAGE</b></a>
+    <nav class="nav" aria-label="Ana menü" data-en-label="Main menu">
+      <a href="hakkimda.html" data-en="About">Hakkımda</a>
+      <a href="takim-cantasi.html" data-en="Toolbox">Takım Çantası</a>
+      <a href="seyir-defteri.html" aria-current="page" data-en="Logbook">Seyir Defteri</a>
+      <a href="iletisim.html" data-en="Contact">İletişim</a>
+      <span class="sep" aria-hidden="true"></span>
+      <details class="nav-drop"><summary><span data-en="Workshop">Atölye</span><svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></summary><div class="nav-menu"><p class="nm-head mono"><span class="tape kurcala" aria-hidden="true"></span><span data-en="Tinker route · 4 stops">Kurcala rotası · 4 durak</span></p><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span><b data-en="Blueprint">Şema</b><small data-en="A request’s journey">Bir isteğin yolculuğu</small></span></a><a href="kontrol-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6M8 18h8"/></svg><span><b data-en="Control Room">Kontrol Odası</b><small data-en="The site’s live metrics and logs">Sitenin canlı metrikleri ve logları</small></span></a><a href="veri-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span><b data-en="Data Room">Veri Odası</b><small data-en="Query the data with SQL and MongoDB">SQL ve MongoDB ile veriyi sorgula</small></span></a><a href="api.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H7a2 2 0 0 0-2 2v3.5A1.5 1.5 0 0 1 3.5 11H3v2h.5A1.5 1.5 0 0 1 5 14.5V18a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v3.5a1.5 1.5 0 0 0 1.5 1.5h.5v2h-.5a1.5 1.5 0 0 0-1.5 1.5V18a2 2 0 0 1-2 2h-1"/><path d="M10 12h.01M14 12h.01"/></svg><span><b data-en="API">API</b><small data-en="Real JSON endpoints, Swagger-style">Gerçek JSON uçları, Swagger tarzı</small></span></a></div></details>
+      <!-- kur --><a class="nav-kur" href="kur.html" title="Garajını kur" data-en-title="Build your garage"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Build your garage">Garajını kur</span></a><!-- /kur -->
+    </nav>
+    <div class="tools" data-controls>
+      <button class="icon-btn plan-btn" type="button" data-plan aria-label="Plan: garajın planı, neredesin ve nereye gidebilirsin (M)" data-en-label="Plan: the garage plan, where you are and where to go (M)" title="Garaj planı (M)" data-en-title="Garage plan (M)"><span class="mini-plan" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg></span><span class="label" data-en="Plan">Plan</span></button>
+      <button class="icon-btn pal-btn" type="button" data-palette aria-label="Ara, Ctrl K: sayfalar, yazılar, dersler, terimler, eylemler" data-en-label="Search, Ctrl K: pages, posts, lessons, terms and actions"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label" data-en="Search">Ara</span> <kbd>Ctrl K</kbd></button>
+      <button class="icon-btn term-btn" type="button" data-terminal aria-label="Terminali aç" data-en-label="Open the terminal" title="Terminal ( &quot; )"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="read-progress" aria-hidden="true"></div>
+  <div class="wrap sub post-wrap">
+    <a class="back-link mono" href="seyir-defteri.html" data-en="← all entries">← tüm kayıtlar</a>
+    <article class="post" id="post" data-lang="tr"><header class="post-head"><p class="kicker">$ cat bekci.md</p><h1>Bekçi: her pull request&#39;te siteye benim yerime bakan robot</h1><p class="post-meta mono"><span>16 Aralık 2026</span><span>· 5 dk okuma</span><a class="t" href="seyir-defteri.html?tag=test">#test</a><a class="t" href="seyir-defteri.html?tag=ci-cd">#ci-cd</a><a class="t" href="seyir-defteri.html?tag=erisilebilirlik">#erisilebilirlik</a><a class="t" href="seyir-defteri.html?tag=performans">#performans</a></p><div class="share"><button type="button" class="btn btn-sm" data-copy="url"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Bağlantıyı kopyala</button><a class="btn btn-sm" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Femrec54.github.io%2Fyazi%2Fbekci.html" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7h.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>LinkedIn’de paylaş</a><button type="button" class="btn btn-sm" data-print><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></svg>Yazdır</button></div></header><nav class="toc mono" aria-label="İçindekiler"><span>içindekiler</span><a href="#ne-yapiyor">Ne yapıyor?</a><a href="#en-zor-kisim-ayni-sayfayi-iki-kez-ayni-cekmek">En zor kısım: aynı sayfayı iki kez aynı çekmek</a><a href="#butce-buyume-kaza-degil-karar-olsun">Bütçe: büyüme kaza değil karar olsun</a><a href="#erisilebilirlik-gorunen-yazi-erisilebilir-adin-icinde">Erişilebilirlik: görünen yazı, erişilebilir adın içinde</a><a href="#i-lk-gun-yakaladiklari">İlk gün yakaladıkları</a><a href="#ogrendiklerim">Öğrendiklerim</a></nav><div class="prose"><p>Bu site büyüdükçe bir şey fark ettim: her değişiklikten sonra sayfaları tek tek açıp “bir yer kaydı mı, bir şey büyüdü mü?” diye bakıyordum. Bu hem yorucu hem de güvenilmez bir yöntem; insan gözü 17 sayfada küçük bir kaymayı kaçırır. O yüzden bu işi bir robota verdim. Adı <strong>bekçi</strong>: her pull request’te çalışıyor, değişikliği ana dalla karşılaştırıyor ve gördüklerini PR’a tek bir yorum olarak yazıyor.</p>
+<h2 id="ne-yapiyor"><a class="anchor" href="#ne-yapiyor" aria-hidden="true" tabindex="-1">#</a>Ne yapıyor?</h2>
+<p>Bekçi GitHub Actions’ta, PR’ı kontrol eden iş akışının içinde çalışıyor. Önce iki derleme hazırlıyor: ana dal ve PR. Sonra her sayfayı Chrome’da açıp üç şeye bakıyor:</p>
+<ul><li><strong>Görünüm:</strong> sayfanın tam boy ekran görüntüsünü alıp ana dalınkiyle karşılaştırıyor. Değişen bölge önce/sonra olarak yan yana, değişen pikseller kırmızıyla işaretli.</li><li><strong>Bütçe:</strong> sayfa başına sıkıştırılmış boyut (toplam, JavaScript, CSS) ve istek sayısı. Sınırlar <code>scripts/butce.json</code> dosyasında; aşılırsa PR kırmızı olur.</li><li><strong>Erişilebilirlik:</strong> axe-core ile WCAG 2.1 A/AA taraması. Ana dalda olmayan ciddi bir sorun PR’ı kırmızı yapar.</li></ul>
+<p>Görsel fark tek başına PR’ı kırmızı yapmıyor. Değişikliklerin çoğu bilerek yapılır; amaç engellemek değil, birleştirmeden önce <strong>görmek</strong>. Resimler depoda ayrı bir dalda (<code>gorsel-fark</code>) duruyor, yorum her push’ta aynı yerde güncelleniyor.</p>
+<p>Bağımlılık da yok: Chrome’u DevTools protokolüyle doğrudan yönetiyor, PNG’yi kendisi çözüp yazıyor. Kurulacak tek paket, CI’da indirilen axe-core.</p>
+<h2 id="en-zor-kisim-ayni-sayfayi-iki-kez-ayni-cekmek"><a class="anchor" href="#en-zor-kisim-ayni-sayfayi-iki-kez-ayni-cekmek" aria-hidden="true" tabindex="-1">#</a>En zor kısım: aynı sayfayı iki kez aynı çekmek</h2>
+<p>Görsel karşılaştırmanın bir şartı var: aynı derlemeyi kendisiyle karşılaştırınca fark <strong>sıfır</strong> çıkmalı. Yoksa her raporda sahte farklar olur ve kısa sürede kimse rapora bakmaz. Bu sitede bunu sağlamak, bekçiyi yazmaktan daha uzun sürdü; çünkü site bilerek canlı: saate göre değişen bir garaj, ölçülen süreler, sayaçlar, hava durumu.</p>
+<p>Önce kontrol edebildiğim her şeyi sabitledim. Her sayfa temiz bir tarayıcı profilinde, 1440×900’de ve hareket azaltılmış modda açılıyor. Sayfanın kendi betiklerinden önce çalışan küçük bir betik saati ve rastgele sayıları sabitliyor:</p>
+<div class="code"><div class="code-bar"><span>bekci.mjs</span><button type="button" class="copy-code">kopyala</button></div><pre><code><span class="tk-c">// Saat hep 15 Haziran 12:00 (İstanbul); sayfa yine de ilerleyen bir saat görür</span>
+<span class="tk-k">const</span> T = Date.<span class="tk-f">UTC</span>(<span class="tk-n">2026</span>, <span class="tk-n">5</span>, <span class="tk-n">15</span>, <span class="tk-n">9</span>, <span class="tk-n">0</span>, <span class="tk-n">0</span>), R = Date, off = T - R.<span class="tk-f">now</span>();
+<span class="tk-k">class</span> D <span class="tk-k">extends</span> R {
+  <span class="tk-f">constructor</span>(...a) { <span class="tk-k">if</span> (a.length) <span class="tk-k">super</span>(...a); <span class="tk-k">else</span> <span class="tk-k">super</span>(R.<span class="tk-f">now</span>() + off); }
+  <span class="tk-k">static</span> <span class="tk-f">now</span>() { <span class="tk-k">return</span> R.<span class="tk-f">now</span>() + off; }
+}
+window.Date = D;
+<span class="tk-c">// Math.random sabit tohumla: her çalıştırmada aynı “rastgele” sayılar</span></code></pre></div>
+<p>Dış ağı tamamen kapattım: Chrome bütün adları “bulunamadı”ya çeviriyor ve isteklerini var olmayan bir vekil sunucuya gönderiyor. Sayaç, hava durumu ve yorum kutusu gibi dış hizmetlere hiç istek gitmiyor; sayfalar da her seferinde aynı “veri yok” durumunu çiziyor.</p>
+<p>Sonra bitmeyen işler geldi. Şema sayfasında her birkaç saniyede bir yanıp sönen bir düğüm var; çekim tam o ana denk gelirse resim farklı çıkıyordu. Çözüm: sayfanın zamanlayıcılarını sarmalayıp çekimden hemen önce durdurmak, süren animasyonları bitirmek ve kısa süreli durum sınıflarını kaldırmak. Ölçülen süreler gibi canlı değerler de çekimde gizleniyor; yerleri korunuyor ki sayfanın düzeni aynı kalsın.</p>
+<p>En sinsi fark bir örnek komuttaydı: API sayfasındaki <code>curl</code> örneği adresi sayfanın kendisinden alıyordu. İki derlemeyi iki ayrı portta sunduğum için adres her çekimde farklıydı. Artık tek bir sunucu var, iki derleme arasında yalnızca kök klasör değişiyor.</p>
+<p>Karşılaştırmanın kendisi de iki şeyi tolere etmeli. Bir bölüm yükselip alçalınca altındaki her şey kayar; bekçi yukarıdan ve aşağıdan eşleşen satırları ayıklayıp yalnızca gerçekten değişen bölgeyi gösteriyor. Yazı kenarlarındaki yumuşatma da piksel piksel aynı olmayabiliyor; birkaç düzeylik renk farkı ve 30’dan az değişen piksel gürültü sayılıyor. Sonunda aynı derlemeyi kendisiyle karşılaştırınca 17 sayfanın hepsinde fark sıfır çıktı.</p>
+<h2 id="butce-buyume-kaza-degil-karar-olsun"><a class="anchor" href="#butce-buyume-kaza-degil-karar-olsun" aria-hidden="true" tabindex="-1">#</a>Bütçe: büyüme kaza değil karar olsun</h2>
+<p>Performans bütçesi basit bir fikir: her sayfa için bir üst sınır koyuyorsun. Sınır bir sayfanın büyümesini yasaklamıyor; büyümeyi görünür kılıyor. Bir sayfa bilerek büyüyorsa sınırını aynı PR’da yükseltiyorum. Böylece büyüme bir karar oluyor, kaza değil.</p>
+<div class="code"><div class="code-bar"><span>butce.json</span><button type="button" class="copy-code">kopyala</button></div><pre><code><span class="tk-s">&quot;varsayilan&quot;</span>: { <span class="tk-s">&quot;toplam_kb&quot;</span>: <span class="tk-n">320</span>, <span class="tk-s">&quot;js_kb&quot;</span>: <span class="tk-n">60</span>, <span class="tk-s">&quot;css_kb&quot;</span>: <span class="tk-n">40</span>, <span class="tk-s">&quot;istek&quot;</span>: <span class="tk-n">26</span>,
+                <span class="tk-s">&quot;lcp_ms&quot;</span>: <span class="tk-n">2500</span>, <span class="tk-s">&quot;cls&quot;</span>: <span class="tk-n">0.1</span>, <span class="tk-s">&quot;uzun_gorev_ms&quot;</span>: <span class="tk-n">400</span> }</code></pre></div>
+<p>Boyutlar ve istek sayısı kesin sınır; açılış süresi (LCP), kayma (CLS) ve uzun görevler yalnızca uyarı. Sebebi ölçüm makinesi: GitHub’ın sunucularında ekran kartı yok. Giriş odasının 3B sahnesi orada işlemcide çiziliyor ve LCP’si iki çalıştırma arasında 148 ms ile 9,8 saniye arasında oynadı. Gerçeği yansıtmayan bir sayıyla uyarı vermek, uyarıları değersizleştirir; giriş odasında bu ikisini ölçmeyi bıraktım. Gerçek ziyaretçilerin değerleri zaten Kontrol Odası’nda.</p>
+<h2 id="erisilebilirlik-gorunen-yazi-erisilebilir-adin-icinde"><a class="anchor" href="#erisilebilirlik-gorunen-yazi-erisilebilir-adin-icinde" aria-hidden="true" tabindex="-1">#</a>Erişilebilirlik: görünen yazı, erişilebilir adın içinde</h2>
+<p>İlk taramada 17 ciddi bulgu çıktı ve neredeyse hepsi aynı kuraldı: <strong>görünen yazı, düğmenin erişilebilir adının içinde değildi</strong>. Örneğin üst bardaki düğmede “Plan” yazıyor, ama ekran okuyucuya “Garaj planı: neredesin, nereye gidebilirsin” deniyordu. Sesle bilgisayar kullanan biri gördüğü kelimeyi, “Plan”ı söylediğinde düğme bulunamıyordu; çünkü “planı” başka bir kelime.</p>
+<p>Düzeltirken axe’ın bu kuralı nasıl uyguladığını da öğrendim. Parantez içindeki kısımları yok sayıyor: “Ara (Ctrl K)” işe yaramadı, “Ara, Ctrl K” yaradı. Aralarında boşluk olmayan iki satır içi öğenin yazısını tek kelime gibi okuyor: “Ara” ve “Ctrl K” bitişik yazılınca “AraCtrl” oluyordu. Bu boşluk gerçekten önemli: bitişik yazılan iki satır içi öğenin metni, erişilebilir ad hesaplanırken de tek kelime gibi birleşir. Görünüm hiç değişmeden bulgu sayısı 17’den 0’a indi.</p>
+<h2 id="i-lk-gun-yakaladiklari"><a class="anchor" href="#i-lk-gun-yakaladiklari" aria-hidden="true" tabindex="-1">#</a>İlk gün yakaladıkları</h2>
+<p>Bekçinin işe yarayıp yaramadığını ilk PR’ında gördüm. GitHub’daki ilk çalışmasında iki gerçek hata buldu; ikisini de benim bilgisayarımdaki denemeler göstermemişti.</p>
+<p><strong>Altbilgi alt satıra kayıyordu.</strong> Altbilgide yayının numarasını ve ne kadar önce yayınlandığını gösteren küçük bir yazı var. Bu yazı yalnızca GitHub’daki derlemede doluyor; benim bilgisayarımda boştu, o yüzden fark etmemiştim. “25 gün önce” kısa, “13 dakika önce” uzun: yazı uzayınca sağdaki bağlantılar satıra sığmayıp alt satıra düşüyordu. Yani canlı sitede, her yayından sonraki ilk saatlerde altbilgi bozuk görünüyordu. Benim eklediğim “Durum” bağlantısıyla her zaman bozuk görünecekti. Telif yazısını üste, sürüm bilgisini altına aldım; bağlantılar artık her genişlikte tek satırda.</p>
+<p><strong>Giriş sahnesi loş kalabiliyordu.</strong> İlk çalışmada giriş sayfasının piksellerinin %71’i “değişmiş” görünüyordu, oysa o sayfaya dokunmamıştım. Sebebi sahnenin çizim mantığıydı: sahne yalnızca bir şey değişince çiziliyor ve açılışta ışık 1,1 saniyede yanıyor. Ekran kartı yavaşsa kareler seyrek geliyor ve son kare ışık rampasının ortasına denk gelebiliyor; sonra çizilecek bir şey olmadığı için sahne öyle, biraz loş kalıyordu. CI’daki ekran kartsız makine bunu her seferinde farklı bir noktada yakaladı. Zayıf ekran kartlı gerçek bir bilgisayarda da aynısı olurdu. Artık ışık rampası bitince sahne bir kez daha, tam ışıkla çiziliyor.</p>
+<h2 id="ogrendiklerim"><a class="anchor" href="#ogrendiklerim" aria-hidden="true" tabindex="-1">#</a>Öğrendiklerim</h2>
+<ul><li><strong>Ölçüm güvenilir değilse rapor okunmaz.</strong> Bekçinin asıl işi karşılaştırmak değil, karşılaştırmayı tekrarlanabilir kılmaktı.</li><li><strong>Her şeyi kırmızı yapma.</strong> Yalnızca kesin olanlar (boyut, istek, yeni ciddi erişilebilirlik sorunu) PR’ı durduruyor; gerisi görmek için.</li><li><strong>CI ortamı bilgisayarındaki gibi değildir.</strong> İki hatanın ikisi de yalnızca orada görünüyordu: biri yayın bilgisi yüzünden, öteki ekran kartı olmadığı için. Bu bir kusur değil, bekçinin en değerli yanıydı.</li></ul>
+<p>Bekçi artık her PR’da çalışıyor; bu yazının kendisi de ondan geçti. Kodu merak edersen <code>scripts/bekci.mjs</code> dosyasına GitHub’dan bakabilirsin.</p></div></article>
+    <section class="guestbook post-comments" aria-labelledby="pc-title" hidden id="postComments">
+      <h2 id="pc-title" class="section-title" data-en="COMMENTS">YORUMLAR</h2>
+      <div class="gb-paper" id="guestbook"></div>
+    </section>
+    <nav class="post-nav" id="postNav" aria-label="Diğer kayıtlar" data-en-label="Other entries"><a href="yazi/garaj-acildi.html"><small class="mono">← önceki</small><b>Garaj açıldı: Bu siteyi nasıl kurdum?</b></a><span></span></nav>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-l"><span>© 2026 Emre Çuhadar · Kocaeli</span><span class="build-info" data-build hidden></span></div>
+    <nav aria-label="Alt bağlantılar" data-en-label="Footer links">
+      <a href="https://github.com/EmreC54" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://www.linkedin.com/in/emre-%C3%A7uhadar-b49871297" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a href="cv.html">CV</a>
+      <a href="feed.xml">RSS</a>
+      <a href="gizlilik.html" data-en="Privacy">Gizlilik</a>
+      <a href="durum.html" data-en="Status">Durum</a>
+      <a href="sozluk.html" data-en="Glossary">Sözlük</a>
+      <a href="kur.html" data-en="Build your garage">Garajını kur</a>
+      <button type="button" class="linkish" data-share><span data-en="Share · QR">Paylaş · QR</span></button>
+      <button type="button" class="linkish" data-keys><span data-en="Shortcuts">Kısayollar</span> <kbd>?</kbd></button>
+      <a href="https://zehrabetulcuhadar.github.io/" target="_blank" rel="noopener" data-en="Next door: Galaksim ↗">Komşu garaj: Galaksim ↗</a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Hızlı menü" data-en-label="Quick menu"><ul><li><a href="garaj.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Garage">Garaj</span></a></li><li><a href="hakkimda.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span data-en="About">Hakkımda</span></a></li><li><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span data-en="Blueprint">Şema</span></a></li><li><a href="iletisim.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="8" r="2.2"/><path d="M9 14h6M9 17h6"/></svg><span data-en="Contact">İletişim</span></a></li><li><button type="button" data-plan><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg><span data-en="Plan">Plan</span></button></li></ul></nav>
+
+<script defer src="assets/js/fx.js"></script>
+<script defer src="assets/js/ui.js"></script>
+<script defer src="assets/js/blog.js"></script>
+<script defer src="assets/js/page.js"></script>
+</body>
+</html>

@@ -151,6 +151,7 @@
     { id: 'veri-odasi', href: 'veri-odasi.html', icon: 'db', t: ['Veri Odası: SQL ve MongoDB', 'Data Room: SQL and MongoDB'], s: ['Sitenin verisini sorgula', 'Query the site’s data'], k: 'veri data sql mongo mongodb sorgu query veritabani database select join aggregate' },
     { id: 'api', href: 'api.html', icon: 'api', t: ['API: gerçek JSON uçları', 'API: real JSON endpoints'], s: ['Swagger tarzı belge, dene düğmesi', 'Swagger-style docs, try it'], k: 'api json swagger openapi rest curl endpoint uc' },
     { id: 'durum', href: 'durum.html', icon: 'pulse', t: ['Durum', 'Status'], s: ['Site çalışıyor mu? Son 30 günün kontrolleri ve olayları', 'Is the site up? The last 30 days of checks and incidents'], k: 'status durum uptime sağlık health olay incident kontrol smoke' },
+    { id: 'sozluk', href: 'sozluk.html', icon: 'kitap', t: ['Sözlük', 'Glossary'], s: ['Yazılım terimleri: Türkçesi, İngilizcesi, tanımı', 'Software terms: Turkish, English, definition'], k: 'sozluk glossary terim term sozcuk kelime word tanim definition ingilizce english' },
     { id: 'kur', href: 'kur.html', icon: 'garage', t: ['Garajını kur', 'Build your garage'], s: ['Bu siteyi kendi bilgilerinle kendi siten yap', 'Turn this site into your own'], k: 'kur build sablon template kopya copy kendi own site garaj yap olustur create' },
     { id: 'cv', href: 'cv.html', icon: 'file', t: ['CV', 'CV / Résumé'], s: ['Tek sayfa, yazdırılabilir', 'One page, printable'], k: 'ozgecmis resume pdf' },
     { id: 'giris', href: 'index.html', icon: 'eye', t: ['Giriş sahnesi', 'Intro scene'], s: ['Masadaki bilgisayar', 'The computer on the desk'], k: 'intro masa desk 3d' }
@@ -184,6 +185,13 @@
     if (postsCache) return Promise.resolve(postsCache);
     const src = G.blog ? G.blog.list() : fetch('posts/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => (j.posts || []).filter((p) => !p.draft).sort((a, b) => (a.date < b.date ? 1 : -1)));
     return src.then((p) => (postsCache = p)).catch(() => (postsCache = []));
+  }
+  // Dersler ve sözlük terimleri (build_pages üretir: assets/data/ogren.json): yalnızca bir şey aranınca listelenir
+  let ogrenCache = null;
+  function loadOgren() {
+    if (ogrenCache) return Promise.resolve(ogrenCache);
+    return fetch('assets/data/ogren.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((j) => (ogrenCache = j || { dersler: [], terimler: [] }));
   }
   const norm = (s) => String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   // Harf sırası eşleşmesi (kntrl → kontrol): eşleşen harfler birbirine ne kadar yakınsa puan o kadar yüksek
@@ -255,13 +263,16 @@
     const pages = PAGES.map((p) => ({ group: 'p', icon: p.icon, title: G.tx({ tr: p.t[0], en: p.t[1] }), sub: G.tx({ tr: p.s[0], en: p.s[1] }), k: p.k + ' ' + p.id, href: p.href, hint: p.id === here ? G.t('buradasın', 'you are here') : '' }));
     const acts = actions().map((a) => ({ group: 'a', icon: a.icon, title: G.tx({ tr: a.t[0], en: a.t[1] }), sub: G.tx({ tr: a.s[0], en: a.s[1] }), k: a.k, run: a.run, hint: a.hint || '' }));
     const posts = (postsCache || []).map((p) => ({ group: 'y', icon: 'book', title: p.title, sub: (G.blog ? G.blog.fmtDate(p.date) : p.date) + (p.tags && p.tags.length ? ' · #' + p.tags.join(' #') : ''), k: (p.summary || '') + ' ' + (p.tags || []).join(' '), href: G.postUrl(p.slug) }));
+    const O = ogrenCache || { dersler: [], terimler: [] }, en = G.lang() === 'en';
+    const ogren = O.dersler.map((d) => ({ group: 'o', icon: 'book', title: en ? d.t[1] : d.t[0], sub: G.t('ders · ', 'lesson · ') + (en ? d.s[1] : d.s[0]), k: d.t.join(' ') + ' ' + (d.k || '') + ' ders lesson', href: d.href }))
+      .concat(O.terimler.map((t) => ({ group: 'o', icon: 'kitap', title: (en ? t.t[1] : t.t[0]) + (t.t[0] !== t.t[1] ? ' · ' + (en ? t.t[0] : t.t[1]) : ''), sub: en ? t.s[1] : t.s[0], k: t.k || '', href: t.href })));
     let all = [];
     if (!q) all = pages.concat(acts.slice(0, 6), posts.slice(0, 3));
-    else all = pages.concat(acts, posts).map((it) => Object.assign(it, { sc: score(it, q) })).filter((it) => it.sc > 0).sort((a, b) => b.sc - a.sc);
-    const order = { p: 0, a: 1, y: 2 };
+    else all = pages.concat(acts, posts, ogren).map((it) => Object.assign(it, { sc: score(it, q) - (it.group === 'o' ? 1 : 0) })).filter((it) => it.sc > 0).sort((a, b) => b.sc - a.sc);
+    const order = { p: 0, a: 1, y: 2, o: 3 };
     if (!q) all.sort((a, b) => order[a.group] - order[b.group]);
     palState = { items: all, sel: 0 };
-    const names = { p: G.t('Sayfalar', 'Pages'), a: G.t('Eylemler', 'Actions'), y: G.t('Seyir Defteri', 'Logbook') };
+    const names = { p: G.t('Sayfalar', 'Pages'), a: G.t('Eylemler', 'Actions'), y: G.t('Seyir Defteri', 'Logbook'), o: G.t('Öğren', 'Learn') };
     let html = '', lastGroup = null;
     all.forEach((it, i) => {
       if (!q && it.group !== lastGroup) { html += '<li class="pal-group" role="presentation">' + names[it.group] + '</li>'; lastGroup = it.group; }
@@ -280,14 +291,14 @@
     if (G.topLayer() === pal) return;
     pal.setAttribute('aria-label', G.t('Komut paleti', 'Command palette'));
     const input = pal.querySelector('.pal-input');
-    input.placeholder = G.t('Sayfa, yazı ya da eylem ara…', 'Search pages, posts or actions…');
+    input.placeholder = G.t('Sayfa, yazı, ders, terim ya da eylem ara…', 'Search pages, posts, lessons, terms or actions…');
     input.value = q || '';
     pal.querySelector('.pal-foot').innerHTML =
       '<span><kbd>↑</kbd><kbd>↓</kbd> ' + G.t('gez', 'move') + '</span><span><kbd>↵</kbd> ' + G.t('aç', 'open') + '</span><span><kbd>Esc</kbd> ' + G.t('kapat', 'close') + '</span><span><kbd>' + (isMac ? '⌘' : 'Ctrl') + '</kbd><kbd>K</kbd> ' + G.t('palet', 'palette') + '</span>';
     renderPalette();
     openLayer(pal, input);
     G.metrics.inc('garage_palette_opens_total');
-    loadPosts().then(() => { if (G.topLayer() === pal) renderPalette(); });
+    Promise.all([loadPosts(), loadOgren()]).then(() => { if (G.topLayer() === pal) renderPalette(); });
   };
 
   // =================================================================== KISAYOLLAR
@@ -297,7 +308,7 @@
     keysEl = overlay('keys-overlay', G.t('Klavye kısayolları', 'Keyboard shortcuts'));
     const mod = isMac ? '⌘' : 'Ctrl';
     const rows = [
-      [[mod, 'K'], G.t('Komut paleti: sayfa, yazı, eylem ara', 'Command palette: search pages, posts, actions')],
+      [[mod, 'K'], G.t('Komut paleti: sayfa, yazı, ders, terim, eylem ara', 'Command palette: search pages, posts, lessons, terms, actions')],
       [['/'], G.t('Komut paleti (kısa yol)', 'Command palette (shortcut)')],
       [['"'], G.t('Terminali aç (Türkçe klavye)', 'Open the terminal (Turkish keyboard)')],
       [['`'], G.t('Terminali aç (İngilizce klavye)', 'Open the terminal (US keyboard)')],
