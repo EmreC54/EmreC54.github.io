@@ -1,6 +1,7 @@
 // Garage — service worker: çevrimdışı açılış ve hızlı tekrar ziyaret.
 // Sayfalar, CSS ve JS önce ağdan istenir (her zaman güncel); ağ yoksa önbellekten gelir.
-// Fontlar ve görseller önce önbellekten gelir. VERSION, yayında scripts/build.mjs tarafından
+// Fontlar, görseller ve sürümü sabit üçüncü taraf dosyalar (assets/vendor: Veri Odası'nın SQLite'ı) önce önbellekten gelir.
+// VERSION, yayında scripts/build.mjs tarafından
 // dosya içeriklerinin özetiyle değiştirilir; değişince eski önbellek silinir.
 const VERSION = 'garage-dev';
 const CORE = [
@@ -11,7 +12,7 @@ const CORE = [
   '/assets/fonts/BigShoulders-Regular.woff2', '/assets/fonts/BigShoulders-Bold.woff2', '/assets/fonts/JetBrainsMono-Regular.woff2', '/assets/fonts/JetBrainsMono-Bold.woff2',
   '/assets/img/garage-scene.avif', '/assets/img/garage-blur.jpg', '/assets/img/icons/favicon.svg'
 ];
-const STATIC = /\/assets\/(fonts|img|screen)\//;
+const STATIC = /\/assets\/(fonts|img|screen|vendor)\//;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

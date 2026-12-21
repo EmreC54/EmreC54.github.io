@@ -1,6 +1,6 @@
 # Garage — kişisel site şablonu
 
-Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel site. Sade HTML, CSS ve JavaScript ile yazıldı; bağımlılığı yok, GitHub Pages'te ücretsiz yayınlanır.
+Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel site. Sade HTML, CSS ve JavaScript ile yazıldı; çatı (framework) ya da derleme adımı yok (Veri Odası'nın SQLite'ı hazır bir WebAssembly dosyası olarak gelir), GitHub Pages'te ücretsiz yayınlanır.
 
 Şablonu hazırlayan: [Emre Çuhadar](https://emrec54.github.io) · Kolay kurulum sihirbazı: **[emrec54.github.io/kur.html](https://emrec54.github.io/kur.html)**
 
@@ -25,7 +25,7 @@ Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel sit
 - **Ziyaretçi defteri (isteğe bağlı):** [giscus.app](https://giscus.app) üzerinden kendi deponu bağla, çıkan `repoId` ve `categoryId` değerlerini `config.js` içindeki `giscus` bölümüne yaz.
 - **Ziyaret sayacı (isteğe bağlı):** [GoatCounter](https://www.goatcounter.com) hesabı aç, kodunu `config.js` içindeki `analytics.goatcounter` alanına yaz. Kontrol Odası'ndaki **Gerçek ziyaretçiler** paneli (sitenin ziyaretçilerde ne kadar hızlı açıldığı) için GoatCounter → Settings → **"Allow adding visitor counts on your website"** ayarını da aç.
 - **Durum sayfası:** `durum.html` (altbilgide "Durum") sitenin ve yayın hattının durumunu, son 30 günün kontrollerini gösterir; ayar gerekmez.
-- **Dersler ve sözlük:** Kontrol Odası, Durum ve API sayfalarında kısa dersler (bu ne, neden önemli, gerçek hayatta, kodda, burada dene) ve `sozluk.html`'de Türkçe–İngilizce terim sözlüğü var; ayar gerekmez. Kontrol Odası'ndaki **Hizmet hedefleri (SLO)** paneli sitenin hedeflerini ve kalan hata bütçesini gösterir.
+- **Dersler ve sözlük:** Kontrol Odası, Veri Odası, Durum ve API sayfalarında kısa dersler (bu ne, neden önemli, gerçek hayatta, kodda, burada dene) ve `sozluk.html`'de Türkçe–İngilizce terim sözlüğü var; ayar gerekmez. Kontrol Odası'ndaki **Hizmet hedefleri (SLO)** paneli sitenin hedeflerini ve kalan hata bütçesini gösterir.
 - **Bekçi:** pull request açarsan `Kontrol` iş akışı değişikliğin görünümünü ana dalla karşılaştırır, boyut bütçesine (`scripts/butce.json`) ve erişilebilirliğe bakar, sonucu PR'a yorum olarak yazar.
 - **Son çalışmalar:** garaj sayfasındaki şerit ve giriş odasındaki dolabın LED'leri GitHub'daki herkese açık depolarının son 28 gününü gösterir. Ayar gerekmez; her yayında ve her sabah kendiliğinden güncellenir.
 - **Bilgisayarda denemek:** `node scripts/build.mjs` sonra `_site` klasörünü herhangi bir sunucuyla aç (ör. `npx serve _site`).
@@ -39,7 +39,7 @@ Altbilgideki küçük **"Garage şablonu · Emre Çuhadar"** bağlantısını b�
 
 # Garage — personal site template (English)
 
-A bilingual (TR/EN) personal site designed like a garage whose doors open. Plain HTML, CSS and JavaScript, no dependencies, free hosting on GitHub Pages.
+A bilingual (TR/EN) personal site designed like a garage whose doors open. Plain HTML, CSS and JavaScript with no framework or build step (the Data Room's SQLite comes as a ready-made WebAssembly file), free hosting on GitHub Pages.
 Easiest setup: the wizard at **[emrec54.github.io/kur.html](https://emrec54.github.io/kur.html)**.
 
 1. **Use this template → Create a new repository**, named **`your-username.github.io`**.

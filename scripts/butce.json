@@ -6,7 +6,7 @@
     "garaj.html": { "toplam_kb": 440 },
     "kontrol-odasi.html": { "toplam_kb": 360, "js_kb": 78, "css_kb": 46 },
     "sema.html": { "js_kb": 72 },
-    "veri-odasi.html": { "toplam_kb": 350, "js_kb": 86 },
+    "veri-odasi.html": { "toplam_kb": 350, "js_kb": 94, "css_kb": 46 },
     "kur.html": { "toplam_kb": 690, "js_kb": 108, "css_kb": 75, "istek": 48 },
     "yazi.html": { "toplam_kb": 575, "js_kb": 105, "css_kb": 72, "istek": 46 }
   }

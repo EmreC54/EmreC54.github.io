@@ -1,7 +1,8 @@
 // Garage — ders kartları (ders.js). Her teknik odanın altında "Bu odanın dersleri" bölümü var: her ders bir
 // <details class="ders" id="ders-…"> (Bu ne? · Neden önemli? · Gerçek hayatta · kodda · burada dene · kısa soru · terimler).
 // Panel başlıklarındaki "ders" düğmesi (data-ders="…") aynı dersi sağdan açılan çekmecede gösterir: içerik sayfadaki
-// karttan kopyalanır, yani tek kaynak. "Burada dene" düğmeleri (data-ders-hedef) ilgili paneli gösterip vurgular.
+// karttan kopyalanır, yani tek kaynak. "Burada dene" düğmeleri (data-ders-hedef) ilgili paneli gösterip vurgular;
+// data-ders-olay="…" (+ data-ders-arg) taşıyanlar sayfaya garage:ders olayı gönderir (ör. Veri Odası sorguyu konsola koyar).
 // Terim etiketleri (a.terim) sözlüğe gider; üzerine gelince ya da odaklanınca kısa tanımı gösterir.
 (() => {
   'use strict';
@@ -127,11 +128,12 @@
       else open(ac.dataset.ders, ac);
       return;
     }
-    const git = e.target.closest('[data-ders-hedef]');
+    const git = e.target.closest('[data-ders-hedef], [data-ders-olay]');
     if (git) {
       e.preventDefault();
       close(false);
-      goTo(git.dataset.dersHedef, git.dataset.dersDoldur);
+      if (git.dataset.dersHedef) goTo(git.dataset.dersHedef, git.dataset.dersDoldur);
+      if (git.dataset.dersOlay) document.dispatchEvent(new CustomEvent('garage:ders', { detail: { olay: git.dataset.dersOlay, arg: git.dataset.dersArg || '' } }));
       return;
     }
     const kopya = e.target.closest('.ders-pre .copy-code');

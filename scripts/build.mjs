@@ -238,7 +238,13 @@ const BLOCKS = {
     ((e.highlights || []).length ? '<ul>' + e.highlights.map((h) => two('li', h.tr, h.en)).join('') + '</ul>' : '') + '</div>').join('\n          '),
   cv_education: (I) => (I.education || []).map((e) => `<div class="job"><div class="job-top">${two('b', e.school.tr, e.school.en)}</div>${two('div', e.field.tr, e.field.en, ' class="org"')}</div>`).join('\n          '),
   cv_skills: (I) => (I.toolbox || []).map((d) => `<div class="skill-group">${two('small', d.drawer.tr, d.drawer.en)}${d.tools.map((t) => '<span>' + ce(t.name) + '</span>').join('')}</div>`).join('\n          '),
-  cv_languages: (I) => (I.languages || []).map((l) => two('p', l.tr, l.en)).join('\n          ')
+  cv_languages: (I) => (I.languages || []).map((l) => two('p', l.tr, l.en)).join('\n          '),
+  // Seyir Defteri'nin etiket çubuğu sayfayla birlikte gelsin: page.js aynı düğmeleri yeniden çizer, boy değişmez, liste kaymaz (CLS)
+  etiketler: () => {
+    const tags = Array.from(new Set(live.flatMap((p) => p.tags || []))).sort((a, b) => a.localeCompare(b, 'tr'));
+    return tags.length ? '<button type="button" class="tag" data-tag="" aria-pressed="true" data-en="all">tümü</button>' +
+      tags.map((t) => '<button type="button" class="tag" data-tag="' + ce(t) + '" aria-pressed="false">#' + ce(t) + '</button>').join('') : '';
+  }
 };
 function applyContent(html, file) {
   if (!ICERIK) return html;
@@ -500,7 +506,10 @@ function secure(html, f) {
   if (f.startsWith('admin/')) return html;
   const hashes = [];
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)) hashes.push("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
-  const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + (k === 'script-src' ? v.concat(hashes) : v).join(' ')).join('; ');
+  // Veri Odası'ndaki SQLite (WebAssembly) bir Web Worker'da derlenir; tarayıcı belgenin kuralını işçiye de uygularsa diye
+  // yalnız o sayfada 'wasm-unsafe-eval' (yalnız WebAssembly derlemesine izin verir; eval'e değil)
+  const extra = f === 'veri-odasi.html' ? ["'wasm-unsafe-eval'"] : [];
+  const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + (k === 'script-src' ? v.concat(extra, hashes) : v).join(' ')).join('; ');
   return html.replace(/<meta charset="utf-8">(\s*<base [^>]*>)?/, (m0) => m0 + '\n  <meta http-equiv="Content-Security-Policy" content="' + pol + '">\n  <meta name="referrer" content="strict-origin-when-cross-origin">');
 }
 for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(applyContent(readFileSync(join(ROOT, f), 'utf8'), f)), f));
