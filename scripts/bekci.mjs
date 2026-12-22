@@ -313,7 +313,9 @@ async function measure(base, st, page, root) {
       a11y = await tara('document') || [];
       if (tembelVar && tembel.sekmeler) {
         for (const sekme of tembel.sekmeler) {
-          await ev(`(document.querySelector(${J(sekme)}).click(), true)`); await sleep(900); await freeze(false);
+          await ev(`(document.querySelector(${J(sekme)}).click(), true)`); await sleep(900);
+          for (let i = 0; i < 40 && await ev(`!!document.querySelector(${J(tembel.bolum + ' [aria-busy="true"]')})`); i++) await sleep(250);   // hesap sürerken panel soluk: bitmesini bekle
+          await freeze(false);
           // aynı kural başka sekmede de çıkarsa öğeleri aynı bulguya eklenir
           for (const v of await tara(`document.querySelector(${J(tembel.bolum)})`) || []) {
             const eski = a11y.find((x) => x.id === v.id), yeni = eski ? v.targets.filter((t) => !eski.targets.includes(t)) : [];

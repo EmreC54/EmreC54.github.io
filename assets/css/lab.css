@@ -177,7 +177,7 @@
 .lab-k li:not(:last-child)::after { content: ""; position: absolute; left: 8.5px; top: 18px; bottom: -11px; width: 1px; background: rgba(255, 255, 255, .16); }
 .lab-k code { display: block; font: 12.5px/1.45 var(--f-mono); color: #D8E6F7; overflow-wrap: anywhere; } .lab-k span { color: var(--muted); }
 .lab-k li.cok::before { display: none; } .lab-k li.cok .ico { position: absolute; left: 0; top: 1px; width: 16px; height: 16px; color: #FF8A80; } .lab-k li.cok span { font-weight: 600; color: #FFB4AC; }
-.lab-k li.yok { opacity: .62; } .lab-k li.yok code { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .45); }
+.lab-k li.yok::before { border-style: dashed; border-color: #6b727b; } .lab-k li.yok code { color: #9AA1AA; text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .45); } .lab-k li.yok span { color: #8b929b; }
 .lab-k li:is(.iyi, .orta, .kotu)::before { border: 0; width: 9px; height: 9px; left: 4px; background: currentColor; } .lab-k li:is(.iyi, .orta, .kotu) span { font-size: 13px; color: inherit; }
 
 /* gönderen × alan tablosu */
