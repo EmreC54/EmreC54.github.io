@@ -1,7 +1,7 @@
 // Garage — laboratuvar kabuğu (lab.js)
-// Şema'daki Önbellek ve API'deki Dayanıklılık laboratuvarlarının ortak yanı: sekmeler, ayar düğmeleri, tohum, kod seçici,
+// Şema'daki Önbellek, API'deki Dayanıklılık ve Kontrol Odası'ndaki Kuyruk laboratuvarlarının ortak yanı: sekmeler, ayar düğmeleri, tohum, kod seçici,
 // motorla (Web Worker) konuşma, sonuçların saklanması, karşılaştırma tablosu ve çizgi grafiği. Deneylerin kendisi
-// onbellek.js ve dayaniklilik.js'te. ders.js bu dosyaları laboratuvara yaklaşınca yükler (sayfa açılışında indirilmez).
+// onbellek.js, dayaniklilik.js ve kuyruk.js'te. ders.js bu dosyaları laboratuvara yaklaşınca yükler (sayfa açılışında indirilmez).
 (function () {
   'use strict';
   const G = window.GARAGE;
@@ -67,11 +67,12 @@
     }
 
     // ---------------------------------------------------------------- çizgi grafiği
-    // Üstte gezinince (ya da ok tuşlarıyla) dikey imleç ve ipucu; seri adları çizginin ucunda. g: { seriler: [{ ad, renk, v, uc }], x(i),
-    // ters(v), xMax, xAdim + xEt | xIsaret: [[v, ad]], yMax, yAdim, yEt, deger, baslik, ad, H, sag, bant + bantAd, ref: { v, ad },
+    // Üstte gezinince (ya da ok tuşlarıyla) dikey imleç ve ipucu; seri adları çizginin ucunda. g: { seriler: [{ ad, renk, v, uc, ham, nokta }], x(i),
+    // (v'de null: çizginin grafikten taştığı yer; ham: ipucunda yazacak gerçek değerler; nokta: [[x, y]] ölçülen noktalar)
+    // ters(v), xMax, xAdim + xEt | xIsaret: [[v, ad]], yMax, yAdim, yEt, deger, baslik, ad, H, sag, sol, bant + bantAd, ref: { v, ad },
     // serit: [{ a, b, tur, ad }] + seritAd (durum şeridi; seritInce: ince çizilecek tür), sec(i) }. Dönen nesne başka bir grafikle eşlenebilir: a.es.push(b) → imleç ikisinde birlikte gezer.
     function cizgi(kutu, g, canli) {
-      const svg = $('svg', kutu), tip = $('.ts-tip', kutu), W = Math.max(460, Math.round(kutu.clientWidth || 900)), H = g.H || 250, L = 50, R = g.sag || 118, U = g.serit ? 44 : 18, A = 30;
+      const svg = $('svg', kutu), tip = $('.ts-tip', kutu), W = Math.max(460, Math.round(kutu.clientWidth || 900)), H = g.H || 250, L = g.sol || 50, R = g.sag || 118, U = g.serit ? 44 : 18, A = 30;
       const X = (v) => L + (W - L - R) * v / g.xMax, Y = (v) => U + (H - U - A) * (1 - Math.min(v, g.yMax) / g.yMax);
       let h = '';
       if (g.bant) { const x0 = X(g.bant[0]), x1 = Math.max(x0 + 1.5, X(g.bant[1])); h += '<rect class="lab-bant" x="' + x0.toFixed(1) + '" y="' + U + '" width="' + (x1 - x0).toFixed(1) + '" height="' + (H - U - A) + '"/><text class="lab-ax" x="' + (x0 + 5).toFixed(1) + '" y="' + (g.serit ? 16 : U - 6) + '">' + esc(g.bantAd) + '</text>'; }
@@ -81,10 +82,12 @@
       if (g.serit) g.serit.forEach((s) => { const x0 = X(s.a), w = Math.max(1.5, X(s.b) - x0 - 1); const ince = s.tur === g.seritInce; h += '<rect class="lab-s ' + s.tur + '" x="' + x0.toFixed(1) + '" y="' + (ince ? 28 : 23) + '" width="' + w.toFixed(1) + '" height="' + (ince ? 4 : 14) + '" rx="2"/>' + (!ince && w > s.ad.length * 6.6 + 8 ? '<text class="lab-st ' + s.tur + '" x="' + (x0 + 5).toFixed(1) + '" y="33.5">' + esc(s.ad) + '</text>' : ''); });
       if (g.serit) h += '<text class="lab-ax" x="' + (L - 8) + '" y="33.5" text-anchor="end">' + esc(g.seritAd) + '</text>';
       if (g.ref) h += '<line class="lab-ref" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g.ref.v).toFixed(1) + '" y2="' + Y(g.ref.v).toFixed(1) + '"/><text class="lab-reft" x="' + (L + 7) + '" y="' + (Y(g.ref.v) - 6).toFixed(1) + '">' + esc(g.ref.ad) + '</text>';
-      const uc = g.seriler.map((s) => ({ s, y: Y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
+      const sonu = (s) => { let i = s.v.length - 1; while (i > 0 && s.v[i] == null) i--; return s.v[i]; };
+      const uc = g.seriler.map((s) => ({ s, y: Y(sonu(s)) })).sort((a, b) => a.y - b.y);
       for (let k = 1; k < uc.length; k++) uc[k].y = Math.max(uc[k].y, uc[k - 1].y + 17);
       const tasma = uc.length ? uc[uc.length - 1].y - (H - A + 4) : 0; if (tasma > 0) uc.forEach((x) => { x.y -= tasma; });
-      g.seriler.forEach((s) => { h += '<path class="lab-c' + (canli && !G.reduce && !G.lite() ? ' ciz' : '') + '" pathLength="1" stroke="' + s.renk + '" d="' + Array.from(s.v, (v, i) => (i ? 'L' : 'M') + X(g.x(i)).toFixed(1) + ' ' + Y(v).toFixed(1)).join('') + '"/>'; });
+      g.seriler.forEach((s) => { h += '<path class="lab-c' + (canli && !G.reduce && !G.lite() ? ' ciz' : '') + '" pathLength="1" stroke="' + s.renk + '" d="' + Array.from(s.v, (v, i) => (v == null ? '' : (i && s.v[i - 1] != null ? 'L' : 'M') + X(g.x(i)).toFixed(1) + ' ' + Y(v).toFixed(1))).join('') + '"/>'; });
+      g.seriler.forEach((s) => (s.nokta || []).forEach(([x, y]) => { if (y <= g.yMax) h += '<circle class="lab-olc" cx="' + X(x).toFixed(1) + '" cy="' + Y(y).toFixed(1) + '" r="4" stroke="' + s.renk + '"/>'; }));
       uc.forEach(({ s, y }) => { h += '<circle cx="' + (W - R + 8) + '" cy="' + y.toFixed(1) + '" r="4" fill="' + s.renk + '"/><text class="lab-uc" x="' + (W - R + 17) + '" y="' + (y + 4).toFixed(1) + '">' + esc(s.uc) + '</text>'; });
       h += '<g class="lab-im" visibility="hidden"><line y1="' + U + '" y2="' + (H - A) + '"/>' + g.seriler.map((s) => '<circle r="4" fill="' + s.renk + '"/>').join('') + '</g>';
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H); svg.innerHTML = h;
@@ -95,8 +98,8 @@
         i = Math.max(0, Math.min(n - 1, k));
         const x = X(g.x(i));
         im.setAttribute('visibility', 'visible'); $('line', im).setAttribute('x1', x); $('line', im).setAttribute('x2', x);
-        $$('circle', im).forEach((c, j) => { c.setAttribute('cx', x); c.setAttribute('cy', Y(g.seriler[j].v[i])); });
-        tip.innerHTML = g.seriler.map((s) => '<p><i style="background:' + s.renk + '"></i><b>' + esc(g.deger(s.v[i])) + '</b><span>' + esc(s.ad) + '</span></p>').join('') + '<small>' + esc(g.baslik(i)) + '</small>';
+        $$('circle', im).forEach((c, j) => { const v = g.seriler[j].v[i]; c.setAttribute('visibility', v == null ? 'hidden' : 'inherit'); c.setAttribute('cx', x); if (v != null) c.setAttribute('cy', Y(v)); });
+        tip.innerHTML = g.seriler.map((s) => '<p><i style="background:' + s.renk + '"></i><b>' + esc(g.deger((s.ham || s.v)[i])) + '</b><span>' + esc(s.ad) + '</span></p>').join('') + '<small>' + esc(g.baslik(i)) + '</small>';
         tip.hidden = false;
         const olcek = svg.getBoundingClientRect().width / W, tw = tip.offsetWidth, px = x * olcek;
         tip.style.left = (px + 14 + tw > kutu.clientWidth ? px - tw - 14 : px + 14) + 'px'; tip.style.top = (U * olcek + 4) + 'px';
@@ -163,7 +166,7 @@
       Object.assign(CIZ, ciz);
       let boy = 0, zt = 0;
       new ResizeObserver(() => { const w = lab.clientWidth; if (w === boy) return; const ilk = !boy; boy = w; if (ilk) return; clearTimeout(zt); zt = setTimeout(() => { if (sonuc[D.deney]) CIZ[D.deney](false); }, 120); }).observe(lab);
-      document.addEventListener('garage:lang', () => { Object.keys(sonuc).forEach((d) => CIZ[d](false)); });
+      document.addEventListener('garage:lang', () => { if (sonuc[D.deney]) CIZ[D.deney](false); });   // ötekiler açılınca zaten yeniden çiziliyor
       G.lab = { ac };
       tohumYaz(); sec(D.deney);
       lab.classList.add('hazir');

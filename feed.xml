@@ -8,6 +8,17 @@
     <language>tr</language>
     <lastBuildDate>Tue, 22 Dec 2026 06:00:00 GMT</lastBuildDate>
     <item>
+      <title>Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı</title>
+      <link>https://emrec54.github.io/yazi/kuyruk-laboratuvari.html</link>
+      <guid isPermaLink="false">https://emrec54.github.io/posts/kuyruk-laboratuvari</guid>
+      <pubDate>Tue, 22 Dec 2026 06:00:00 GMT</pubDate>
+      <category>dotnet</category>
+      <category>dayaniklilik</category>
+      <category>simulasyon</category>
+      <category>performans</category>
+      <description>Kontrol Odası’na beş deneylik bir kuyruk laboratuvarı kurdum: ani yük, işçi doluluğu, kaybolan ve iki kez gelen mesajlar, zehirli mesaj, mesaj sırası. Dokuz “gönder / al” birleşiminden yalnız biri hatasız çıktı; binde bir bozuk mesaj altı dakikada bütün işçileri durdurdu.</description>
+    </item>
+    <item>
       <title>10 saniyelik arıza neden bitmiyor? Dayanıklılık laboratuvarı</title>
       <link>https://emrec54.github.io/yazi/dayaniklilik-laboratuvari.html</link>
       <guid isPermaLink="false">https://emrec54.github.io/posts/dayaniklilik-laboratuvari</guid>
