@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı — Seyir Defteri · Emre Çuhadar</title>
+  <meta name="description" content="Kontrol Odası’na beş deneylik bir kuyruk laboratuvarı kurdum: ani yük, işçi doluluğu, kaybolan ve iki kez gelen mesajlar, zehirli mesaj, mesaj sırası. Dokuz “gönder / al” birleşiminden yalnız biri hatasız çıktı; binde bir bozuk mesaj altı dakikada bütün işçileri durdurdu.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://emrec54.github.io/yazi/kuyruk-laboratuvari.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Garage by Emre Çuhadar">
+  <meta property="og:title" content="Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı">
+  <meta property="og:description" content="Kontrol Odası’na beş deneylik bir kuyruk laboratuvarı kurdum: ani yük, işçi doluluğu, kaybolan ve iki kez gelen mesajlar, zehirli mesaj, mesaj sırası. Dokuz “gönder / al” birleşiminden yalnız biri hatasız çıktı; binde bir bozuk mesaj altı dakikada bütün işçileri durdurdu.">
+  <meta property="og:url" content="https://emrec54.github.io/yazi/kuyruk-laboratuvari.html">
+  <meta property="article:published_time" content="2026-12-22">
+  <meta property="article:tag" content="dotnet">
+  <meta property="article:tag" content="dayaniklilik">
+  <meta property="article:tag" content="simulasyon">
+  <meta property="article:tag" content="performans">
+  <meta property="og:image" content="https://emrec54.github.io/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="assets/img/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
+  <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script src="assets/js/icerik.js"></script>
+  <script src="config.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/","/index.html","/offline.html","/api/*","/assets/*","/*.json","/*.xml","/*.txt","/*.pdf","/*.webmanifest"]}},{"not":{"selector_matches":"[download], [target=_blank], [data-terminal], [data-no-prerender], [href=\"./\"], [href=\"index.html\"], [href$=\"/index.html\"], [href$=\"offline.html\"], [href^=\"api/\"], [href*=\"/api/\"], [href^=\"assets/\"], [href*=\"/assets/\"], [href$=\".json\"], [href$=\".xml\"], [href$=\".txt\"], [href$=\".pdf\"], [href$=\".webmanifest\"]"}}]},"eagerness":"moderate"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı","description":"Kontrol Odası’na beş deneylik bir kuyruk laboratuvarı kurdum: ani yük, işçi doluluğu, kaybolan ve iki kez gelen mesajlar, zehirli mesaj, mesaj sırası. Dokuz “gönder / al” birleşiminden yalnız biri hatasız çıktı; binde bir bozuk mesaj altı dakikada bütün işçileri durdurdu.","datePublished":"2026-12-22","dateModified":"2026-12-22","inLanguage":"tr","url":"https://emrec54.github.io/yazi/kuyruk-laboratuvari.html","mainEntityOfPage":"https://emrec54.github.io/yazi/kuyruk-laboratuvari.html","image":"https://emrec54.github.io/assets/img/og.jpg","keywords":"dotnet, dayaniklilik, simulasyon, performans","author":{"@type":"Person","name":"Emre Çuhadar","url":"https://emrec54.github.io/"},"publisher":{"@type":"Person","name":"Emre Çuhadar","url":"https://emrec54.github.io/"}}</script>
+</head>
+<body class="sub-page room-defter has-dock" data-page="yazi" data-slug="kuyruk-laboratuvari">
+<div class="perde p-pusula" data-sure="720" aria-hidden="true"><div class="p-rose"><i class="p-n"><span class="tr">K</span><span class="en">N</span></i><div class="p-nd"></div></div><span class="p-ad"><span class="tr">BAY 03 · SEYİR DEFTERİ</span><span class="en">BAY 03 · LOGBOOK</span></span></div>
+<a class="skip-link" href="yazi/kuyruk-laboratuvari.html#main" data-en="Skip to content">İçeriğe geç</a>
+<div class="bg-scene" aria-hidden="true"></div>
+<canvas class="dust" id="dust" aria-hidden="true"></canvas>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="garaj.html" title="Garaja dön" data-en-title="Back to the garage"><span class="back">← cd ..</span><b>GARAGE</b></a>
+    <nav class="nav" aria-label="Ana menü" data-en-label="Main menu">
+      <a href="hakkimda.html" data-en="About">Hakkımda</a>
+      <a href="takim-cantasi.html" data-en="Toolbox">Takım Çantası</a>
+      <a href="seyir-defteri.html" aria-current="page" data-en="Logbook">Seyir Defteri</a>
+      <a href="iletisim.html" data-en="Contact">İletişim</a>
+      <span class="sep" aria-hidden="true"></span>
+      <details class="nav-drop"><summary><span data-en="Workshop">Atölye</span><svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></summary><div class="nav-menu"><p class="nm-head mono"><span class="tape kurcala" aria-hidden="true"></span><span data-en="Tinker route · 4 stops">Kurcala rotası · 4 durak</span></p><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span><b data-en="Blueprint">Şema</b><small data-en="A request’s journey">Bir isteğin yolculuğu</small></span></a><a href="kontrol-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6M8 18h8"/></svg><span><b data-en="Control Room">Kontrol Odası</b><small data-en="The site’s live metrics and logs">Sitenin canlı metrikleri ve logları</small></span></a><a href="veri-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span><b data-en="Data Room">Veri Odası</b><small data-en="Query the data with SQL and MongoDB">SQL ve MongoDB ile veriyi sorgula</small></span></a><a href="api.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H7a2 2 0 0 0-2 2v3.5A1.5 1.5 0 0 1 3.5 11H3v2h.5A1.5 1.5 0 0 1 5 14.5V18a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v3.5a1.5 1.5 0 0 0 1.5 1.5h.5v2h-.5a1.5 1.5 0 0 0-1.5 1.5V18a2 2 0 0 1-2 2h-1"/><path d="M10 12h.01M14 12h.01"/></svg><span><b data-en="API">API</b><small data-en="Real JSON endpoints, Swagger-style">Gerçek JSON uçları, Swagger tarzı</small></span></a></div></details>
+      <!-- kur --><a class="nav-kur" href="kur.html" title="Garajını kur" data-en-title="Build your garage"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Build your garage">Garajını kur</span></a><!-- /kur -->
+    </nav>
+    <div class="tools" data-controls>
+      <button class="icon-btn plan-btn" type="button" data-plan aria-label="Plan: garajın planı, neredesin ve nereye gidebilirsin (M)" data-en-label="Plan: the garage plan, where you are and where to go (M)" title="Garaj planı (M)" data-en-title="Garage plan (M)"><span class="mini-plan" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg></span><span class="label" data-en="Plan">Plan</span></button>
+      <button class="icon-btn pal-btn" type="button" data-palette aria-label="Ara, Ctrl K: sayfalar, yazılar, dersler, terimler, eylemler" data-en-label="Search, Ctrl K: pages, posts, lessons, terms and actions"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label" data-en="Search">Ara</span> <kbd>Ctrl K</kbd></button>
+      <button class="icon-btn term-btn" type="button" data-terminal aria-label="Terminali aç" data-en-label="Open the terminal" title="Terminal ( &quot; )"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="read-progress" aria-hidden="true"></div>
+  <div class="wrap sub post-wrap">
+    <a class="back-link mono" href="seyir-defteri.html" data-en="← all entries">← tüm kayıtlar</a>
+    <article class="post" id="post" data-lang="tr"><header class="post-head"><p class="kicker">$ cat kuyruk-laboratuvari.md</p><h1>Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı</h1><p class="post-meta mono"><span>22 Aralık 2026</span><span>· 5 dk okuma</span><a class="t" href="seyir-defteri.html?tag=dotnet">#dotnet</a><a class="t" href="seyir-defteri.html?tag=dayaniklilik">#dayaniklilik</a><a class="t" href="seyir-defteri.html?tag=simulasyon">#simulasyon</a><a class="t" href="seyir-defteri.html?tag=performans">#performans</a></p><div class="share"><button type="button" class="btn btn-sm" data-copy="url"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Bağlantıyı kopyala</button><a class="btn btn-sm" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Femrec54.github.io%2Fyazi%2Fkuyruk-laboratuvari.html" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7h.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>LinkedIn’de paylaş</a><button type="button" class="btn btn-sm" data-print><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></svg>Yazdır</button></div></header><nav class="toc mono" aria-label="İçindekiler"><span>içindekiler</span><a href="#bir-dakikalik-yuk-sekiz-dakikalik-iz">Bir dakikalık yük, sekiz dakikalık iz</a><a href="#95-dolu-isci-verimli-degil-yavas">%95 dolu işçi verimli değil, yavaş</a><a href="#dokuz-birlesimden-biri-dogru">Dokuz birleşimden biri doğru</a><a href="#binde-bir-bozuk-mesaj">Binde bir bozuk mesaj</a><a href="#kargolandi-neden-odendi-den-once">“Kargolandı” neden “ödendi”den önce?</a><a href="#dogru-mu-olcuyorum">Doğru mu ölçüyorum?</a><a href="#ogrendiklerim">Öğrendiklerim</a></nav><div class="prose"><p>“Araya bir kuyruk koyarız” söylemesi kolay bir cümle. Kuyruk gerçekten işe yarıyor, ama kazandırdığı şey sanılandan farklı ve yanında yeni sorunlar getiriyor. İkisini de ölçebilmek için Kontrol Odası’nın altına bir <strong>kuyruk laboratuvarı</strong> kurdum: aynı mesajları farklı düzenlerden geçiriyor, sonuçları yan yana koyuyor.</p>
+<h2 id="bir-dakikalik-yuk-sekiz-dakikalik-iz"><a class="anchor" href="#bir-dakikalik-yuk-sekiz-dakikalik-iz" aria-hidden="true" tabindex="-1">#</a>Bir dakikalık yük, sekiz dakikalık iz</h2>
+<p>İlk deneyde saniyede 20 iş geliyor, 4 işçi saniyede 40 iş bitirebiliyor. Bir dakikalığına yük 10 katına çıkıyor:</p>
+<div class="table"><table><thead><tr><th></th><th>Hata alan istek</th><th>Kullanıcının beklediği (p95)</th><th>İşin bitmesi (p95)</th><th>Yük bitince normale dönüş</th></tr></thead><tbody><tr><td>Kuyruk yok</td><td>9.277 (%37)</td><td>5,1 sn</td><td>5,1 sn</td><td>9 sn</td></tr><tr><td>Kuyruk, 4 işçi</td><td>0</td><td>5 ms</td><td>3,7 dk</td><td>7,8 dk</td></tr><tr><td>Kuyruk, otomatik 4–16 işçi</td><td>0</td><td>5 ms</td><td>50 sn</td><td>58 sn</td></tr></tbody></table></div>
+<p>Kuyruk hataları sıfırladı, ama işi ortadan kaldırmadı; sonraya taşıdı. Ne kadar süreceği baştan hesaplanabiliyor: 9.600 birikmiş iş ÷ (saniyede 40 biten − 20 gelen) = 480 saniye.</p>
+<p>Aynı deneyi yük <strong>kalıcı</strong> olarak 3 katına çıkacak şekilde kurunca kuyruk hiç kısalmıyor: 12 dakikanın sonunda 13.072 iş bekliyor. Kullanıcı hâlâ hata görmüyor, hata grafiği dümdüz. Kuyruk, kapasite sorununu hata olmaktan çıkarıp <strong>gecikmeye</strong> çeviriyor. Bu yüzden uyarıyı kuyruğun uzunluğuna değil, en eski mesajın yaşına kurmak gerekiyor.</p>
+<h2 id="95-dolu-isci-verimli-degil-yavas"><a class="anchor" href="#95-dolu-isci-verimli-degil-yavas" aria-hidden="true" tabindex="-1">#</a>%95 dolu işçi verimli değil, yavaş</h2>
+<p>İşçiler hiç boş durmasın istiyoruz. Ama 100 ms’lik işler için 4 işçi %80 doluyken ortalama 70 ms bekleniyor, %95 doluyken <strong>480 ms</strong>. Son 15 puanlık verim, beklemeyi 7 katına yakın artırıyor.</p>
+<p>Beklemeyi azaltmanın en ucuz yolu işçileri tek kuyrukta toplamak: %90 dolulukta tek işçinin kendi kuyruğunda 840 ms, 16 işçinin <strong>ortak</strong> kuyruğunda 37 ms bekleniyor. Her birine düşen iş aynı.</p>
+<p>Bu deneyin iyi yanı, sağlamasının olması: kuyruk kuramında bunun formülü var (Erlang C). Grafikteki çizgiler formül, noktalar simülasyonun ölçtüğü; 4 işçi ve %90 dolulukta formül 197 ms diyor, simülasyon 198 ms ölçtü.</p>
+<h2 id="dokuz-birlesimden-biri-dogru"><a class="anchor" href="#dokuz-birlesimden-biri-dogru" aria-hidden="true" tabindex="-1">#</a>Dokuz birleşimden biri doğru</h2>
+<p>Sipariş veritabanına, haberi kuyruğa yazılıyor. İki ayrı sistem ve aralarında bir boşluk var; süreç tam orada çökebilir. Alan tarafta da aynı boşluk işi bitirmek ile onay (ack) göndermek arasında. Her boşlukta %1 çökmeyle 10.000 sipariş:</p>
+<div class="table"><table><thead><tr><th>Gönderen \ Alan</th><th>Otomatik onay</th><th>İşten sonra onay</th><th>Onay + mesaj kimliği</th></tr></thead><tbody><tr><td>Önce veritabanı</td><td>209 kayıp</td><td>86 kayıp, 91 iki kez</td><td>108 kayıp</td></tr><tr><td>Önce kuyruk</td><td>108 kayıp, 89 hayalet</td><td>88 hayalet, 132 iki kez</td><td>109 hayalet</td></tr><tr><td>Outbox tablosu</td><td>107 kayıp, 107 iki kez</td><td>202 iki kez</td><td><strong>sorun yok</strong></td></tr></tbody></table></div>
+<p>“Hayalet”, veritabanında olmayan bir sipariş için kargo hazırlanması demek. Temiz çıkan tek köşede iki desen birlikte: mesajı siparişle aynı işlemde bir tabloya yazan <a href="https://microservices.io/patterns/data/transactional-outbox.html" target="_blank" rel="noopener">outbox ↗</a> ve işlenen mesajın kimliğini işle aynı işlemde saklayan alıcı. “Tam bir kez teslim” diye bir garanti yok; en az bir kez teslim edip tekrarları elemek aynı sonucu veriyor.</p>
+<h2 id="binde-bir-bozuk-mesaj"><a class="anchor" href="#binde-bir-bozuk-mesaj" aria-hidden="true" tabindex="-1">#</a>Binde bir bozuk mesaj</h2>
+<p>Dördüncü deneyde mesajların binde biri hiçbir zaman işlenemiyor (bozuk JSON gibi). Hata veren mesajı <code>requeue: true</code> ile geri koymak masum görünüyor. Ama RabbitMQ geri konan mesajı <a href="https://www.rabbitmq.com/docs/nack" target="_blank" rel="noopener">mümkünse eski yerine ↗</a>, yani kuyruğun başına koyuyor; boşalan işçi hemen onu yeniden alıyor. Her bozuk mesaj bir işçiyi tutsak ediyor. 5,6 dakikada 8 işçinin hepsi bozuk mesajlarla uğraşıyordu, 10. dakikada 22.349 mesaj bekliyordu.</p>
+<p>Bilinen çare, birkaç denemeden sonra mesajı bir kenara (DLQ, dead letter queue) ayırmak. Çalışıyor; ta ki sorun mesajda değil veritabanında olana kadar. 30 saniyelik bir kesintide art arda yapılan üç deneme hemen tükendi ve <strong>806 sağlam mesaj</strong> DLQ’ya düştü. İki durumda da iyi çalışan tek yol, denemelerin arasını açmak oldu: 5 saniye, 30 saniye, 2 dakika, sonra DLQ.</p>
+<p>RabbitMQ kullananlar için bir not: 4.0’dan beri quorum kuyruklarda <a href="https://www.rabbitmq.com/docs/quorum-queues" target="_blank" rel="noopener">varsayılan bir sınır var ↗</a>, 20 teslimi aşan mesaj kuyruktan çıkarılıyor. Dead letter exchange tanımlıysa oraya gidiyor, değilse siliniyor. 4.3’ten beri de <code>nack</code> ile geri konanlar bu sınıra sayılmıyor. Kısacası deneme sayısını kendin tut.</p>
+<h2 id="kargolandi-neden-odendi-den-once"><a class="anchor" href="#kargolandi-neden-odendi-den-once" aria-hidden="true" tabindex="-1">#</a>“Kargolandı” neden “ödendi”den önce?</h2>
+<p>Kuyruk mesajları sırayla veriyor, ama iki işçi aynı anda çalışınca sırayla bitmiyorlar. Bir siparişin dört olayı art arda geldiğinde 8 işçiyle siparişlerin <strong>%65</strong>’inde sıra bozuldu. Olayların arasını ortalama 1 saniye yapınca %9, 10 saniye yapınca %1. En önemli sayı bence bu %1: testte görünmeyecek kadar az, canlıda görünecek kadar çok.</p>
+<p>Çözüm, aynı siparişin olaylarını hep aynı bölüme (partition) göndermek; o zaman sıra hiç bozulmuyor. Bu kez de anahtar seçimi önem kazanıyor. Anahtar sipariş değil müşteri olunca, trafiğin %40’ını yapan tek müşteri tek bir bölümü tıkadı: orada 2.663 mesaj beklerken en boş işçi %26 doluydu. İşçi eklemek buna çare değil.</p>
+<h2 id="dogru-mu-olcuyorum"><a class="anchor" href="#dogru-mu-olcuyorum" aria-hidden="true" tabindex="-1">#</a>Doğru mu ölçüyorum?</h2>
+<p>Yine gerçek bir sunucu yok; deneyler tarayıcıda, bir Web Worker’da çalışan simülasyonlar. Kuralları RabbitMQ, Kafka ve KEDA belgelerinden aldım. Doluluk deneyini formülle karşılaştırdım. Paneldeki yorum cümlelerini de bütün ayarlarda ve sekiz farklı tohumda, 2.700’den fazla denetimle sınadım. Bir kusur böyle çıktı: seyrek olaylarda şema, sırası bozulan sipariş yerine bazen düzgün bir siparişi örnek seçiyordu.</p>
+<p>Rakamları gerçek bir sisteme taşımamak lazım; çökme olasılığı da mesaj süreleri de benim seçimim. Taşınabilecek olan, hangi düzenin hangi hatayı ürettiği.</p>
+<h2 id="ogrendiklerim"><a class="anchor" href="#ogrendiklerim" aria-hidden="true" tabindex="-1">#</a>Öğrendiklerim</h2>
+<ul><li><strong>Kuyruk koymadan önce şunu sor:</strong> yük geçici mi, kalıcı mı? Kalıcıysa ihtiyacın olan şey kuyruk değil, kapasite.</li><li><strong>Kuyruğun uzunluğunu değil, en eski mesajın yaşını izle.</strong> 1.000 mesaj hızlı bir işte saniyeler, yavaş bir işte yarım saat demek.</li><li><strong>Aynı mesajın iki kez geleceğini baştan kabul et.</strong> Gönderende outbox, alanda mesaj kimliği.</li><li><strong>Geçici hata ile bozuk mesajı ayır.</strong> Birincisi beklemeyle geçer, ikincisi yalnız DLQ ile. DLQ’ya da birinin bakması gerekiyor.</li><li><strong>Sıra gerekiyorsa anahtarı dikkatli seç.</strong> Büyük bir müşteri tek başına bir bölümü doldurabilir.</li></ul>
+<p>Kontrol Odası’nda beş yeni ders de var: kuyruk, doluluk, teslim garantileri, zehirli mesaj ve mesaj sırası. Her deneyin altında C# karşılığı duruyor (RabbitMQ, KEDA, Kafka, Azure Service Bus). Kodu merak edersen <code>assets/js/kuyruk-motor.js</code> (simülasyon) ve <code>assets/js/kuyruk.js</code> (arayüz) dosyalarına GitHub’dan bakabilirsin.</p></div></article>
+    <section class="guestbook post-comments" aria-labelledby="pc-title" hidden id="postComments">
+      <h2 id="pc-title" class="section-title" data-en="COMMENTS">YORUMLAR</h2>
+      <div class="gb-paper" id="guestbook"></div>
+    </section>
+    <nav class="post-nav" id="postNav" aria-label="Diğer kayıtlar" data-en-label="Other entries"><a href="yazi/dayaniklilik-laboratuvari.html"><small class="mono">← önceki</small><b>10 saniyelik arıza neden bitmiyor? Dayanıklılık laboratuvarı</b></a><span></span></nav>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-l"><span>© 2026 Emre Çuhadar · Kocaeli</span><span class="build-info" data-build hidden></span></div>
+    <nav aria-label="Alt bağlantılar" data-en-label="Footer links">
+      <a href="https://github.com/EmreC54" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://www.linkedin.com/in/emre-%C3%A7uhadar-b49871297" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a href="cv.html">CV</a>
+      <a href="feed.xml">RSS</a>
+      <a href="gizlilik.html" data-en="Privacy">Gizlilik</a>
+      <a href="durum.html" data-en="Status">Durum</a>
+      <a href="sozluk.html" data-en="Glossary">Sözlük</a>
+      <a href="kur.html" data-en="Build your garage">Garajını kur</a>
+      <button type="button" class="linkish" data-share><span data-en="Share · QR">Paylaş · QR</span></button>
+      <button type="button" class="linkish" data-keys><span data-en="Shortcuts">Kısayollar</span> <kbd>?</kbd></button>
+      <a href="https://zehrabetulcuhadar.github.io/" target="_blank" rel="noopener" data-en="Next door: Galaksim ↗">Komşu garaj: Galaksim ↗</a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Hızlı menü" data-en-label="Quick menu"><ul><li><a href="garaj.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Garage">Garaj</span></a></li><li><a href="hakkimda.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span data-en="About">Hakkımda</span></a></li><li><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span data-en="Blueprint">Şema</span></a></li><li><a href="iletisim.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="8" r="2.2"/><path d="M9 14h6M9 17h6"/></svg><span data-en="Contact">İletişim</span></a></li><li><button type="button" data-plan><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg><span data-en="Plan">Plan</span></button></li></ul></nav>
+
+<script defer src="assets/js/fx.js"></script>
+<script defer src="assets/js/ui.js"></script>
+<script defer src="assets/js/blog.js"></script>
+<script defer src="assets/js/page.js"></script>
+</body>
+</html>

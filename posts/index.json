@@ -2,6 +2,18 @@
   "_not": "Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.",
   "posts": [
     {
+      "slug": "kuyruk-laboratuvari",
+      "title": "Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı",
+      "date": "2026-12-22",
+      "summary": "Kontrol Odası’na beş deneylik bir kuyruk laboratuvarı kurdum: ani yük, işçi doluluğu, kaybolan ve iki kez gelen mesajlar, zehirli mesaj, mesaj sırası. Dokuz “gönder / al” birleşiminden yalnız biri hatasız çıktı; binde bir bozuk mesaj altı dakikada bütün işçileri durdurdu.",
+      "tags": [
+        "dotnet",
+        "dayaniklilik",
+        "simulasyon",
+        "performans"
+      ]
+    },
+    {
       "slug": "dayaniklilik-laboratuvari",
       "title": "10 saniyelik arıza neden bitmiyor? Dayanıklılık laboratuvarı",
       "date": "2026-12-22",

@@ -63,6 +63,7 @@ const GECICI = ['ping'];
 const TEMBEL = {
   'sema.html': { bolum: '#onbellekLab', hazir: '#onbellekLab.hazir #lab-yazma .lab-t', sekmeler: ['#labT-tahliye', '#labT-bayat', '#labT-dalga'], ilk: '#labT-yazma' },
   'api.html': { bolum: '#dayanikLab', hazir: '#dayanikLab.hazir #lab-deneme .lab-t', sekmeler: ['#labT-devre', '#labT-bekleme', '#labT-bolme', '#labT-boru'], ilk: '#labT-deneme' },
+  'kontrol-odasi.html': { bolum: '#kuyrukLab', hazir: '#kuyrukLab.hazir #lab-yuk .lab-t', sekmeler: ['#labT-doluluk', '#labT-teslim', '#labT-zehir', '#labT-sira'], ilk: '#labT-yuk' },
 };
 // Sayfa başına tarayıcıda ölçülen istek: kaç sayfa seçilecek
 const postsOf = (root) => (existsSync(join(root, 'yazi')) ? readdirSync(join(root, 'yazi')).filter((f) => f.endsWith('.html')).sort().map((f) => 'yazi/' + f) : []);

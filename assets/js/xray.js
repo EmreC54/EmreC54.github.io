@@ -25,6 +25,7 @@
     ['#trace', ['assets/js/sema.js'], ['iz zaman çizelgesi (span’ler)', 'trace timeline (spans)']],
     ['#onbellekLab', ['assets/js/onbellek.js', 'assets/js/onbellek-motor.js', 'assets/css/lab.css'], ['deneyler bir Web Worker’da · Redis’in LRU / LFU yöntemi', 'experiments in a Web Worker · Redis’s own LRU / LFU method']],
     ['#dayanikLab', ['assets/js/dayaniklilik.js', 'assets/js/dayaniklilik-motor.js', 'assets/js/lab.js'], ['deneyler bir Web Worker’da · Polly v8 davranışı', 'experiments in a Web Worker · behaves like Polly v8']],
+    ['#kuyrukLab', ['assets/js/kuyruk.js', 'assets/js/kuyruk-motor.js', 'assets/js/lab.js'], ['deneyler bir Web Worker’da · RabbitMQ ve Kafka kuralları', 'experiments in a Web Worker · RabbitMQ and Kafka rules']],
     ['#dash .dgrid.stats', ['assets/js/kontrol.js', 'assets/js/site.js'], ['Web Vitals · Navigation Timing', 'Web Vitals · Navigation Timing']],
     ['#wfPanel', ['assets/js/kontrol.js'], ['Resource Timing şelalesi', 'Resource Timing waterfall']],
     ['.dgrid.logs', ['assets/js/kontrol.js', 'assets/js/site.js'], ['Graylog sözdizimi ayrıştırıcısı · histogram', 'Graylog query parser · histogram']],
