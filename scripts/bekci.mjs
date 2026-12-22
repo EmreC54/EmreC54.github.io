@@ -58,6 +58,11 @@ const SABIT = {
 };
 // Kısa süreli durum sınıfları (ör. Şema'da kazıma anında yanıp sönen düğüm): çekimden önce kaldırılır
 const GECICI = ['ping'];
+// Kaydırınca yüklenen bölümler: açılış ölçüldükten SONRA yüklenir, yani boyuta ve istek sayısına karışmaz ama görüntüde
+// ve erişilebilirlik taramasında yer alır. sekmeler: her biri açılıp ayrıca taranır (axe gizli paneli atlar), sonra ilkine dönülür.
+const TEMBEL = {
+  'sema.html': { bolum: '#onbellekLab', hazir: '#onbellekLab.hazir #lab-yazma .lab-t', sekmeler: ['#labT-tahliye', '#labT-bayat', '#labT-dalga'], ilk: '#labT-yazma' },
+};
 // Sayfa başına tarayıcıda ölçülen istek: kaç sayfa seçilecek
 const postsOf = (root) => (existsSync(join(root, 'yazi')) ? readdirSync(join(root, 'yazi')).filter((f) => f.endsWith('.html')).sort().map((f) => 'yazi/' + f) : []);
 function pages(root, other) {
@@ -268,6 +273,17 @@ async function measure(base, st, page, root) {
     await ev(`Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 5000); }); })).then(() => true)`);
     await settle(300);
     const m = await ev('({ lcp: Math.round(__bekci.lcp), cls: +__bekci.cls.toFixed(3), lt: Math.round(__bekci.lt), errors: __bekci.errors })');
+    const acilis = st.reqs.slice();   // boyut ve istek sayısı: yalnız açılışta inenler
+    const tembel = TEMBEL[page], J = JSON.stringify;
+    const tembelVar = !!tembel && await ev(`!!document.querySelector(${J(tembel.bolum)})`);
+    if (tembelVar) {
+      await ev(`(document.querySelector(${J(tembel.bolum)}).scrollIntoView({ block: 'start', behavior: 'instant' }), true)`);
+      let hazir = false;
+      for (let i = 0; i < 60 && !hazir; i++) { hazir = await ev(`!!document.querySelector(${J(tembel.hazir)})`, 3000); if (!hazir) await sleep(250); }
+      if (!hazir && m) m.errors.push('Tembel bölüm hazır olmadı: ' + tembel.bolum);
+      await settle(400);
+      if (m) m.errors.push(...(await ev('__bekci.errors') || []).filter((e) => !m.errors.includes(e)));
+    }
     // Sabitle: animasyonları bitir ya da başa al, kısa süreli durumları kaldır, canlı değerleri gizle, yazı imlecini kapat.
     // Hem taramadan önce hem çekimden hemen önce (sayfanın kendi zamanlayıcıları arada yeni bir durum açmış olabilir).
     const hide = [...(GIZLE['*'] || []), ...(GIZLE[page] || [])].join(',');
@@ -290,16 +306,28 @@ async function measure(base, st, page, root) {
     let a11y = null;
     if (axeSrc) {
       await send('Runtime.evaluate', { expression: axeSrc, returnByValue: true }, S);
-      a11y = await ev(`axe.run(document, { resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
-        .then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, url: v.helpUrl, n: v.nodes.length, targets: v.nodes.slice(0, 3).map((x) => String(x.target.join(' ')).slice(0, 120)) })))`, 60000) || [];
+      const tara = (kok) => ev(`axe.run(${kok}, { resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
+        .then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, url: v.helpUrl, n: v.nodes.length, targets: v.nodes.slice(0, 3).map((x) => String(x.target.join(' ')).slice(0, 120)) })))`, 60000);
+      a11y = await tara('document') || [];
+      if (tembelVar && tembel.sekmeler) {
+        for (const sekme of tembel.sekmeler) {
+          await ev(`(document.querySelector(${J(sekme)}).click(), true)`); await sleep(900); await freeze(false);
+          // aynı kural başka sekmede de çıkarsa öğeleri aynı bulguya eklenir
+          for (const v of await tara(`document.querySelector(${J(tembel.bolum)})`) || []) {
+            const eski = a11y.find((x) => x.id === v.id), yeni = eski ? v.targets.filter((t) => !eski.targets.includes(t)) : [];
+            if (!eski) a11y.push(v); else if (yeni.length) { eski.n += yeni.length; eski.targets.push(...yeni); }
+          }
+        }
+        await ev(`(document.querySelector(${J(tembel.ilk)}).click(), document.activeElement && document.activeElement.blur(), true)`); await sleep(300);
+      }
     }
     await freeze(true);   // bundan sonra sayfanın kendi zamanlayıcıları çalışmaz
     const lm = await send('Page.getLayoutMetrics', {}, S);
     const fullH = Math.min(MAXH, Math.ceil((lm.cssContentSize || lm.contentSize).height));
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(H, fullH), scale: 1 } }, S);
-    const sum = (k) => st.reqs.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.gz, 0);
+    const sum = (k) => acilis.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.gz, 0);
     return { page, loadMs, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y,
-      bytes: { toplam: sum(), js: sum('js'), css: sum('css'), font: sum('font'), img: sum('img'), html: sum('html') }, istek: st.reqs.length,
+      bytes: { toplam: sum(), js: sum('js'), css: sum('css'), font: sum('font'), img: sum('img'), html: sum('html') }, istek: acilis.length,
       png: Buffer.from(shot.data, 'base64') };
   } finally {
     try { await send('Target.closeTarget', { targetId }); } catch (e) {}

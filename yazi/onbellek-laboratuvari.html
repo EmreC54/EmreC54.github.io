@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Önbellek laboratuvarı: tek isteğin gösteremediği dört şey — Seyir Defteri · Emre Çuhadar</title>
+  <meta name="description" content="Şema’nın altına bir önbellek laboratuvarı kurdum: yazma stratejileri, LRU ile LFU, bayat veri ve aynı anda dolan TTL’ler. Tahliyeyi Redis’in yöntemiyle yazdım, sayacını Redis belgeleriyle karşılaştırdım. Ölçünce çıkanlar bazen beklediğimin tersiydi.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://emrec54.github.io/yazi/onbellek-laboratuvari.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Garage by Emre Çuhadar">
+  <meta property="og:title" content="Önbellek laboratuvarı: tek isteğin gösteremediği dört şey">
+  <meta property="og:description" content="Şema’nın altına bir önbellek laboratuvarı kurdum: yazma stratejileri, LRU ile LFU, bayat veri ve aynı anda dolan TTL’ler. Tahliyeyi Redis’in yöntemiyle yazdım, sayacını Redis belgeleriyle karşılaştırdım. Ölçünce çıkanlar bazen beklediğimin tersiydi.">
+  <meta property="og:url" content="https://emrec54.github.io/yazi/onbellek-laboratuvari.html">
+  <meta property="article:published_time" content="2026-12-22">
+  <meta property="article:tag" content="redis">
+  <meta property="article:tag" content="onbellek">
+  <meta property="article:tag" content="simulasyon">
+  <meta property="article:tag" content="performans">
+  <meta property="og:image" content="https://emrec54.github.io/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="assets/img/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Seyir Defteri — Emre Çuhadar" href="feed.xml">
+  <link rel="preload" href="assets/fonts/BigShoulders-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script src="assets/js/icerik.js"></script>
+  <script src="config.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/","/index.html","/offline.html","/api/*","/assets/*","/*.json","/*.xml","/*.txt","/*.pdf","/*.webmanifest"]}},{"not":{"selector_matches":"[download], [target=_blank], [data-terminal], [data-no-prerender], [href=\"./\"], [href=\"index.html\"], [href$=\"/index.html\"], [href$=\"offline.html\"], [href^=\"api/\"], [href*=\"/api/\"], [href^=\"assets/\"], [href*=\"/assets/\"], [href$=\".json\"], [href$=\".xml\"], [href$=\".txt\"], [href$=\".pdf\"], [href$=\".webmanifest\"]"}}]},"eagerness":"moderate"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Önbellek laboratuvarı: tek isteğin gösteremediği dört şey","description":"Şema’nın altına bir önbellek laboratuvarı kurdum: yazma stratejileri, LRU ile LFU, bayat veri ve aynı anda dolan TTL’ler. Tahliyeyi Redis’in yöntemiyle yazdım, sayacını Redis belgeleriyle karşılaştırdım. Ölçünce çıkanlar bazen beklediğimin tersiydi.","datePublished":"2026-12-22","dateModified":"2026-12-22","inLanguage":"tr","url":"https://emrec54.github.io/yazi/onbellek-laboratuvari.html","mainEntityOfPage":"https://emrec54.github.io/yazi/onbellek-laboratuvari.html","image":"https://emrec54.github.io/assets/img/og.jpg","keywords":"redis, onbellek, simulasyon, performans","author":{"@type":"Person","name":"Emre Çuhadar","url":"https://emrec54.github.io/"},"publisher":{"@type":"Person","name":"Emre Çuhadar","url":"https://emrec54.github.io/"}}</script>
+</head>
+<body class="sub-page room-defter has-dock" data-page="yazi" data-slug="onbellek-laboratuvari">
+<div class="perde p-pusula" data-sure="720" aria-hidden="true"><div class="p-rose"><i class="p-n"><span class="tr">K</span><span class="en">N</span></i><div class="p-nd"></div></div><span class="p-ad"><span class="tr">BAY 03 · SEYİR DEFTERİ</span><span class="en">BAY 03 · LOGBOOK</span></span></div>
+<a class="skip-link" href="yazi/onbellek-laboratuvari.html#main" data-en="Skip to content">İçeriğe geç</a>
+<div class="bg-scene" aria-hidden="true"></div>
+<canvas class="dust" id="dust" aria-hidden="true"></canvas>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="garaj.html" title="Garaja dön" data-en-title="Back to the garage"><span class="back">← cd ..</span><b>GARAGE</b></a>
+    <nav class="nav" aria-label="Ana menü" data-en-label="Main menu">
+      <a href="hakkimda.html" data-en="About">Hakkımda</a>
+      <a href="takim-cantasi.html" data-en="Toolbox">Takım Çantası</a>
+      <a href="seyir-defteri.html" aria-current="page" data-en="Logbook">Seyir Defteri</a>
+      <a href="iletisim.html" data-en="Contact">İletişim</a>
+      <span class="sep" aria-hidden="true"></span>
+      <details class="nav-drop"><summary><span data-en="Workshop">Atölye</span><svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></summary><div class="nav-menu"><p class="nm-head mono"><span class="tape kurcala" aria-hidden="true"></span><span data-en="Tinker route · 4 stops">Kurcala rotası · 4 durak</span></p><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span><b data-en="Blueprint">Şema</b><small data-en="A request’s journey">Bir isteğin yolculuğu</small></span></a><a href="kontrol-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6M8 18h8"/></svg><span><b data-en="Control Room">Kontrol Odası</b><small data-en="The site’s live metrics and logs">Sitenin canlı metrikleri ve logları</small></span></a><a href="veri-odasi.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span><b data-en="Data Room">Veri Odası</b><small data-en="Query the data with SQL and MongoDB">SQL ve MongoDB ile veriyi sorgula</small></span></a><a href="api.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H7a2 2 0 0 0-2 2v3.5A1.5 1.5 0 0 1 3.5 11H3v2h.5A1.5 1.5 0 0 1 5 14.5V18a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v3.5a1.5 1.5 0 0 0 1.5 1.5h.5v2h-.5a1.5 1.5 0 0 0-1.5 1.5V18a2 2 0 0 1-2 2h-1"/><path d="M10 12h.01M14 12h.01"/></svg><span><b data-en="API">API</b><small data-en="Real JSON endpoints, Swagger-style">Gerçek JSON uçları, Swagger tarzı</small></span></a></div></details>
+      <!-- kur --><a class="nav-kur" href="kur.html" title="Garajını kur" data-en-title="Build your garage"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Build your garage">Garajını kur</span></a><!-- /kur -->
+    </nav>
+    <div class="tools" data-controls>
+      <button class="icon-btn plan-btn" type="button" data-plan aria-label="Plan: garajın planı, neredesin ve nereye gidebilirsin (M)" data-en-label="Plan: the garage plan, where you are and where to go (M)" title="Garaj planı (M)" data-en-title="Garage plan (M)"><span class="mini-plan" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg></span><span class="label" data-en="Plan">Plan</span></button>
+      <button class="icon-btn pal-btn" type="button" data-palette aria-label="Ara, Ctrl K: sayfalar, yazılar, dersler, terimler, eylemler" data-en-label="Search, Ctrl K: pages, posts, lessons, terms and actions"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label" data-en="Search">Ara</span> <kbd>Ctrl K</kbd></button>
+      <button class="icon-btn term-btn" type="button" data-terminal aria-label="Terminali aç" data-en-label="Open the terminal" title="Terminal ( &quot; )"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="read-progress" aria-hidden="true"></div>
+  <div class="wrap sub post-wrap">
+    <a class="back-link mono" href="seyir-defteri.html" data-en="← all entries">← tüm kayıtlar</a>
+    <article class="post" id="post" data-lang="tr"><header class="post-head"><p class="kicker">$ cat onbellek-laboratuvari.md</p><h1>Önbellek laboratuvarı: tek isteğin gösteremediği dört şey</h1><p class="post-meta mono"><span>22 Aralık 2026</span><span>· 5 dk okuma</span><a class="t" href="seyir-defteri.html?tag=redis">#redis</a><a class="t" href="seyir-defteri.html?tag=onbellek">#onbellek</a><a class="t" href="seyir-defteri.html?tag=simulasyon">#simulasyon</a><a class="t" href="seyir-defteri.html?tag=performans">#performans</a></p><div class="share"><button type="button" class="btn btn-sm" data-copy="url"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Bağlantıyı kopyala</button><a class="btn btn-sm" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Femrec54.github.io%2Fyazi%2Fonbellek-laboratuvari.html" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7h.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>LinkedIn’de paylaş</a><button type="button" class="btn btn-sm" data-print><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></svg>Yazdır</button></div></header><nav class="toc mono" aria-label="İçindekiler"><span>içindekiler</span><a href="#redis-yok-yontemi-var">Redis yok, yöntemi var</a><a href="#yazmak-ayni-isi-yapmanin-uc-yolu">Yazmak: aynı işi yapmanın üç yolu</a><a href="#bellek-dolunca-lru-mu-lfu-mu">Bellek dolunca: LRU mu, LFU mu?</a><a href="#eski-veri-sira-onemli">Eski veri: sıra önemli</a><a href="#ayni-anda-dolan-ttl-ler">Aynı anda dolan TTL’ler</a><a href="#sonuc-tesaduf-mu">Sonuç tesadüf mü?</a><a href="#ogrendiklerim">Öğrendiklerim</a></nav><div class="prose"><p>Şema sayfasında tek bir isteğin önbelleğe uğrayıp veritabanına gidişini izleyebiliyordun. Önbelleğin ne işe yaradığını anlatmaya bu yetiyor. Zor soruları ise tek istekte görünmüyor: yazarken kopyayı silmeli mi, güncellemeli mi? Bellek dolunca kim gitmeli? Eski veri nereden geliyor? Binlerce anahtarın süresi aynı anda dolarsa ne olur? Bunların cevabı on binlerce istekte ortaya çıkıyor. O yüzden Şema’nın altına bir <strong>önbellek laboratuvarı</strong> kurdum.</p>
+<h2 id="redis-yok-yontemi-var"><a class="anchor" href="#redis-yok-yontemi-var" aria-hidden="true" tabindex="-1">#</a>Redis yok, yöntemi var</h2>
+<p>Bu sitenin arkasında çalışan bir sunucu yok, dolayısıyla Redis de yok. Deneyler tarayıcıda, ayrı bir iş parçacığında (Web Worker) çalışan simülasyonlar. Böyle bir simülasyon ancak gerçeğe benzediği kadar değerli; bu yüzden bellek dolunca anahtar atma işini (tahliye) Redis’in yaptığı gibi yazdım:</p>
+<ul><li><strong>LRU</strong> en uzun süredir okunmayan anahtarı atar. Redis bunun için bütün anahtarları sıralamaz: rastgele 5 anahtar örnekler, en iyi adayları küçük bir havuzda biriktirir ve oradan atar.</li><li><strong>LFU</strong> en seyrek okunanı atar. Her anahtarın 8 bitlik bir sayacı var ve sayaç her okumada artmıyor: büyüdükçe artma olasılığı düşüyor. Böylece en çok 255’e kadar sayabilen bir sayaç, bir milyon okumaya kadar ayrım yapabiliyor.</li></ul>
+<p>Sayacımı <a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener">Redis belgelerindeki ↗</a> tabloyla karşılaştırdım:</p>
+<div class="table"><table><thead><tr><th>Okuma sayısı</th><th>Redis belgeleri</th><th>Simülasyon (ortalama)</th></tr></thead><tbody><tr><td>100</td><td>10</td><td>9,7</td></tr><tr><td>1.000</td><td>18</td><td>19,3</td></tr><tr><td>100.000</td><td>142</td><td>148,7</td></tr><tr><td>1 milyon</td><td>255</td><td>255</td></tr></tbody></table></div>
+<p>Bir de üst sınıra baktım. Geleceği bilen ideal bir önbellek (Belady’nin algoritması) 100 anahtarlık bellekte, aynı trafikte en çok %75 isabet alabiliyor. Hiçbir politika bunu geçemez; geçseydi simülasyonda bir hata var demekti. Üçü de altında kaldı.</p>
+<h2 id="yazmak-ayni-isi-yapmanin-uc-yolu"><a class="anchor" href="#yazmak-ayni-isi-yapmanin-uc-yolu" aria-hidden="true" tabindex="-1">#</a>Yazmak: aynı işi yapmanın üç yolu</h2>
+<p>12.000 istek, beşte biri yazma:</p>
+<div class="table"><table><thead><tr><th></th><th>Yazma süresi (p95)</th><th>İsabet oranı</th><th>Güncellenen satır</th><th>Çökmede kayıp</th></tr></thead><tbody><tr><td>cache-aside</td><td>64 ms</td><td>%72,9</td><td>2.417</td><td>0</td></tr><tr><td>write-through</td><td>64 ms</td><td>%94,0</td><td>2.417</td><td>0</td></tr><tr><td>write-behind</td><td>2,1 ms</td><td>%94,0</td><td>1.758</td><td>51 yazma</td></tr></tbody></table></div>
+<p><strong>Cache-aside</strong> veritabanını güncelleyip kopyayı siliyor, bu yüzden her yazmadan sonraki ilk okuma veritabanına gidiyor. <strong>Write-through</strong> kopyayı da güncelliyor ve isabeti koruyor. <strong>Write-behind</strong> yalnız Redis’e yazıp hemen dönüyor, veritabanını arkadan topluca güncelliyor. 30 kat hızlı görünüyor, ama bu hız bedava değil: Redis en kötü anda çökerse kullanıcıya “kaydettim” dediğin 51 yazma yok oluyor.</p>
+<p>Süreler temsilî, Şema’daki simülasyonla aynı aralıklardan geliyor. Bakılacak yer mutlak sayılar değil, oranlar. Laboratuvardaki <strong>Şemada izle</strong> düğmesi aynı yazmayı yukarıdaki şemada oynatıyor; write-behind’da cevap hemen dönüyor, veritabanına giden paket sonradan yola çıkıyor.</p>
+<h2 id="bellek-dolunca-lru-mu-lfu-mu"><a class="anchor" href="#bellek-dolunca-lru-mu-lfu-mu" aria-hidden="true" tabindex="-1">#</a>Bellek dolunca: LRU mu, LFU mu?</h2>
+<p>Tek bir cevap yok, trafiğe bağlı. Dört trafik denedim:</p>
+<ul><li><strong>Popüler anahtarlar</strong> (belleğe 100 anahtar sığarken): LFU %61,7, LRU %56,9, rastgele %51,8.</li><li><strong>Toplu iş:</strong> arada bir rapor 3.000 soğuk kaydı birer kez okuyor. Rapor sürerken LRU’nun isabeti %39’a kadar iniyor, LFU’nunki %52’ye. Bir kez okunan kayıt LRU için “en son okunan” demek; sıcak anahtarları yerinden ediyor.</li><li><strong>Kayan ilgi:</strong> 10. dakikada popüler anahtarlar değişiyor. Bu kez zorlanan LFU: %62’den %49’a düşüyor, LRU %56’dan %53’e. Eski gözdelerin sayacı yüksek ve yavaş sönüyor.</li><li><strong>Döngü:</strong> bir iş 250 kaydı baştan sona, tekrar tekrar okuyor; bellek 200 kayıtlık. LFU %64, rastgele %62, LRU %18.</li></ul>
+<p>Döngü en şaşırtıcısıydı. LRU burada birazdan gerekecek kaydı atıyor, çünkü en uzun süredir okunmayan hep o. Üstelik %18’i de kusuruna borçlu: Redis’in LRU’su yaklaşık olduğu için bazen “yanlış” anahtarı atıyor. Hatasız bir LRU aynı döngüde sıfır alıyor.</p>
+<p>Bir şey daha: popüler trafikte belleği 100 anahtardan 200’e çıkarmak LRU’yu %57’den %69’a taşıyor. LFU’ya geçmek ise %62’ye. Politikayı değiştirmeden önce belleğe bakmak gerekiyor.</p>
+<h2 id="eski-veri-sira-onemli"><a class="anchor" href="#eski-veri-sira-onemli" aria-hidden="true" tabindex="-1">#</a>Eski veri: sıra önemli</h2>
+<p>Veritabanı değişti, önbellekteki kopya eski kaldı. Tek bir sıcak anahtara 1.000 yazma ve saniyede 20 okuma gönderdim:</p>
+<ul><li><strong>Önce sil, sonra güncelle:</strong> okumaların %32’si eski veri döndürdü. İkisinin arasında gelen bir okuma, eski değeri önbelleğe geri koyuyor ve kopya TTL bitene kadar orada kalıyor.</li><li><strong>Önce güncelle, sonra sil:</strong> %0,2. Yarış hâlâ mümkün ama nadir: 1.000 yazmanın 2’sinde oldu.</li><li><strong>Kiralama (lease):</strong> sıfır. Iska alan istek anahtara bir belirteç bırakıyor ve değeri yalnız belirteç hâlâ yerindeyse yazıyor. Araya bir silme girdiyse yazma boşa düşüyor.</li><li><strong>Yalnız TTL:</strong> %82. Hiç silmeyince her yazmanın ardından kopya, süresi dolana kadar eski kalıyor.</li></ul>
+<p>Kiralama fikri Facebook’un <a href="https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala" target="_blank" rel="noopener">Scaling Memcache ↗</a> makalesinden. Redis’te bunun için genelde küçük bir Lua betiği yazılıyordu; Redis 8.4’ten beri <code>SET</code> komutunun <a href="https://redis.io/docs/latest/commands/set/" target="_blank" rel="noopener"><code>IFEQ</code> ↗</a> seçeneği yetiyor:</p>
+<div class="code"><div class="code-bar"><span>csharp</span><button type="button" class="copy-code">kopyala</button></div><pre><code><span class="tk-k">var</span> token = <span class="tk-s">&quot;kira:&quot;</span> + <span class="tk-t">Guid</span>.<span class="tk-t">NewGuid</span>().<span class="tk-t">ToString</span>(<span class="tk-s">&quot;N&quot;</span>);
+<span class="tk-k">if</span> (<span class="tk-k">await</span> redis.<span class="tk-t">StringSetAsync</span>(key, token, <span class="tk-t">TimeSpan</span>.<span class="tk-t">FromSeconds</span>(<span class="tk-n">5</span>), <span class="tk-t">When</span>.<span class="tk-t">NotExists</span>))
+{
+    <span class="tk-k">var</span> user = <span class="tk-k">await</span> <span class="tk-t">LoadUserAsync</span>(id);                       <span class="tk-c">// veritabanı</span>
+    <span class="tk-k">await</span> redis.<span class="tk-t">StringSetAsync</span>(key, <span class="tk-t">JsonSerializer</span>.<span class="tk-t">Serialize</span>(user),
+        expiry: <span class="tk-t">TimeSpan</span>.<span class="tk-t">FromSeconds</span>(<span class="tk-n">30</span>), <span class="tk-k">when</span>: <span class="tk-t">ValueCondition</span>.<span class="tk-t">Equal</span>(token));
+}</code></pre></div>
+<h2 id="ayni-anda-dolan-ttl-ler"><a class="anchor" href="#ayni-anda-dolan-ttl-ler" aria-hidden="true" tabindex="-1">#</a>Aynı anda dolan TTL’ler</h2>
+<p>Yayından sonra önbelleği tek seferde ısıtmak iyi bir fikir gibi görünüyor: 1.000 anahtar, hepsi 60 saniyelik TTL ile. Bir dakika sonra hepsi birlikte siliniyor ve veritabanına saniyede 277 sorgu biniyor. Her anahtarın süresine ±%20 rastgelelik (<strong>jitter</strong>) ekleyince tepe 47’ye iniyor. Toplam sorgu neredeyse aynı kalıyor (4.000 ve 4.210): jitter işi azaltmıyor, zamana yayıyor.</p>
+<h2 id="sonuc-tesaduf-mu"><a class="anchor" href="#sonuc-tesaduf-mu" aria-hidden="true" tabindex="-1">#</a>Sonuç tesadüf mü?</h2>
+<p>Simülasyonda rastgelelik var, ama tohumlu: aynı ayar herkeste aynı sonucu veriyor. <strong>Başka dizi</strong> düğmesi tohumu değiştiriyor ki bir sonucun şans olup olmadığına kendin bakabilesin.</p>
+<p>Panelin altındaki yorumları da bir betikle sınadım: her ayarda ve sekiz farklı tohumda hâlâ doğrular mı? İki cümlem tutmadı. Döngü deneyinde bellek çok küçükken politikaların farkı kalmıyor; ilgi kayınca da LFU her bellek boyunda LRU’nun altına inmiyor, yalnız daha çok düşüyor. İkisini de yeniden yazdım. Ölçüm yapan bir sayfada en tehlikeli şey, sayılar değişirken yerinde duran bir cümle.</p>
+<h2 id="ogrendiklerim"><a class="anchor" href="#ogrendiklerim" aria-hidden="true" tabindex="-1">#</a>Öğrendiklerim</h2>
+<ul><li><strong>Önbellekte zor olan okumak değil, yazmak.</strong> Üç stratejide de okuma aynı yoldan geçiyor; fark yazarken, sırada ve çökmede çıkıyor.</li><li><strong>“LFU daha iyi” diye bir cümle yok.</strong> Hangi trafikte daha iyi olduğu var. Kendi trafiğini <code>INFO stats</code> ile ölç: <code>keyspace_hits</code> ve <code>keyspace_misses</code>.</li><li><strong>Önce veritabanını güncelle, sonra kopyayı sil ve yine de bir TTL koy.</strong> Nadir yarışın zararını TTL sınırlıyor.</li><li><strong>Simülasyonu da sınamak gerekiyor.</strong> Bilinen bir tabloyla ve aşılamaz bir üst sınırla karşılaştırmak, sonuçlara güvenmemi sağladı.</li></ul>
+<p>Laboratuvarın betikleri sayfa açılırken inmiyor; bölüme yaklaşınca yükleniyor ve deneyler işçide çalıştığı için sayfa akıcı kalıyor. Altında dört yeni ders var: önbellek desenleri, tahliye, geçersiz kılma ve izdiham. Kodu merak edersen <code>assets/js/onbellek-motor.js</code> (simülasyon) ve <code>assets/js/onbellek.js</code> (arayüz) dosyalarına GitHub’dan bakabilirsin.</p></div></article>
+    <section class="guestbook post-comments" aria-labelledby="pc-title" hidden id="postComments">
+      <h2 id="pc-title" class="section-title" data-en="COMMENTS">YORUMLAR</h2>
+      <div class="gb-paper" id="guestbook"></div>
+    </section>
+    <nav class="post-nav" id="postNav" aria-label="Diğer kayıtlar" data-en-label="Other entries"><a href="yazi/veri-odasi-sqlite.html"><small class="mono">← önceki</small><b>Veri Odası: tarayıcıda gerçek bir SQLite</b></a><span></span></nav>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-l"><span>© 2026 Emre Çuhadar · Kocaeli</span><span class="build-info" data-build hidden></span></div>
+    <nav aria-label="Alt bağlantılar" data-en-label="Footer links">
+      <a href="https://github.com/EmreC54" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://www.linkedin.com/in/emre-%C3%A7uhadar-b49871297" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a href="cv.html">CV</a>
+      <a href="feed.xml">RSS</a>
+      <a href="gizlilik.html" data-en="Privacy">Gizlilik</a>
+      <a href="durum.html" data-en="Status">Durum</a>
+      <a href="sozluk.html" data-en="Glossary">Sözlük</a>
+      <a href="kur.html" data-en="Build your garage">Garajını kur</a>
+      <button type="button" class="linkish" data-share><span data-en="Share · QR">Paylaş · QR</span></button>
+      <button type="button" class="linkish" data-keys><span data-en="Shortcuts">Kısayollar</span> <kbd>?</kbd></button>
+      <a href="https://zehrabetulcuhadar.github.io/" target="_blank" rel="noopener" data-en="Next door: Galaksim ↗">Komşu garaj: Galaksim ↗</a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Hızlı menü" data-en-label="Quick menu"><ul><li><a href="garaj.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span data-en="Garage">Garaj</span></a></li><li><a href="hakkimda.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span data-en="About">Hakkımda</span></a></li><li><a href="sema.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 9h4v4H7zM14 8h3M14 11h3M7 16h10M11 11h3"/></svg><span data-en="Blueprint">Şema</span></a></li><li><a href="iletisim.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="8" r="2.2"/><path d="M9 14h6M9 17h6"/></svg><span data-en="Contact">İletişim</span></a></li><li><button type="button" data-plan><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h5M11 10h10M8 4v6M14 4v6M3 14.5h18M9 14.5V20M15 14.5V20"/></svg><span data-en="Plan">Plan</span></button></li></ul></nav>
+
+<script defer src="assets/js/fx.js"></script>
+<script defer src="assets/js/ui.js"></script>
+<script defer src="assets/js/blog.js"></script>
+<script defer src="assets/js/page.js"></script>
+</body>
+</html>
