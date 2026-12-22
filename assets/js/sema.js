@@ -8,7 +8,6 @@
   'use strict';
   const G = window.GARAGE;
   const $ = (s, r) => (r || document).querySelector(s);
-  const VTAG = ((((document.currentScript && document.currentScript.src) || '').match(/\?v=[\w.-]+/)) || [''])[0];
   const bp = $('#bp'); if (!bp) return;
   const grid = $('.bp-grid', bp), svg = $('.bp-svg', bp);
   const NS = 'http://www.w3.org/2000/svg';
@@ -731,30 +730,19 @@
   }
   G.sema = { izle };
 
-  // ------------------------------------------------------------------ Önbellek laboratuvarı: yaklaşınca yüklenir
-  const labEl = $('#onbellekLab');
-  let labP = null;
-  function labYukle() {
-    if (!labP) {
-      labP = new Promise((ok, no) => {
-        const sc = document.createElement('script');
-        sc.src = (document.body.dataset.root || '') + 'assets/js/onbellek.js' + VTAG;
-        sc.onload = () => (window.GarageOnbellek ? ok(window.GarageOnbellek) : no(new Error('onbellek.js')));
-        sc.onerror = () => no(new Error('onbellek.js'));
-        document.head.appendChild(sc);
-      });
-      labP.catch(() => { labP = null; G.toast(G.t('Laboratuvar yüklenemedi', 'The lab failed to load'), 'zap'); });
-    }
-    return labP;
+  // Dayanıklılık laboratuvarından (api.html) gelen bağlantı: ilgili düğmeleri açıp birkaç istek gönderir (sema.html#izle-yeniden, #izle-devre)
+  async function dayanikIzle(ad) {
+    const ac = (id) => { const b = $('#' + id); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); };
+    const S2 = { yeniden: ['chaosFlaky', 'retryToggle', 3], devre: ['chaosDown', 'cbToggle', CB_LIMIT + 2] }[ad];
+    if (!S2) return;
+    segBas('segMethod', 'GET'); S.method = 'GET';
+    bp.scrollIntoView({ behavior: 'auto', block: 'center' });
+    ac(S2[0]); ac(S2[1]);
+    for (let i = 0; i < S2[2]; i++) { await sleep(G.reduce ? 0 : 500); await request(i + 1, { method: 'GET' }); }
   }
-  const labAc = (yol) => labYukle().then((L) => L.ac(yol, true)).catch(() => {});
-  if (labEl) {
-    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); labYukle().catch(() => {}); } }, { rootMargin: '900px 0px' });
-    io.observe(labEl);
-    document.addEventListener('garage:ders', (e) => { const d = e.detail || {}; if (d.olay === 'onbellek-lab') labAc(d.arg); else if (d.olay === 'sema-izle') izle(d.arg); });
-    const adresten = () => { const m = /^#lab-([\w:.-]+)$/.exec(location.hash); if (m) labAc(m[1]); };   // paylaşılabilir: sema.html#lab-tahliye:tarama
-    window.addEventListener('hashchange', adresten); adresten();
-  }
+  document.addEventListener('garage:ders', (e) => { const d = e.detail || {}; if (d.olay === 'sema-izle') izle(d.arg); });
+  const izleAdresi = () => { const m = /^#izle-(\w+)$/.exec(location.hash); if (m) dayanikIzle(m[1]); };
+  window.addEventListener('hashchange', izleAdresi); izleAdresi();
   const term = $('#btnRedisCli');
   if (term) term.addEventListener('click', () => G.openTerminal('redis-cli KEYS cache:*'));
   document.addEventListener('keydown', (e) => {

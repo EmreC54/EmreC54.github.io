@@ -10,6 +10,7 @@
   if (!G) return;
   const $ = (s, r) => (r || document).querySelector(s);
   const reduce = () => G.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VTAG = ((((document.currentScript && document.currentScript.src) || '').match(/\?v=[\w.-]+/)) || [''])[0];
 
   // ------------------------------------------------------------------ çekmece
   let drawer = null, opener = null, current = null;
@@ -185,6 +186,28 @@
   document.addEventListener('focusin', (e) => { const a = e.target.closest && e.target.closest('a.terim'); if (a) showTip(a); else if (tipFor) hideTip(true); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tip && tip.classList.contains('on')) { hideTip(true); e.stopPropagation(); } }, true);
   window.addEventListener('scroll', () => { if (tipFor) hideTip(true); }, { passive: true, capture: true });
+
+  // ------------------------------------------------------------------ laboratuvar (<section class="lab" data-lab="onbellek">)
+  // Ortak kabuk (lab.js) ve deneyler (<data-lab>.js) sayfa açılışında indirilmez: bölüme yaklaşınca, bir dersin "Burada dene"
+  // düğmesiyle ya da adresle (#lab-tahliye:tarama) yüklenir.
+  const labEl = document.querySelector('.lab[data-lab]');
+  if (labEl) {
+    const betik = (f) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = (document.body.dataset.root || '') + 'assets/js/' + f + '.js' + VTAG; s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); });
+    let p = null;
+    const yukle = () => {
+      if (!p) {
+        p = Promise.all(['lab', labEl.dataset.lab].map(betik)).then(() => { if (!G.lab) throw new Error('lab'); return G.lab; });
+        p.catch(() => { p = null; G.toast(G.t('Laboratuvar yüklenemedi', 'The lab failed to load'), 'zap'); });
+      }
+      return p;
+    };
+    const ac = (yol) => yukle().then((l) => l.ac(yol, true)).catch(() => {});
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); yukle().catch(() => {}); } }, { rootMargin: '900px 0px' });
+    io.observe(labEl);
+    document.addEventListener('garage:ders', (e) => { const d = e.detail || {}; if (d.olay === 'lab') ac(d.arg); });
+    const adresten = () => { const m = /^#lab-([\w:.-]+)$/.exec(location.hash); if (m) ac(m[1]); };
+    window.addEventListener('hashchange', adresten); adresten();
+  }
 
   G.ders = { open, close, goTo };
 })();

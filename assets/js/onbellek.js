@@ -1,106 +1,21 @@
 // Garage — Önbellek laboratuvarının arayüzü (onbellek.js)
-// sema.js bu dosyayı laboratuvara yaklaşınca yükler (sayfa açılışında indirilmez). Hesap onbellek-motor.js'te, bir Web
-// Worker'da yapılır; burada sekmeler, ayarlar, grafikler (SVG), tablolar ve metinler var. Sonuçlar ayar + tohumla saklanır:
-// aynı ayara dönünce yeniden hesaplanmaz. Dil değişince yalnız yeniden çizilir.
+// Hesap onbellek-motor.js'te, bir Web Worker'da yapılır; sekmeler, ayarlar, tablo ve grafik lab.js'te. Burada dört deneyin
+// çizimi ve metinleri var. ders.js bu dosyayı laboratuvara yaklaşınca yükler (sayfa açılışında indirilmez).
 (function () {
   'use strict';
-  const G = window.GARAGE, lab = document.getElementById('onbellekLab');
-  if (!G || !lab || window.GarageOnbellek) return;
-  const $ = (s, r) => (r || lab).querySelector(s), $$ = (s, r) => [...(r || lab).querySelectorAll(s)];
-  const T = (tr, en) => G.t(tr, en), esc = G.esc;
-  const VTAG = ((((document.currentScript && document.currentScript.src) || '').match(/\?v=[\w.-]+/)) || [''])[0];
-  const MOTOR = (document.body.dataset.root || '') + 'assets/js/onbellek-motor.js' + VTAG;
-  const yerel = () => (G.lang() === 'en' ? 'en-US' : 'tr-TR');
-  const sayi = (n, d) => Number(n).toLocaleString(yerel(), { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
-  const yuzde = (x, d) => { const s = sayi(x * 100, d == null ? 1 : d); return G.lang() === 'en' ? s + '%' : '%' + s; };
-  const ms = (v) => sayi(v, v < 10 ? 1 : 0) + ' ms';
-  const sn = (v) => sayi(v / 1000, v < 10000 ? 1 : 0) + T(' sn', ' s');
-
-  // =================================================================== DURUM
+  const G = window.GARAGE;
+  if (!G || !window.GarageLab || G.lab || !document.getElementById('onbellekLab')) return;
   const D = { deney: 'yazma', tohum: 42, yazma: { oran: 0.2 }, tahliye: { desen: 'populer', kapasite: 100 }, bayat: {}, dalga: { jitter: 0.2 }, adim: 'sonra' };
-  const sonuc = {};   // deney → { ozet, r }
-  const ayar = (d) => Object.assign({ tohum: D.tohum }, D[d]);
-
-  // =================================================================== MOTOR İSTEMCİSİ
-  let isci = null, sira = 0, yedek = null;
-  const bekleyen = new Map();
-  function yedekMotor() {   // Worker yoksa: aynı motor sayfada çalışır
-    if (!yedek) yedek = new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOTOR; s.onload = () => ok(window.GarageOnbellekMotor.DENEY); s.onerror = () => { yedek = null; no(new Error('onbellek-motor.js')); }; document.head.appendChild(s); });
-    return yedek;
-  }
-  function hesapla(deney, a) {
-    if (typeof Worker !== 'function') return yedekMotor().then((M) => M[deney](a));
-    return new Promise((ok, no) => {
-      if (!isci) {
-        isci = new Worker(MOTOR);
-        isci.onmessage = (e) => { const p = bekleyen.get(e.data.id); if (!p) return; bekleyen.delete(e.data.id); if (e.data.ok) p.ok(e.data.r); else p.no(new Error(e.data.error)); };
-        isci.onerror = (e) => { if (e.preventDefault) e.preventDefault(); const l = [...bekleyen.values()]; bekleyen.clear(); isci = null; l.forEach((p) => p.no(new Error(e.message || 'worker'))); };
-      }
-      const id = ++sira; bekleyen.set(id, { ok, no }); isci.postMessage({ id, deney, ayar: a });
-    });
-  }
-  async function calistir(deney, kullanici) {
-    const a = ayar(deney), ozet = JSON.stringify(a), eski = sonuc[deney];
-    if (kullanici && G.metrics) G.metrics.inc('garage_lab_runs_total', { lab: 'onbellek', deney });
-    if (eski && eski.ozet === ozet) { CIZ[deney](false); return; }
-    const p = $('#lab-' + deney); p.setAttribute('aria-busy', 'true');
-    try {
-      const r = await hesapla(deney, a);
-      if (JSON.stringify(ayar(deney)) !== ozet) return;   // bu arada ayar değişti: yeni hesap yolda
-      sonuc[deney] = { ozet, r };
-      CIZ[deney](true);
-    } catch (e) {
-      $$('[data-alan]', p).forEach((x, i) => { x.innerHTML = i ? '' : '<p class="lab-bekle mono">' + esc(T('Deney çalıştırılamadı: ', 'The experiment could not run: ') + e.message) + '</p>'; });
-    } finally { p.removeAttribute('aria-busy'); }
-  }
-  const alan = (deney, ad) => $('#lab-' + deney + ' [data-alan="' + ad + '"]');
-  const ozetle = (deney, metin, ikon) => { alan(deney, 'ozet').innerHTML = G.icon(ikon || 'bulb') + '<p>' + metin + '</p>'; };
-
-  // =================================================================== ORTAK PARÇALAR
-  // Karşılaştırma tablosu: her sayının altında, kendi sütununun en büyüğüne göre bir çubuk (sütunlar farklı birimlerde)
-  function tablo(basliklar, satirlar) {
-    const enb = basliklar.map((_, k) => Math.max(...satirlar.map((s) => s.h[k].v), 1e-9));
-    return '<div class="lab-tw" tabindex="0" role="region" aria-label="' + esc(T('Karşılaştırma tablosu', 'Comparison table')) + '"><table class="lab-t"><thead><tr><th scope="col"><span class="vh">' + esc(T('strateji', 'strategy')) + '</span></th>' +
-      basliklar.map((b) => '<th scope="col">' + esc(b[0]) + (b[1] ? '<small>' + esc(b[1]) + '</small>' : '') + '</th>').join('') + '</tr></thead><tbody>' +
-      satirlar.map((s) => '<tr' + (s.secili ? ' class="sec"' : '') + '><th scope="row">' + (s.renk ? '<i style="background:' + s.renk + '" aria-hidden="true"></i>' : '') + esc(s.ad) + '</th>' +
-        s.h.map((h, k) => '<td>' + esc(h.y) + '<span class="lab-cb" aria-hidden="true"><i style="width:' + Math.max(h.v > 0 ? 1.5 : 0, h.v / enb[k] * 100).toFixed(1) + '%"></i></span></td>').join('') + '</tr>').join('') + '</tbody></table></div>';
-  }
-  // Çizgi grafiği: üstte gezinince (ya da ok tuşlarıyla) dikey imleç ve ipucu; seri adları çizginin ucunda
-  function cizgi(kutu, o, canli) {
-    const svg = $('svg', kutu), tip = $('.ts-tip', kutu), W = Math.max(460, Math.round(kutu.clientWidth || 900)), H = 250, L = 50, R = o.sag || 118, U = 18, A = 30;
-    const X = (v) => L + (W - L - R) * v / o.xMax, Y = (v) => U + (H - U - A) * (1 - v / o.yMax);
-    let h = '';
-    if (o.bant) { const x0 = X(o.bant[0]), x1 = Math.max(x0 + 1.5, X(o.bant[1])); h += '<rect class="lab-bant" x="' + x0.toFixed(1) + '" y="' + U + '" width="' + (x1 - x0).toFixed(1) + '" height="' + (H - U - A) + '"/><text class="lab-ax" x="' + (x0 + 5).toFixed(1) + '" y="' + (U - 6) + '">' + esc(o.bantAd) + '</text>'; }
-    for (let v = 0; v <= o.yMax + 1e-9; v += o.yAdim) h += '<line class="lab-iz" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="lab-ax" x="' + (L - 8) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + esc(o.yEt(v)) + '</text>';
-    for (let v = 0; v <= o.xMax + 1e-9; v += o.xAdim) h += '<text class="lab-ax" x="' + X(v).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(o.xEt(v)) + '</text>';
-    const uc = o.seriler.map((s) => ({ s, y: Y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
-    for (let k = 1; k < uc.length; k++) uc[k].y = Math.max(uc[k].y, uc[k - 1].y + 17);
-    const tasma = uc.length ? uc[uc.length - 1].y - (H - A + 4) : 0; if (tasma > 0) uc.forEach((x) => { x.y -= tasma; });
-    o.seriler.forEach((s) => { h += '<path class="lab-c' + (canli && !G.reduce && !G.lite() ? ' ciz' : '') + '" pathLength="1" stroke="' + s.renk + '" d="' + s.v.map((v, i) => (i ? 'L' : 'M') + X(o.x(i)).toFixed(1) + ' ' + Y(v).toFixed(1)).join('') + '"/>'; });
-    uc.forEach(({ s, y }) => { h += '<circle cx="' + (W - R + 8) + '" cy="' + y.toFixed(1) + '" r="4" fill="' + s.renk + '"/><text class="lab-uc" x="' + (W - R + 17) + '" y="' + (y + 4).toFixed(1) + '">' + esc(s.uc) + '</text>'; });
-    h += '<g class="lab-im" visibility="hidden"><line y1="' + U + '" y2="' + (H - A) + '"/>' + o.seriler.map((s) => '<circle r="4" fill="' + s.renk + '"/>').join('') + '</g>';
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H); svg.innerHTML = h;
-    svg.setAttribute('aria-label', o.ad);
-    const im = $('.lab-im', svg), n = o.seriler[0].v.length;
-    let i = -1;
-    const goster = (k) => {
-      i = Math.max(0, Math.min(n - 1, k));
-      const x = X(o.x(i));
-      im.setAttribute('visibility', 'visible'); $('line', im).setAttribute('x1', x); $('line', im).setAttribute('x2', x);
-      $$('circle', im).forEach((c, j) => { c.setAttribute('cx', x); c.setAttribute('cy', Y(o.seriler[j].v[i])); });
-      tip.innerHTML = o.seriler.map((s) => '<p><i style="background:' + s.renk + '"></i><b>' + esc(o.deger(s.v[i])) + '</b><span>' + esc(s.ad) + '</span></p>').join('') + '<small>' + esc(o.baslik(i)) + '</small>';
-      tip.hidden = false;
-      const olcek = svg.getBoundingClientRect().width / W, tw = tip.offsetWidth, px = x * olcek;
-      tip.style.left = (px + 14 + tw > kutu.clientWidth ? px - tw - 14 : px + 14) + 'px'; tip.style.top = (U * olcek + 4) + 'px';
-      if (o.sec) o.sec(i);
-    };
-    const gizle = () => { tip.hidden = true; im.setAttribute('visibility', 'hidden'); i = -1; if (o.sec) o.sec(-1); };
-    svg.onpointermove = (e) => { const r = svg.getBoundingClientRect(), v = ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * o.xMax; goster(Math.round(o.ters(v))); };
-    svg.onpointerleave = gizle; svg.onblur = gizle;
-    svg.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (e.key === 'Home') goster(0); else if (e.key === 'End') goster(n - 1); else if (e.key === 'Escape') gizle(); else if (d) goster(i < 0 ? 0 : i + d); else return; e.preventDefault(); };
-    gizle();
-  }
-  const lejant = (l) => '<div class="lab-lej">' + l.map(([renk, ad, cls]) => '<span><i class="' + (cls || '') + '" style="background-color:' + renk + '"></i>' + esc(ad) + '</span>').join('') + '</div>';
+  const { $, $$, T, esc, sayi, yuzde, ms, sn, sonuc, alan, ozetle, tablo, cizgi, lejant, basla } = window.GarageLab({
+    kok: 'onbellekLab', ad: 'onbellek', motor: 'onbellek-motor.js', yedek: 'GarageOnbellekMotor', D,
+    kisayol: { yazma: 'oran', tahliye: 'desen', bayat: 'sira', dalga: 'jitter' },
+    ozel: { 'bayat.sira': (v) => { D.adim = v; if (sonuc.bayat) bayatCiz(); } },
+    tikla(e) {
+      if (e.target.closest('[data-oynat]')) { oynatBasla(); return; }
+      const iz = e.target.closest('[data-izle]');
+      if (iz && G.sema) G.sema.izle(iz.dataset.izle);
+    }
+  });
 
   // =================================================================== 1 · YAZMA STRATEJİLERİ
   const STR = { aside: 'cache-aside', through: 'write-through', behind: 'write-behind' };
@@ -257,63 +172,6 @@
     ozetle('dalga', T('En yüksek yük <b>' + sayi(a.tepe) + ' → ' + sayi(b.tepe) + '</b> sorgu/sn (' + sayi(a.tepe / b.tepe, 1) + ' kat az). Toplam sorgu neredeyse aynı: jitter işi azaltmaz, zamana yayar. Jitter yokken de süreler ilk dalgadan sonra kendiliğinden biraz dağılıyor, çünkü her anahtar yeniden ancak istendiği anda yazılıyor.',
       'Peak load <b>' + sayi(a.tepe) + ' → ' + sayi(b.tepe) + '</b> queries/s (' + sayi(a.tepe / b.tepe, 1) + '× less). The total barely changes: jitter doesn’t remove work, it spreads it out. Even without jitter the lifetimes drift apart a little after the first wave, because each key is written again only when someone asks for it.'));
   }
-  const CIZ = { yazma: yazmaCiz, tahliye: tahliyeCiz, bayat: bayatCiz, dalga: dalgaCiz };
 
-  // =================================================================== SEKMELER VE AYARLAR
-  const sekmeler = $$('.lab-sc [data-deney]');
-  function sec(deney, odak) {
-    if (!CIZ[deney]) return;
-    D.deney = deney;
-    sekmeler.forEach((b) => { const on = b.dataset.deney === deney; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && odak) b.focus(); });
-    $$('.lab-p').forEach((p) => { p.hidden = p.id !== 'lab-' + deney; });
-    calistir(deney);
-  }
-  const basili = (seg, v) => $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
-  function ayarla(deney, alanAdi, v) {
-    const seg = $('[data-ayar="' + deney + '.' + alanAdi + '"]');
-    if (!seg || !$('[data-v="' + v + '"]', seg)) return false;
-    basili(seg, v);
-    if (deney === 'bayat') { D.adim = v; if (sonuc.bayat) bayatCiz(); return true; }
-    D[deney][alanAdi] = isNaN(+v) ? v : +v;
-    return true;
-  }
-  lab.addEventListener('click', (e) => {
-    const t = e.target.closest('.lab-sc [data-deney]');
-    if (t) { sec(t.dataset.deney); return; }
-    const b = e.target.closest('[data-ayar] [data-v]');
-    if (b) { const [d, k] = b.closest('[data-ayar]').dataset.ayar.split('.'); if (ayarla(d, k, b.dataset.v) && d !== 'bayat') calistir(d, true); return; }
-    const kod = e.target.closest('[data-kod]');
-    if (kod) { const g = kod.closest('.lab-kod'); $$('[data-kod]', g).forEach((x) => x.setAttribute('aria-pressed', String(x === kod))); $$('[data-kodp]', g).forEach((x) => { x.hidden = x.dataset.kodp !== kod.dataset.kod; }); return; }
-    if (e.target.closest('[data-oynat]')) { oynatBasla(); return; }
-    if (e.target.closest('[data-tohum]')) { D.tohum++; tohumYaz(); calistir(D.deney, true); return; }
-    const iz = e.target.closest('[data-izle]');
-    if (iz && G.sema) G.sema.izle(iz.dataset.izle);
-  });
-  $('.lab-sc').addEventListener('keydown', (e) => {
-    const i = sekmeler.findIndex((b) => b.dataset.deney === D.deney), n = sekmeler.length;
-    const k = { ArrowDown: (i + 1) % n, ArrowRight: (i + 1) % n, ArrowUp: (i - 1 + n) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
-    if (k == null) return;
-    e.preventDefault(); sec(sekmeler[k].dataset.deney, true);
-  });
-  const tohumYaz = () => { $('[data-alan="tohum"]').textContent = D.tohum; };
-  // Derslerden, yazılardan ve adresten (#lab-tahliye): "tahliye", "tahliye:tarama", "bayat:once"
-  function ac(yol, kaydir) {
-    const [deney, v] = String(yol || '').split(':');
-    if (!CIZ[deney]) return false;
-    if (v) ayarla(deney, { yazma: 'oran', tahliye: 'desen', bayat: 'sira', dalga: 'jitter' }[deney], v);
-    sec(deney);
-    if (kaydir) {
-      lab.scrollIntoView({ behavior: G.reduce ? 'auto' : 'smooth', block: 'start' });
-      lab.classList.remove('ders-hedef'); void lab.offsetWidth; lab.classList.add('ders-hedef'); setTimeout(() => lab.classList.remove('ders-hedef'), 1900);
-      setTimeout(() => { const b = $('.lab-sc [aria-selected="true"]'); if (b) b.focus({ preventScroll: true }); }, G.reduce ? 0 : 420);
-    }
-    return true;
-  }
-  let boy = 0, zt = 0;
-  new ResizeObserver(() => { const w = lab.clientWidth; if (w === boy) return; const ilk = !boy; boy = w; if (ilk) return; clearTimeout(zt); zt = setTimeout(() => { if (sonuc[D.deney]) CIZ[D.deney](false); }, 120); }).observe(lab);
-  document.addEventListener('garage:lang', () => { Object.keys(sonuc).forEach((d) => CIZ[d](false)); });
-
-  window.GarageOnbellek = { ac };
-  tohumYaz(); sec('yazma');
-  lab.classList.add('hazir');
+  basla({ yazma: yazmaCiz, tahliye: tahliyeCiz, bayat: bayatCiz, dalga: dalgaCiz });
 })();
