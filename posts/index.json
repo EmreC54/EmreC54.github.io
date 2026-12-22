@@ -2,6 +2,18 @@
   "_not": "Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.",
   "posts": [
     {
+      "slug": "veri-odasi-sqlite",
+      "title": "Veri Odası: tarayıcıda gerçek bir SQLite",
+      "date": "2026-12-21",
+      "summary": "Veri Odası’nın SQL konsolunu, elle yazdığım salt okunur bir alt kümeden gerçek SQLite’a taşıdım: WebAssembly ile tarayıcıda, sayfayı dondurmadan. Sorgu planını açıklayan bir sekme, dizinleri ölçen bir laboratuvar ve ölçünce ortaya çıkanlar.",
+      "tags": [
+        "veritabani",
+        "sqlite",
+        "webassembly",
+        "performans"
+      ]
+    },
+    {
       "slug": "bekci",
       "title": "Bekçi: her pull request'te siteye benim yerime bakan robot",
       "date": "2026-12-16",

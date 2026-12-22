@@ -8,14 +8,16 @@ Kişisel site: https://emrec54.github.io — framework yok; düz HTML, CSS ve Ja
 - `yazi/<slug>.html` her yazının statik sayfası (yayında üretilir; arama motoru ve paylaşım önizlemesi için başlık, özet, canonical, JSON-LD) · `yazi.html#slug` eski bağlantılar ve taslaklar için
 - `sema.html` bir isteğin API → Redis → MSSQL/MongoDB yolculuğu (Graylog / Prometheus / Grafana simülasyonu; kaos: yavaş / kapalı / dalgalı veritabanı; Polly tarzı yeniden deneme ve devre kesici, tek uçuş, token bucket hız sınırı; PUT ile önbellek geçersiz kılma ve önbellek fırtınası senaryoları; her isteğin iz (trace) zaman çizelgesi)
 - `kontrol-odasi.html` sitenin kendi canlı metrikleri: zaman aralığı seçici, ortak artı imleçli grafikler, olay işaretleri, sayfa yükleme şelalesi (Resource Timing), Graylog sözdizimiyle log arama + histogram, GitHub Actions yayın geçmişi, `/metrics` çıktısı
-- `veri-odasi.html` sitenin içeriği ve bu ziyaretin ölçümleri üzerinde salt okunur **SQL** (T-SQL alt kümesi) ve **MongoDB** konsolu
+- `veri-odasi.html` **gerçek SQLite** (3.54, WebAssembly) ve salt okunur **MongoDB** konsolu: sitenin içeriği, bu ziyaretin ölçümleri ve 100.000 satırlık sentetik erişim kaydı (`access_log`). Yazılabilir, bellekte (Sıfırla ilk hâline döndürür); her sorgunun planı **Plan** sekmesinde (`EXPLAIN QUERY PLAN`, her adım açıklamalı); **Dizin laboratuvarı** aynı sorguyu dizinli/dizinsiz ölçer (plan, ortanca süre, dizin boyutu, yazmanın bedeli)
 - `api.html` gerçek JSON uçlarının Swagger tarzı belgesi (`api/openapi.json`)
 - `sozluk.html` **TR–EN terim sözlüğü**: sitede geçen yazılım terimleri, tanım, örnek, sitede nerede görüldüğü ve dersin bağlantısı (arama, kategori, harf; `assets/js/sozluk.js`)
 - `icerik.json` **kişisel metinlerin hepsi**: hakkımda, garaj selamı, deneyim, eğitim, diller, takım çantası, CV — sayfalar, API ve terminal buradan beslenir
 - `config.js` ayarlar: bağlantılar, atölye saatleri, hava durumu, gün döngüsü, giscus, terminal komutları
 - `posts/` Seyir Defteri yazıları (nasıl yazı ekleneceği: `docs/yazi-ekleme.md`) · `admin/` yönetim paneli
 - `assets/` CSS, JS, fontlar, görseller · `sw.js` + `manifest.webmanifest` çevrimdışı çalışma
-- `assets/js/query.js` Veri Odası ve terminalin ortak sorgu motoru (elle yazılmış SQL ve mongosh ayrıştırıcıları; `eval` yok)
+- `assets/js/query.js` elle yazılmış SQL (GarageSQL, salt okunur T-SQL alt kümesi) ve mongosh ayrıştırıcıları; `eval` yok. Terminalin `sqlcmd`/`mongosh`'u, Veri Odası'nın MongoDB tarafı ve SQLite yüklenemezse SQL'in yedeği
+- `assets/js/veri-sqlite.js` + `assets/js/veri-isci.js` Veri Odası'nın SQLite tarafı: sayfa açılışında indirilmez, konsola ya da laboratuvara yönelince yüklenir; sorgular bir Web Worker'da çalışır (sayfa donmaz; 10 saniyeyi aşan sorgu işçi durdurularak kesilir). Sentetik erişim kaydı satır numarasından hesaplanır, her açılışta aynıdır
+- `assets/vendor/sqljs/` sql.js 1.17.0 (SQLite'ın WebAssembly derlemesi, MIT): kaynağı ve SHA-256 parmak izleri `assets/vendor/sqljs/README.md`'de; elle değiştirilmez
 - `assets/js/plan.js` garajın kat planı (`M` tuşu) · `assets/js/xray.js` röntgen modu (`X` tuşu: bölümleri yapan dosyalar, GitHub bağlantılarıyla)
 - `scripts/build.mjs` yayın öncesi kontrol (kırık bağlantı, yazı listesi) + RSS, site haritası, **API dosyaları**, **yazı sayfaları**
 - `scripts/smoke.mjs` duman testi: yayındaki siteyi gerçekten dolaşır (sayfalar, API, RSS, 404, sürüm tutarlılığı)
@@ -40,7 +42,7 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 - Yazı dosyaları `posts/*.md`: en üstte başlık bölümü (title, date, summary, tags), altında metin. `posts/index.json` bunlardan üretilir. Elle yazmak için: `docs/yazi-ekleme.md`.
 
 ## Güvenlik, gizlilik, lisans
-- **İçerik güvenlik politikası (CSP):** yayında her sayfaya eklenir. Sayfa sadece kendi dosyalarını ve izinli birkaç hizmeti (GoatCounter, giscus, Open-Meteo, GitHub API) yükleyebilir; satır içi betikler parmak iziyle tek tek izinlidir. Yeni bir dış hizmet eklersen `scripts/build.mjs` → `CSP_BASE`'e ekle.
+- **İçerik güvenlik politikası (CSP):** yayında her sayfaya eklenir. Sayfa sadece kendi dosyalarını ve izinli birkaç hizmeti (GoatCounter, giscus, Open-Meteo, GitHub API) yükleyebilir; satır içi betikler parmak iziyle tek tek izinlidir. Yeni bir dış hizmet eklersen `scripts/build.mjs` → `CSP_BASE`'e ekle. Yalnız `veri-odasi.html`'de `'wasm-unsafe-eval'` var: SQLite'ın WebAssembly'si derlenebilsin diye (JavaScript `eval`'ine izin vermez).
 - **Pull request kontrolü:** `.github/workflows/kontrol.yml` her pull request'te siteyi derler; kırmızıysa merge etme. **Dependabot** (`.github/dependabot.yml`) yayın araçlarının yeni sürümleri için haftalık pull request açar.
 - **Bekçi (her pull request'te):** aynı iş akışındaki `bekci` işi PR'ı ana dalla karşılaştırır ve sonucu PR'a tek bir yorum olarak yazar (her push'ta tazelenir):
   - **Görünüm:** her sayfanın tam boy ekran görüntüsü ana dalınkiyle kıyaslanır; değişen bölge önce/sonra yan yana, değişen pikseller kırmızıyla işaretli. Ölçüm sabit koşullarda yapılır (1440×900, hareket azaltılmış, saat 15 Haziran 12:00, rastgele sayılar sabit, dış ağ kapalı, canlı değerler gizli) ki fark sadece kodun farkı olsun.
@@ -76,7 +78,7 @@ curl -s https://emrec54.github.io/api/emre.json
 ```
 
 ## Öğrenme: dersler ve sözlük
-- **Ders kartları:** Kontrol Odası, Durum ve API sayfalarının altında "Bu odanın dersleri" bölümü var. Her ders aynı kalıpta: **Bu ne?**, **Neden önemli?**, **Gerçek hayatta**, **Kodda** (C#, PromQL, YAML…), **Burada dene** (ilgili paneli gösterip vurgulayan düğme; log dersinde arama kutusuna örnek sorgu yazar), **kısa soru** ve terim etiketleri (sözlüğe gider, üzerine gelince tanımı gösterir). Panel başlıklarındaki **ders** düğmesi aynı dersi sağdan açılan çekmecede gösterir: içerik sayfadaki karttan kopyalanır, tek kaynak. Derin bağlantı: `kontrol-odasi.html#ders-slo`. Açılan dersler bu oturumun metriklerinde sayılır (`garage_lessons_opened_total`).
+- **Ders kartları:** Kontrol Odası, Veri Odası, Durum ve API sayfalarının altında "Bu odanın dersleri" bölümü var. Her ders aynı kalıpta: **Bu ne?**, **Neden önemli?**, **Gerçek hayatta**, **Kodda** (C#, PromQL, YAML…), **Burada dene** (ilgili paneli gösterip vurgulayan düğme; log dersinde arama kutusuna örnek sorgu yazar, Veri Odası'nda sorguyu konsola koyup çalıştırır ya da laboratuvarın senaryosunu açar), **kısa soru** ve terim etiketleri (sözlüğe gider, üzerine gelince tanımı gösterir). Panel başlıklarındaki **ders** düğmesi aynı dersi sağdan açılan çekmecede gösterir: içerik sayfadaki karttan kopyalanır, tek kaynak. Derin bağlantı: `kontrol-odasi.html#ders-slo`. Açılan dersler bu oturumun metriklerinde sayılır (`garage_lessons_opened_total`).
 - **Sözlük:** `sozluk.html` (altbilgide "Sözlük"). Terimler sayfada düz HTML olarak durur; arama Türkçe harfleri katlar ("onbellek" → "önbellek"), dil değişince sıralama o dilin alfabesine göre yenilenir. `sozluk.html#t-slo` terime götürür, `sozluk.html?q=cache` aramayla açar.
 - **Komut paletinde:** `Ctrl K` (ya da `/`) dersleri ve terimleri de arar; dizin `assets/data/ogren.json` (palet ilk açıldığında bir kez yüklenir).
 - **Metinleri değiştirmek:** dersler ve terimler iki dillidir: Türkçesi öğenin içeriği, İngilizcesi `data-en` özniteliği (sitenin geri kalanı gibi). Palet dizini aynı içerikten üretilir.
@@ -102,7 +104,7 @@ curl -s https://emrec54.github.io/api/emre.json
 Yerelde kontrol: `node scripts/build.mjs --check` · canlı siteyi test: `node scripts/smoke.mjs`
 
 ## Kısayollar
-`Ctrl/⌘ K` komut paleti · `M` garaj planı · `X` röntgen · `"` veya `` ` `` terminal · garajda `1–4` kapılar, `L` ışıklar · Şema'da `R` istek, `B` yük testi · Veri Odası'nda `Ctrl/⌘ Enter` çalıştır · `?` liste
+`Ctrl/⌘ K` komut paleti · `M` garaj planı · `X` röntgen · `"` veya `` ` `` terminal · garajda `1–4` kapılar, `L` ışıklar · Şema'da `R` istek, `B` yük testi · Veri Odası'nda `Ctrl/⌘ Enter` çalıştır (seçiliyse yalnız seçimi) · `?` liste
 
 ## Terminal
 `help` tüm komutlar, `man <komut>` ayrıntı. Borular desteklenir:

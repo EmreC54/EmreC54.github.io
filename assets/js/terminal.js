@@ -214,7 +214,7 @@
       if (qi >= 0 && a[qi + 1]) return sql(a.slice(qi + 1).join(' '));
       try { await ensureQ(); } catch (e) { return text(T('sqlcmd: sorgu motoru yüklenemedi', 'sqlcmd: could not load the query engine'), 'r'); }
       const names = qcat().tables.map((t) => t.name).join(', ');
-      print([T('<span class="m">GarageSQL (salt okunur, Veri Odası’yla aynı motor). Tablolar: ' + names + '. Sorguyu yaz, Enter. QUIT ile çık.</span>', '<span class="m">GarageSQL (read-only, the same engine as the Data Room). Tables: ' + names + '. Type a query, Enter. QUIT to leave.</span>')]);
+      print([T('<span class="m">GarageSQL (salt okunur bir T-SQL alt kümesi; Veri Odası aynı tabloları gerçek SQLite’ta açar). Tablolar: ' + names + '. Sorguyu yaz, Enter. QUIT ile çık.</span>', '<span class="m">GarageSQL (a read-only subset of T-SQL; the Data Room opens the same tables in real SQLite). Tables: ' + names + '. Type a query, Enter. QUIT to leave.</span>')]);
       setMode('sql');
     } },
     sql: { d: ['tek SQL sorgusu', 'one-off SQL query'], async run(a, raw) { const q = raw.replace(/^\s*sql\b\s*/i, ''); if (!q) return text(T('kullanım: sql SELECT … FROM …', 'usage: sql SELECT … FROM …'), 'm'); await sql(q); } },
