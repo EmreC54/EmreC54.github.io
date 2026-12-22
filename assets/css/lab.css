@@ -25,6 +25,8 @@
 .lab :is(.lab-sc button, .lab-tw, summary, .lab-g svg):focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 /* ---------- panel (sağ) ---------- */
+/* #lab-… panelin de kimliği: tarayıcı oraya giderken laboratuvarın başlığı üstte görünsün */
+.lab-p { scroll-margin-top: 186px; }
 .lab-ps { min-width: 0; padding: 18px 20px 20px; }
 .lab-not { margin: 0; max-width: 820px; font-size: 14px; line-height: 1.62; color: #C3C7CD; }
 .lab-not b, .lab-ozet b { color: var(--text-hi); font-weight: 600; }

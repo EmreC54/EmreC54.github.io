@@ -211,5 +211,19 @@
     window.addEventListener('hashchange', adresten); adresten();
   }
 
+  // ------------------------------------------------------------------ adresle gelinen yer yerinde kalsın
+  // #ders-…, #lab-… ya da bir bölüm: üstteki içerik sonradan gelip sayfayı uzatınca (API'nin belgesi) hedef aşağı kaçıyordu.
+  // Ziyaretçi sayfaya dokunana kadar, en çok 5 sn, sayfa her uzadığında hedefe yeniden dönülür.
+  const adres = decodeURIComponent(location.hash.slice(1)), varis = !adres ? null : /^lab-/.test(adres) ? labEl : document.getElementById(adres);
+  if (varis && 'ResizeObserver' in window) {
+    const el = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    let boy = document.documentElement.scrollHeight;
+    const ro = new ResizeObserver(() => { const y = document.documentElement.scrollHeight; if (y === boy) return; boy = y; varis.scrollIntoView({ behavior: 'auto', block: 'start' }); });
+    const birak = () => { ro.disconnect(); el.forEach((t) => window.removeEventListener(t, birak, true)); };
+    ro.observe(document.body);
+    el.forEach((t) => window.addEventListener(t, birak, { capture: true, passive: true }));
+    setTimeout(birak, 5000);
+  }
+
   G.ders = { open, close, goTo };
 })();
