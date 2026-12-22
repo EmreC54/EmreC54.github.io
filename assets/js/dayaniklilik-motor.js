@@ -78,12 +78,12 @@
   const butce = (oran, tavan) => { let j = tavan; return { istek() { j = Math.min(tavan, j + oran); }, al() { if (j < 1) return false; j--; return true; } }; };
 
   // ------------------------------------------------------------------ istemci + sunucu
-  // o: { sure (sn), hiz (istek/sn), isci, is (ms), donma: [a,b], kapali: [a,b], yavas: [a,b,kat], hata: oran, iptal: bool }
+  // o: { sure (sn), hiz (istek/sn), isci, is (ms), donma: [a,b], kapali: [a,b], yavas: [a,b,kat], hata: oran, iptal: bool, hedef: ms (bundan geç biten başarı sayılmaz) }
   // b: { toplam, sinir (ms, 0 = yok), yeniden: { sayi, tur, taban }, butce: { oran, tavan }, devre: { oran, enAz, pencere, mola } }
   function boruCalistir(o, b, tohum) {
     const O = olaylar(), rg = rastgele(tohum), rs = rastgele(tohum * 31 + 7), ri = rastgele(tohum * 17 + 3), N = o.sure;
     const dizi = () => new Float64Array(N);
-    const gelen = dizi(), istek = dizi(), basari = dizi(), iyi = dizi(), bekle = dizi(), kacBitti = dizi();
+    const gelen = dizi(), istek = dizi(), basari = dizi(), bekle = dizi(), kacBitti = dizi(), HEDEF = o.hedef || Infinity;
     const D = b.devre ? devreKesici(b.devre, O) : null, B = b.butce ? butce(b.butce.oran, b.butce.tavan) : null;
     const s = { istek: 0, basari: 0, cagri: 0, islenen: 0, cift: 0, bosa: 0, red: 0, redSaglam: 0, toplamAsimi: 0 }, sureler = [];
     const icinde = (a, t) => !!a && t >= a[0] * 1000 && t < a[1] * 1000;
@@ -134,9 +134,9 @@
     function bitir(q, ok) {
       if (q.bitti) return;
       q.bitti = true;
-      const sn = Math.floor(q.t / 1000), t = O.simdi(), bt = Math.floor(t / 1000);
+      const sn = Math.floor(q.t / 1000), t = O.simdi();
       sureler.push(t - q.t); bekle[sn] += t - q.t; kacBitti[sn]++;
-      if (ok) { s.basari++; basari[sn]++; if (bt < N) iyi[bt]++; }
+      if (ok && t - q.t <= HEDEF) { s.basari++; basari[sn]++; }
     }
     (function gelis(t) {
       if (t >= N * 1000) return;
@@ -153,7 +153,7 @@
     const son = Math.max(o.donma ? o.donma[1] : 0, o.kapali ? o.kapali[1] : 0, o.yavas ? o.yavas[1] : 0);
     let toparlanma = null;
     if (son) for (let i = son; i + 5 <= N; i++) { let k = 0, a = 0; for (let j = i; j < i + 5; j++) { k += istek[j]; a += basari[j]; } if (a / k >= 0.95) { toparlanma = i - son; break; } }
-    return Object.assign(s, { gelen, istekSn: istek, basariSn: basari, iyiSn: iyi, bekleSn: bekle.map((x, i) => (kacBitti[i] ? x / kacBitti[i] : 0)), p50: yuzdelik(sureler, .5), p95: yuzdelik(sureler, .95), p99: yuzdelik(sureler, .99), toparlanma, devre: D ? D.gecmis.map(([t, d]) => [t / 1000, d]) : null });
+    return Object.assign(s, { gelen, istekSn: istek, basariSn: basari, bekleSn: bekle.map((x, i) => (kacBitti[i] ? x / kacBitti[i] : 0)), p50: yuzdelik(sureler, .5), p95: yuzdelik(sureler, .95), p99: yuzdelik(sureler, .99), toparlanma, devre: D ? D.gecmis.map(([t, d]) => [t / 1000, d]) : null });
   }
 
   // ------------------------------------------------------------------ bekleme: süre sınırı mı, yedek istek mi?
@@ -231,7 +231,7 @@
     bekleme: (a) => beklemeCalistir(a, a.tohum),
     bolme: ({ sinir, trafik, tohum }) => ({ olay: HAVUZ.ariza, sonuc: [0, 20].map((bolme) => bolmeCalistir({ sinir: sinir * 1000, trafik, bolme }, tohum)) }),
     boru({ senaryo, sinir, yeniden, devre, toplam, tohum }) {
-      const o = { sure: 180, hiz: 100, isci: 16, is: 80 };
+      const o = { sure: 180, hiz: 100, isci: 16, is: 80, hedef: 3000 };
       if (senaryo === 'gecici') o.hata = 0.03; else if (senaryo === 'yavas') o.yavas = [40, 80, 20]; else if (senaryo === 'kapali') o.kapali = [40, 80]; else o.donma = DONMA;
       const Y = { hemen: { sayi: 3, tur: 'hemen' }, ustel: YENI }, b = { sinir: sinir * 1000, toplam: toplam * 1000, yeniden: Y[yeniden] || null, devre: devre === 'yok' ? null : devre === 'hassas' ? VARSAYILAN : { oran: 0.5, enAz: 20, pencere: 10000, mola: 5000 } };
       const S = { ciplak: { sinir: 100000 }, senin: b, standart: { toplam: 30000, sinir: 10000, yeniden: { sayi: 3, tur: 'ustel', taban: 2000 }, devre: VARSAYILAN } };

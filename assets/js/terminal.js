@@ -66,7 +66,7 @@
     };
   }
   let posts = null;
-  const loadPosts = () => (posts ? Promise.resolve(posts) : fetch(ROOT() + 'posts/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => (posts = (j.posts || []).filter((p) => !p.draft).sort((a, b) => (a.date < b.date ? 1 : -1)))).catch(() => (posts = [])));
+  const loadPosts = () => (posts ? Promise.resolve(posts) : fetch(ROOT() + 'posts/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => (posts = (j.posts || []).filter((p) => !p.draft).sort((a, b) => (b.date > a.date) - (b.date < a.date)))).catch(() => (posts = [])));
 
   // =================================================================== HEDEFLER (open / cd)
   const TARGETS = {

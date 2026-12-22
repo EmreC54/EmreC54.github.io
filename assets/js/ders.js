@@ -203,7 +203,9 @@
     };
     const ac = (yol) => yukle().then((l) => l.ac(yol, true)).catch(() => {});
     const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); yukle().catch(() => {}); } }, { rootMargin: '900px 0px' });
-    io.observe(labEl);
+    // Yükleme bittikten biraz sonra gözle: API'de üstteki belge sonradan geliyor, o gelene kadar laboratuvar olduğundan yukarıda durur
+    const gozle = () => setTimeout(() => io.observe(labEl), 700);
+    if (document.readyState === 'complete') gozle(); else window.addEventListener('load', gozle, { once: true });
     document.addEventListener('garage:ders', (e) => { const d = e.detail || {}; if (d.olay === 'lab') ac(d.arg); });
     const adresten = () => { const m = /^#lab-([\w:.-]+)$/.exec(location.hash); if (m) ac(m[1]); };
     window.addEventListener('hashchange', adresten); adresten();

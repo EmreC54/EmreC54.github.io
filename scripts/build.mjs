@@ -82,6 +82,7 @@ function parseFrontmatter(text) {
 }
 const postBodies = {};
 let posts = [];
+const saat = {};   // isteğe bağlı saat: "11:30" — aynı gün yazılan iki kaydın sırasını belirler (yalnız sıralamada kullanılır)
 const mdFiles = existsSync('posts') ? readdirSync('posts').filter((f) => f.endsWith('.md') && !f.startsWith('_') && f !== 'README.md') : [];
 for (const f of mdFiles) {
   const slug = f.replace(/\.md$/, '');
@@ -90,7 +91,7 @@ for (const f of mdFiles) {
   const d = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v == null ? v : String(v).slice(0, 10));
   posts.push({ slug, title: data.title != null ? String(data.title) : '', date: d(data.date), summary: data.summary != null ? String(data.summary) : '',
     tags: Array.isArray(data.tags) ? data.tags.map(String) : (data.tags ? [String(data.tags)] : []), ...(data.updated ? { updated: d(data.updated) } : {}), ...(data.draft ? { draft: true } : {}) });
-  postBodies[slug] = body;
+  postBodies[slug] = body; saat[slug] = data.saat != null ? String(data.saat) : '';
 }
 const slugs = new Set();
 posts.forEach((p) => {
@@ -102,9 +103,10 @@ posts.forEach((p) => {
   if (p.updated != null && (!/^\d{4}-\d{2}-\d{2}$/.test(p.updated) || Number.isNaN(Date.parse(p.updated)))) err(`${at}: updated YYYY-AA-GG biçiminde olmalı`);
   if (!p.summary) warn(`${at}: summary yok — listede ve RSS'te özet görünmez`);
 });
-posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+const yeniOnce = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || saat[b.slug].localeCompare(saat[a.slug]);
+posts.sort(yeniOnce);
 const postsIndexJson = JSON.stringify({ _not: 'Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.', posts }, null, 2) + '\n';
-const live = posts.filter((p) => !p.draft && p.slug && p.date).sort((a, b) => (a.date < b.date ? 1 : -1));
+const live = posts.filter((p) => !p.draft && p.slug && p.date);
 
 // ------------------------------------------------------------------ 2. İç bağlantılar
 const files = walk(ROOT);
@@ -244,7 +246,9 @@ const BLOCKS = {
     const tags = Array.from(new Set(live.flatMap((p) => p.tags || []))).sort((a, b) => a.localeCompare(b, 'tr'));
     return tags.length ? '<button type="button" class="tag" data-tag="" aria-pressed="true" data-en="all">tümü</button>' +
       tags.map((t) => '<button type="button" class="tag" data-tag="' + ce(t) + '" aria-pressed="false">#' + ce(t) + '</button>').join('') : '';
-  }
+  },
+  // Kayıtlar gelene kadar listenin yeri ayrılsın: alttaki "Garaj günlüğü" önce görünüp sonra aşağı kaçmasın (CLS)
+  liste_yeri: () => '<i class="post-yer" style="--n:' + Math.max(1, live.length) + '" aria-hidden="true"></i>'
 };
 function applyContent(html, file) {
   if (!ICERIK) return html;

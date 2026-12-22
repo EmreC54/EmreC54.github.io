@@ -69,7 +69,7 @@
     // ---------------------------------------------------------------- çizgi grafiği
     // Üstte gezinince (ya da ok tuşlarıyla) dikey imleç ve ipucu; seri adları çizginin ucunda. g: { seriler: [{ ad, renk, v, uc }], x(i),
     // ters(v), xMax, xAdim + xEt | xIsaret: [[v, ad]], yMax, yAdim, yEt, deger, baslik, ad, H, sag, bant + bantAd, ref: { v, ad },
-    // serit: [{ a, b, tur, ad }] (durum şeridi), sec(i) }. Dönen nesne başka bir grafikle eşlenebilir: a.es.push(b) → imleç ikisinde birlikte gezer.
+    // serit: [{ a, b, tur, ad }] + seritAd (durum şeridi; seritInce: ince çizilecek tür), sec(i) }. Dönen nesne başka bir grafikle eşlenebilir: a.es.push(b) → imleç ikisinde birlikte gezer.
     function cizgi(kutu, g, canli) {
       const svg = $('svg', kutu), tip = $('.ts-tip', kutu), W = Math.max(460, Math.round(kutu.clientWidth || 900)), H = g.H || 250, L = 50, R = g.sag || 118, U = g.serit ? 44 : 18, A = 30;
       const X = (v) => L + (W - L - R) * v / g.xMax, Y = (v) => U + (H - U - A) * (1 - Math.min(v, g.yMax) / g.yMax);
@@ -78,7 +78,8 @@
       for (let v = 0; v <= g.yMax + 1e-9; v += g.yAdim) h += '<line class="lab-iz" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="lab-ax" x="' + (L - 8) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + esc(g.yEt(v)) + '</text>';
       const isaret = g.xIsaret || (() => { const l = []; for (let v = 0; v <= g.xMax + 1e-9; v += g.xAdim) l.push([v, g.xEt(v)]); return l; })();
       isaret.forEach(([v, ad]) => { h += (g.xIsaret ? '<line class="lab-iz" x1="' + X(v).toFixed(1) + '" x2="' + X(v).toFixed(1) + '" y1="' + U + '" y2="' + (H - A) + '"/>' : '') + '<text class="lab-ax" x="' + X(v).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(ad) + '</text>'; });
-      if (g.serit) g.serit.forEach((s) => { const x0 = X(s.a), w = Math.max(1.5, X(s.b) - x0 - 1); h += '<rect class="lab-s ' + s.tur + '" x="' + x0.toFixed(1) + '" y="23" width="' + w.toFixed(1) + '" height="14" rx="2"/>' + (w > s.ad.length * 6.6 + 8 ? '<text class="lab-st ' + s.tur + '" x="' + (x0 + 5).toFixed(1) + '" y="33.5">' + esc(s.ad) + '</text>' : ''); });
+      if (g.serit) g.serit.forEach((s) => { const x0 = X(s.a), w = Math.max(1.5, X(s.b) - x0 - 1); const ince = s.tur === g.seritInce; h += '<rect class="lab-s ' + s.tur + '" x="' + x0.toFixed(1) + '" y="' + (ince ? 28 : 23) + '" width="' + w.toFixed(1) + '" height="' + (ince ? 4 : 14) + '" rx="2"/>' + (!ince && w > s.ad.length * 6.6 + 8 ? '<text class="lab-st ' + s.tur + '" x="' + (x0 + 5).toFixed(1) + '" y="33.5">' + esc(s.ad) + '</text>' : ''); });
+      if (g.serit) h += '<text class="lab-ax" x="' + (L - 8) + '" y="33.5" text-anchor="end">' + esc(g.seritAd) + '</text>';
       if (g.ref) h += '<line class="lab-ref" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g.ref.v).toFixed(1) + '" y2="' + Y(g.ref.v).toFixed(1) + '"/><text class="lab-reft" x="' + (L + 7) + '" y="' + (Y(g.ref.v) - 6).toFixed(1) + '">' + esc(g.ref.ad) + '</text>';
       const uc = g.seriler.map((s) => ({ s, y: Y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
       for (let k = 1; k < uc.length; k++) uc[k].y = Math.max(uc[k].y, uc[k - 1].y + 17);

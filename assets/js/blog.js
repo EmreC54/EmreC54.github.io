@@ -13,7 +13,7 @@
     if (!indexP) {
       indexP = fetch('posts/index.json', { cache: 'no-cache' })
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then((j) => (j.posts || []).filter((p) => !p.draft).sort((a, b) => (a.date < b.date ? 1 : -1)));
+        .then((j) => (j.posts || []).filter((p) => !p.draft).sort((a, b) => (b.date > a.date) - (b.date < a.date)));
     }
     return indexP;
   }

@@ -2,6 +2,18 @@
   "_not": "Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.",
   "posts": [
     {
+      "slug": "dayaniklilik-laboratuvari",
+      "title": "10 saniyelik arıza neden bitmiyor? Dayanıklılık laboratuvarı",
+      "date": "2026-12-22",
+      "summary": "API sayfasına bir dayanıklılık laboratuvarı kurdum: yeniden deneme, devre kesici, süre sınırı, yedek istek ve bölme. Polly’nin davranışını kaynak kodundan alıp on binlerce istekle ölçtüm. En şaşırtıcı sonuç: üstel geri çekilme, yeniden deneme fırtınasını durdurmuyor.",
+      "tags": [
+        "dotnet",
+        "dayaniklilik",
+        "simulasyon",
+        "performans"
+      ]
+    },
+    {
       "slug": "onbellek-laboratuvari",
       "title": "Önbellek laboratuvarı: tek isteğin gösteremediği dört şey",
       "date": "2026-12-22",
