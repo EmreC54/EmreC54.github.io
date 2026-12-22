@@ -1018,6 +1018,7 @@ html[data-explain="basit"] .x-teknik, html[data-explain="teknik"] .x-basit { dis
 
 /* v7.1 düzeltme — içerik yüklenirken yer ayır (CLS): seyir defteri listesi ve etiketler, garaj durum paneli */
 .post-list.is-loading { min-height: 188px; }
+.post-yer { display: block; height: calc(var(--n, 1) * 190px); }
 /* display:flex şart: boş etiket çubuğu .tag-filter:empty kuralıyla gizli; gizliyken min-height yer ayırmaz ve çubuk gelince liste aşağı kayar */
 .blog:has(.post-list.is-loading) .tag-filter:empty { display: flex; min-height: 36px; }
 @media (max-width: 629px) { .post-list.is-loading { min-height: 206px; } }

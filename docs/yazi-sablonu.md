@@ -7,6 +7,7 @@ tags:
   - dotnet
 # draft: true      # yazıyı gizlemek için başındaki # işaretini sil
 # updated: 2026-12-05   # güncellediğinde
+# saat: "11:30"   # aynı gün iki yazı varsa hangisinin üstte duracağını belirler
 ---
 
 Giriş paragrafı: Bu yazıda neyi anlatacağını bir iki cümleyle söyle.

@@ -144,12 +144,12 @@
     { id: 'garaj', href: 'garaj.html', icon: 'garage', t: ['Garaj', 'Garage'], s: ['Dört kapı, ana sayfa', 'Four doors, main page'], k: 'ana home kapi door' },
     { id: 'hakkimda', href: 'hakkimda.html', icon: 'user', t: ['Hakkımda', 'About'], s: ['Kim olduğum, deneyim, eğitim', 'Who I am, experience, education'], k: 'about whoami deneyim egitim' },
     { id: 'takim-cantasi', href: 'takim-cantasi.html', icon: 'toolbox', t: ['Takım Çantası', 'Toolbox'], s: ['Kullandığım teknolojiler', 'Technologies I use'], k: 'skills yetenek stack dotnet redis' },
-    { id: 'sema', href: 'sema.html', icon: 'blueprint', t: ['Şema: bir isteğin yolculuğu', 'Blueprint: a request’s journey'], s: ['Önbellek, veritabanı ve izleme simülasyonu', 'Cache, database and observability simulation'], k: 'mimari architecture cache onbellek simulasyon redis mssql mongo' },
+    { id: 'sema', href: 'sema.html', icon: 'blueprint', t: ['Şema: bir isteğin yolculuğu', 'Blueprint: a request’s journey'], s: ['Önbellek, veritabanı ve izleme simülasyonu', 'Cache, database and observability simulation'], k: 'mimari architecture cache onbellek simulasyon redis mssql mongo laboratuvar lab lru lfu ttl' },
     { id: 'seyir-defteri', href: 'seyir-defteri.html', icon: 'book', t: ['Seyir Defteri', 'Logbook'], s: ['Notlar ve yazılar', 'Notes and posts'], k: 'blog yazi post' },
     { id: 'iletisim', href: 'iletisim.html', icon: 'intercom', t: ['İletişim', 'Contact'], s: ['E-posta, GitHub, LinkedIn, ziyaretçi defteri', 'Email, GitHub, LinkedIn, guestbook'], k: 'mail contact guestbook ziyaretci' },
     { id: 'kontrol-odasi', href: 'kontrol-odasi.html', icon: 'gauge', t: ['Kontrol Odası', 'Control Room'], s: ['Bu sitenin canlı metrikleri ve logları', 'Live metrics and logs of this site'], k: 'metrics metrik grafana prometheus graylog log telemetri' },
-    { id: 'veri-odasi', href: 'veri-odasi.html', icon: 'db', t: ['Veri Odası: SQL ve MongoDB', 'Data Room: SQL and MongoDB'], s: ['Sitenin verisini sorgula', 'Query the site’s data'], k: 'veri data sql mongo mongodb sorgu query veritabani database select join aggregate' },
-    { id: 'api', href: 'api.html', icon: 'api', t: ['API: gerçek JSON uçları', 'API: real JSON endpoints'], s: ['Swagger tarzı belge, dene düğmesi', 'Swagger-style docs, try it'], k: 'api json swagger openapi rest curl endpoint uc' },
+    { id: 'veri-odasi', href: 'veri-odasi.html', icon: 'db', t: ['Veri Odası: SQL ve MongoDB', 'Data Room: SQL and MongoDB'], s: ['Sitenin verisini sorgula', 'Query the site’s data'], k: 'veri data sql mongo mongodb sorgu query veritabani database select join aggregate laboratuvar lab dizin index' },
+    { id: 'api', href: 'api.html', icon: 'api', t: ['API: gerçek JSON uçları', 'API: real JSON endpoints'], s: ['Swagger tarzı belge ve dayanıklılık laboratuvarı', 'Swagger-style docs and the resilience lab'], k: 'api json swagger openapi rest curl endpoint uc laboratuvar lab dayaniklilik resilience polly retry timeout bulkhead' },
     { id: 'durum', href: 'durum.html', icon: 'pulse', t: ['Durum', 'Status'], s: ['Site çalışıyor mu? Son 30 günün kontrolleri ve olayları', 'Is the site up? The last 30 days of checks and incidents'], k: 'status durum uptime sağlık health olay incident kontrol smoke' },
     { id: 'sozluk', href: 'sozluk.html', icon: 'kitap', t: ['Sözlük', 'Glossary'], s: ['Yazılım terimleri: Türkçesi, İngilizcesi, tanımı', 'Software terms: Turkish, English, definition'], k: 'sozluk glossary terim term sozcuk kelime word tanim definition ingilizce english' },
     { id: 'kur', href: 'kur.html', icon: 'garage', t: ['Garajını kur', 'Build your garage'], s: ['Bu siteyi kendi bilgilerinle kendi siten yap', 'Turn this site into your own'], k: 'kur build sablon template kopya copy kendi own site garaj yap olustur create' },
@@ -183,7 +183,7 @@
   let postsCache = null;
   function loadPosts() {
     if (postsCache) return Promise.resolve(postsCache);
-    const src = G.blog ? G.blog.list() : fetch('posts/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => (j.posts || []).filter((p) => !p.draft).sort((a, b) => (a.date < b.date ? 1 : -1)));
+    const src = G.blog ? G.blog.list() : fetch('posts/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => (j.posts || []).filter((p) => !p.draft).sort((a, b) => (b.date > a.date) - (b.date < a.date)));
     return src.then((p) => (postsCache = p)).catch(() => (postsCache = []));
   }
   // Dersler ve sözlük terimleri (build_pages üretir: assets/data/ogren.json): yalnızca bir şey aranınca listelenir

@@ -10,6 +10,7 @@
   if (!G) return;
   const $ = (s, r) => (r || document).querySelector(s);
   const reduce = () => G.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VTAG = ((((document.currentScript && document.currentScript.src) || '').match(/\?v=[\w.-]+/)) || [''])[0];
 
   // ------------------------------------------------------------------ çekmece
   let drawer = null, opener = null, current = null;
@@ -185,6 +186,44 @@
   document.addEventListener('focusin', (e) => { const a = e.target.closest && e.target.closest('a.terim'); if (a) showTip(a); else if (tipFor) hideTip(true); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tip && tip.classList.contains('on')) { hideTip(true); e.stopPropagation(); } }, true);
   window.addEventListener('scroll', () => { if (tipFor) hideTip(true); }, { passive: true, capture: true });
+
+  // ------------------------------------------------------------------ laboratuvar (<section class="lab" data-lab="onbellek">)
+  // Ortak kabuk (lab.js) ve deneyler (<data-lab>.js) sayfa açılışında indirilmez: bölüme yaklaşınca, bir dersin "Burada dene"
+  // düğmesiyle ya da adresle (#lab-tahliye:tarama) yüklenir.
+  const labEl = document.querySelector('.lab[data-lab]');
+  if (labEl) {
+    const betik = (f) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = (document.body.dataset.root || '') + 'assets/js/' + f + '.js' + VTAG; s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s); });
+    let p = null;
+    const yukle = () => {
+      if (!p) {
+        p = Promise.all(['lab', labEl.dataset.lab].map(betik)).then(() => { if (!G.lab) throw new Error('lab'); return G.lab; });
+        p.catch(() => { p = null; G.toast(G.t('Laboratuvar yüklenemedi', 'The lab failed to load'), 'zap'); });
+      }
+      return p;
+    };
+    const ac = (yol) => yukle().then((l) => l.ac(yol, true)).catch(() => {});
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); yukle().catch(() => {}); } }, { rootMargin: '900px 0px' });
+    // Yükleme bittikten biraz sonra gözle: API'de üstteki belge sonradan geliyor, o gelene kadar laboratuvar olduğundan yukarıda durur
+    const gozle = () => setTimeout(() => io.observe(labEl), 700);
+    if (document.readyState === 'complete') gozle(); else window.addEventListener('load', gozle, { once: true });
+    document.addEventListener('garage:ders', (e) => { const d = e.detail || {}; if (d.olay === 'lab') ac(d.arg); });
+    const adresten = () => { const m = /^#lab-([\w:.-]+)$/.exec(location.hash); if (m) ac(m[1]); };
+    window.addEventListener('hashchange', adresten); adresten();
+  }
+
+  // ------------------------------------------------------------------ adresle gelinen yer yerinde kalsın
+  // #ders-…, #lab-… ya da bir bölüm: üstteki içerik sonradan gelip sayfayı uzatınca (API'nin belgesi) hedef aşağı kaçıyordu.
+  // Ziyaretçi sayfaya dokunana kadar, en çok 5 sn, sayfa her uzadığında hedefe yeniden dönülür.
+  const adres = decodeURIComponent(location.hash.slice(1)), varis = !adres ? null : /^lab-/.test(adres) ? labEl : document.getElementById(adres);
+  if (varis && 'ResizeObserver' in window) {
+    const el = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    let boy = document.documentElement.scrollHeight;
+    const ro = new ResizeObserver(() => { const y = document.documentElement.scrollHeight; if (y === boy) return; boy = y; varis.scrollIntoView({ behavior: 'auto', block: 'start' }); });
+    const birak = () => { ro.disconnect(); el.forEach((t) => window.removeEventListener(t, birak, true)); };
+    ro.observe(document.body);
+    el.forEach((t) => window.addEventListener(t, birak, { capture: true, passive: true }));
+    setTimeout(birak, 5000);
+  }
 
   G.ders = { open, close, goTo };
 })();

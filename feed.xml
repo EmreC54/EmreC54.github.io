@@ -8,6 +8,17 @@
     <language>tr</language>
     <lastBuildDate>Tue, 22 Dec 2026 06:00:00 GMT</lastBuildDate>
     <item>
+      <title>10 saniyelik arıza neden bitmiyor? Dayanıklılık laboratuvarı</title>
+      <link>https://emrec54.github.io/yazi/dayaniklilik-laboratuvari.html</link>
+      <guid isPermaLink="false">https://emrec54.github.io/posts/dayaniklilik-laboratuvari</guid>
+      <pubDate>Tue, 22 Dec 2026 06:00:00 GMT</pubDate>
+      <category>dotnet</category>
+      <category>dayaniklilik</category>
+      <category>simulasyon</category>
+      <category>performans</category>
+      <description>API sayfasına bir dayanıklılık laboratuvarı kurdum: yeniden deneme, devre kesici, süre sınırı, yedek istek ve bölme. Polly’nin davranışını kaynak kodundan alıp on binlerce istekle ölçtüm. En şaşırtıcı sonuç: üstel geri çekilme, yeniden deneme fırtınasını durdurmuyor.</description>
+    </item>
+    <item>
       <title>Önbellek laboratuvarı: tek isteğin gösteremediği dört şey</title>
       <link>https://emrec54.github.io/yazi/onbellek-laboratuvari.html</link>
       <guid isPermaLink="false">https://emrec54.github.io/posts/onbellek-laboratuvari</guid>
