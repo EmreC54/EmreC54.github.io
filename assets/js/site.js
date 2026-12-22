@@ -225,7 +225,8 @@
     garage_sim_cache_misses_total: ['counter', 'Şema simülasyonu: önbellek ıskası', 'Blueprint simulation: cache misses'],
     garage_sim_request_duration_seconds: ['histogram', 'Şema simülasyonu: istek süresi', 'Blueprint simulation: request duration'],
     garage_sim_breaker_open_total: ['counter', 'Şema simülasyonu: devre kesicinin açılma sayısı', 'Blueprint simulation: circuit breaker trips'],
-    garage_lessons_opened_total: ['counter', 'Açılan ders (ders kartı ya da çekmece)', 'Lessons opened (card or drawer)']
+    garage_lessons_opened_total: ['counter', 'Açılan ders (ders kartı ya da çekmece)', 'Lessons opened (card or drawer)'],
+    garage_lab_runs_total: ['counter', 'Laboratuvarda çalıştırılan deney', 'Lab experiments run']
   };
   let T = store.json(TKEY, true);
   if (!T || !T.c) T = { since: Date.now(), c: {}, g: {}, h: {}, logs: [], views: [] };

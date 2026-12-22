@@ -23,6 +23,7 @@
     ['#bp', ['assets/js/sema.js', 'assets/css/sema.css'], ['cache-aside simülasyonu · Polly · tek uçuş · 429', 'cache-aside simulation · Polly · single-flight · 429']],
     ['.bp-panels', ['assets/js/sema.js'], ['Redis TTL · Grafana · Graylog (GELF)', 'Redis TTL · Grafana · Graylog (GELF)']],
     ['#trace', ['assets/js/sema.js'], ['iz zaman çizelgesi (span’ler)', 'trace timeline (spans)']],
+    ['#onbellekLab', ['assets/js/onbellek.js', 'assets/js/onbellek-motor.js', 'assets/css/lab.css'], ['deneyler bir Web Worker’da · Redis’in LRU / LFU yöntemi', 'experiments in a Web Worker · Redis’s own LRU / LFU method']],
     ['#dash .dgrid.stats', ['assets/js/kontrol.js', 'assets/js/site.js'], ['Web Vitals · Navigation Timing', 'Web Vitals · Navigation Timing']],
     ['#wfPanel', ['assets/js/kontrol.js'], ['Resource Timing şelalesi', 'Resource Timing waterfall']],
     ['.dgrid.logs', ['assets/js/kontrol.js', 'assets/js/site.js'], ['Graylog sözdizimi ayrıştırıcısı · histogram', 'Graylog query parser · histogram']],

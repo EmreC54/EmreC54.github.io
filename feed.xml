@@ -6,7 +6,18 @@
     <atom:link href="https://emrec54.github.io/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Backend, önbellekleme, loglama ve izleme üzerine notlar.</description>
     <language>tr</language>
-    <lastBuildDate>Mon, 21 Dec 2026 06:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 06:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Önbellek laboratuvarı: tek isteğin gösteremediği dört şey</title>
+      <link>https://emrec54.github.io/yazi/onbellek-laboratuvari.html</link>
+      <guid isPermaLink="false">https://emrec54.github.io/posts/onbellek-laboratuvari</guid>
+      <pubDate>Tue, 22 Dec 2026 06:00:00 GMT</pubDate>
+      <category>redis</category>
+      <category>onbellek</category>
+      <category>simulasyon</category>
+      <category>performans</category>
+      <description>Şema’nın altına bir önbellek laboratuvarı kurdum: yazma stratejileri, LRU ile LFU, bayat veri ve aynı anda dolan TTL’ler. Tahliyeyi Redis’in yöntemiyle yazdım, sayacını Redis belgeleriyle karşılaştırdım. Ölçünce çıkanlar bazen beklediğimin tersiydi.</description>
+    </item>
     <item>
       <title>Veri Odası: tarayıcıda gerçek bir SQLite</title>
       <link>https://emrec54.github.io/yazi/veri-odasi-sqlite.html</link>

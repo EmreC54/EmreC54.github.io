@@ -2,10 +2,13 @@
 // Cache-aside deseninin canlı simülasyonu: İstemci → API → Redis (isabet/ıska) → MSSQL / MongoDB,
 // loglar Graylog'a itilir, metrikler Prometheus tarafından çekilir ve Grafana'da çizilir.
 // Süreler temsilidir; önbellek terminaldeki redis-cli ile ortaktır (G.redis), metrikler /metrics'te görünür.
+// Yazma (PUT) üç stratejiyle canlandırılabilir: cache-aside (varsayılan), write-through, write-behind. Sayfanın altındaki
+// Önbellek laboratuvarı (onbellek.js + onbellek-motor.js) yaklaşınca buradan yüklenir.
 (function () {
   'use strict';
   const G = window.GARAGE;
   const $ = (s, r) => (r || document).querySelector(s);
+  const VTAG = ((((document.currentScript && document.currentScript.src) || '').match(/\?v=[\w.-]+/)) || [''])[0];
   const bp = $('#bp'); if (!bp) return;
   const grid = $('.bp-grid', bp), svg = $('.bp-svg', bp);
   const NS = 'http://www.w3.org/2000/svg';
@@ -56,7 +59,7 @@
   // Yeniden deneme (Polly): geçici hatada en çok 3 kez, üstel geri çekilme + jitter. Hız sınırı: token bucket (10 jeton, saniyede 2).
   const RETRY = { max: 3, base: 80 }, RL = { cap: 10, rate: 2 };
   const S = {
-    method: 'GET', flaky: false, retry: false, sf: false, rl: false, flights: {}, traces: [], pinned: null, bucket: { tokens: RL.cap, at: Date.now() },
+    method: 'GET', write: 'aside', wb: [], flaky: false, retry: false, sf: false, rl: false, flights: {}, traces: [], pinned: null, bucket: { tokens: RL.cap, at: Date.now() },
     cb: false, br: { mssql: newBreaker(), mongo: newBreaker() },
     route: 'users', idMode: 'fixed', ttl: 30, slow: false, down: false, selected: 'api',
     lat: [], counts: { req: 0, hit: 0, miss: 0, err: 0, mssql: 0, mongo: 0, mssqlMs: 0, mongoMs: 0, logs: 0, retries: 0, coalesced: 0, limited: 0 },
@@ -263,10 +266,23 @@
       ping('api', 'fail'); badge('api', 'err', '429');
       steps.push({ k: 'rl', ms: 0.4, retryAfter: ra }); sp('rate limit: 429', 'api', 0.4, { err: true });
       G.metrics.inc('garage_sim_rate_limited_total', {});
+    } else if (method === 'PUT' && S.write === 'behind') {
+      // 2a) write-behind: yalnız Redis'e yazılır ve kuyruğa eklenir; veritabanı arka planda, toplu güncellenir (bosalt)
+      const w = t.set + t.cache;
+      await travel('api-redis', false, 'hit', vis(w));
+      G.redis.set(key, route.value(id), 0);   // TTL yok: veritabanına inmeden silinmesin
+      S.wb.push({ key, route: S.route, id }); wbPlanla();
+      ping('redis'); badge('redis', 'hit', 'SET');
+      steps.push({ k: 'wb', ms: w, key }); sp('SET ' + key + ' + XADD write-queue', 'redis', w);
     } else if (method === 'PUT') {
-      // 2) yazma: önce veritabanı, sonra önbellekteki kopya silinir (cache invalidation)
+      // 2b) yazma: önce veritabanı; sonra önbellekteki kopya silinir (cache-aside) ya da yenilenir (write-through)
       const ok = await dbCall('write');
-      if (ok) {
+      if (ok && S.write === 'through') {
+        await travel('api-redis', false, 'hit', vis(t.set));
+        G.redis.set(key, route.value(id), S.ttl);
+        ping('redis'); badge('redis', 'hit', 'SET');
+        steps.push({ k: 'wt', ms: t.set, key, ttl: S.ttl }); sp('SET ' + key + ' EX ' + S.ttl, 'redis', t.set);
+      } else if (ok) {
         await travel('api-redis', false, '', vis(t.set));
         const existed = G.redis.del(key) > 0;
         ping('redis'); badge('redis', 'miss', 'DEL');
@@ -314,7 +330,8 @@
     travel('api-graylog', false, 'obs', 420).then(() => ping('graylog'));
     const level = status >= 500 ? 'ERROR' : status === 429 || total > 250 ? 'WARN' : 'INFO';
     const gelf = { version: '1.1', host: 'api-01', short_message: method + ' ' + path + ' ' + status + ' ' + total.toFixed(1) + 'ms', timestamp: +(Date.now() / 1000).toFixed(3), level: { INFO: 6, WARN: 4, ERROR: 3 }[level],
-      _trace_id: trace, _method: method, _route: route.path('{id}'), _status: status, _elapsed_ms: +total.toFixed(2), _cache: method === 'PUT' ? 'DEL' : status === 429 ? null : hit ? 'HIT' : coalesced ? 'COALESCED' : 'MISS', _db: hit || status === 429 ? null : route.db };
+      _trace_id: trace, _method: method, _route: route.path('{id}'), _status: status, _elapsed_ms: +total.toFixed(2), _cache: method === 'PUT' ? { aside: 'DEL', through: 'SET', behind: 'SET' }[S.write] : status === 429 ? null : hit ? 'HIT' : coalesced ? 'COALESCED' : 'MISS', _db: hit || status === 429 || (method === 'PUT' && S.write === 'behind') ? null : route.db };
+    if (method === 'PUT') gelf._write = { aside: 'cache-aside', through: 'write-through', behind: 'write-behind' }[S.write];
     if (attempts > 1) gelf._attempts = attempts;
     if (retries) gelf._retries = retries;
     if (status === 429) gelf._retry_after = steps.find((x) => x.k === 'rl').retryAfter;
@@ -335,9 +352,35 @@
     S.traces.unshift({ id: trace, method, path, status, total, spans, at: Date.now(), hit, coalesced, retries });
     if (S.traces.length > 30) S.traces.pop();
     renderTrace();
-    announce(status + ' · ' + fmt(total) + ' · ' + (status === 429 ? G.t('hız sınırı', 'rate limited') : hit ? G.t('önbellek isabeti', 'cache hit') : status >= 500 ? G.t('hata', 'error') : method === 'PUT' ? G.t('yazıldı, önbellek silindi', 'written, cache invalidated') : G.t('veritabanından', 'from the database')));
+    announce(status + ' · ' + fmt(total) + ' · ' + (status === 429 ? G.t('hız sınırı', 'rate limited') : hit ? G.t('önbellek isabeti', 'cache hit') : status >= 500 ? G.t('hata', 'error') : method === 'PUT' ? { aside: G.t('yazıldı, önbellek silindi', 'written, cache invalidated'), through: G.t('yazıldı, önbellek yenilendi', 'written, cache refreshed'), behind: G.t('Redis’e yazıldı, veritabanı sırada', 'written to Redis, database queued') }[S.write] : G.t('veritabanından', 'from the database')));
     renderStory(); updateStats();
     return { status, hit, coalesced, total };
+  }
+  // write-behind kuyruğu: 1,5 sn'de bir toplu boşalır, aynı kayda yapılan yazmalar birleşir. Veritabanı kapalıysa yazmalar
+  // Redis'te bekler; anahtar veritabanına inmeden silinirse (FLUSH, DEL) o yazma kaybolur: bu desenin bedeli budur.
+  let wbT = 0;
+  const wbPlanla = () => { if (!wbT) wbT = setTimeout(bosalt, 1500); };
+  const wbLog = (level, msg, ek) => { pushLog(level, Object.assign({ version: '1.1', host: 'write-behind', short_message: msg, timestamp: +(Date.now() / 1000).toFixed(3), level: { INFO: 6, WARN: 4, ERROR: 3 }[level] }, ek)); G.log(level.toLowerCase(), 'sim ' + msg, {}); };
+  async function bosalt() {
+    wbT = 0;
+    const kayip = S.wb.filter((x) => !G.redis.exists(x.key));
+    if (kayip.length) {
+      S.wb = S.wb.filter((x) => !kayip.includes(x));
+      wbLog('ERROR', 'write-behind: ' + kayip.length + ' acknowledged write(s) LOST, key removed before reaching the database', { _lost: kayip.length });
+      G.toast(G.t(kayip.length + ' yazma kayboldu: anahtar, veritabanına inmeden silindi', kayip.length + (kayip.length === 1 ? ' write was' : ' writes were') + ' lost: the key was removed before reaching the database'), 'zap');
+    }
+    if (!S.wb.length) { updateStats(); return; }
+    if (S.down) { wbLog('WARN', 'write-behind: database unreachable, ' + S.wb.length + ' write(s) waiting in Redis', { _pending: S.wb.length }); updateStats(); wbT = setTimeout(bosalt, 3000); return; }
+    const parti = S.wb.splice(0);
+    for (const r of new Set(parti.map((x) => x.route))) {
+      const l = parti.filter((x) => x.route === r), anahtar = [...new Set(l.map((x) => x.key))], { db, edge } = ROUTES[r], sure = (db === 'mssql' ? rnd(18, 46) : rnd(10, 30)) * 1.4 * (S.slow ? rnd(7, 11) : 1);
+      await travel(edge, false, 'db', vis(sure)); ping(db); badge(db, 'miss', 'BATCH');
+      S.counts[db]++; S.counts[db + 'Ms'] += sure;
+      G.metrics.inc('garage_sim_db_queries_total', { db, op: 'write', result: 'ok' });
+      anahtar.forEach((k) => G.redis.expire(k, S.ttl));
+      wbLog('INFO', 'write-behind flush: ' + l.length + ' write(s) → ' + anahtar.length + ' row(s) in ' + DBN[db], { _writes: l.length, _rows: anahtar.length, _elapsed_ms: +sure.toFixed(1) });
+    }
+    updateStats();
   }
   function breakerLog(db, state) {
     const DB = { mssql: 'MSSQL', mongo: 'MongoDB' }[db];
@@ -400,7 +443,7 @@
     const set = (k, v) => { $('.node-stat', nodeEl[k]).textContent = v; };
     set('client', G.t('istek: ', 'requests: ') + c.req);
     set('api', (S.inflight ? G.t('işlemde: ', 'in flight: ') + S.inflight + ' · ' : '') + 'p95 ' + (p ? fmt(p) : '—'));
-    set('redis', G.t('anahtar: ', 'keys: ') + G.redis.keys('cache:*').length + ' · ' + G.t('isabet %' + ratio, 'hit ' + ratio + '%'));
+    set('redis', G.t('anahtar: ', 'keys: ') + G.redis.keys('cache:*').length + ' · ' + (S.wb.length ? G.t('kuyruk: ', 'queue: ') + S.wb.length : G.t('isabet %' + ratio, 'hit ' + ratio + '%')));
     ['mssql', 'mongo'].forEach((db) => {
       const br = S.br[db], open = S.cb && br.state === 'open' && Date.now() < br.until;
       const cb = !S.cb ? '' : 'CB\u00a0' + (open ? G.t('AÇIK ', 'OPEN ') + Math.ceil((br.until - Date.now()) / 1000) + G.t('\u00a0sn', 's') : br.state === 'half' || (br.state === 'open') ? G.t('YARI\u00a0AÇIK', 'HALF-OPEN') : G.t('kapalı', 'closed'));
@@ -503,6 +546,8 @@
       if (s.k === 'rl') return '<li><span class="tag-err">429 Too Many Requests</span> — ' + G.t('hız sınırı: jeton kovası boş (10 istek, saniyede 2 dolum). İstek önbelleğe de veritabanına da gitmedi; ', 'rate limit: the token bucket is empty (10 requests, refills 2 per second). The request reached neither the cache nor the database; ') + '<code>Retry-After: ' + s.retryAfter + '</code></li>';
       if (s.k === 'write') return '<li>' + (s.max > 1 ? '<span class="tag-miss">' + G.t('Deneme ', 'Attempt ') + s.attempt + '/' + s.max + '</span> ' : '') + G.t('API → ', 'API → ') + DB[s.db] + ' ' + G.t('(yazma)', '(write)') + ': <code>' + esc(s.q) + '</code> ' + (s.fail ? '→ <span class="tag-err">' + (s.fail === 'timeout' ? G.t('1000 ms zaman aşımı', '1000 ms timeout') : G.t('geçici hata', 'transient error')) + '</span>' : '<span class="ms">' + fmt(s.ms) + '</span>') + '</li>';
       if (s.k === 'del') return '<li>' + G.t('API → Redis: ', 'API → Redis: ') + '<code>DEL ' + esc(s.key) + '</code> — ' + (s.existed ? G.t('eski kopya silindi; sonraki okuma veritabanından taze gelecek.', 'the stale copy was deleted; the next read will come fresh from the database.') : G.t('önbellekte kopya yoktu, silinecek bir şey çıkmadı.', 'there was no cached copy to delete.')) + ' <span class="ms">' + fmt(s.ms) + '</span></li>';
+      if (s.k === 'wt') return '<li>' + G.t('API → Redis: ', 'API → Redis: ') + '<code>SET ' + esc(s.key) + ' … EX ' + s.ttl + '</code> — ' + G.t('önbellek de yenilendi (write-through); sonraki okuma isabet olacak.', 'the cache was refreshed too (write-through); the next read will be a hit.') + ' <span class="ms">' + fmt(s.ms) + '</span></li>';
+      if (s.k === 'wb') return '<li>' + G.t('API → Redis: ', 'API → Redis: ') + '<code>SET ' + esc(s.key) + '</code> + <code>XADD write-queue</code> — ' + G.t('yalnız Redis’e yazıldı (write-behind); veritabanı arka planda, toplu güncellenecek.', 'written only to Redis (write-behind); the database will be updated in the background, in a batch.') + ' <span class="ms">' + fmt(s.ms) + '</span></li>';
       if (s.k === 'sf') return '<li><span class="tag-hit">' + G.t('Tek uçuş', 'Single-flight') + '</span>: ' + G.t('aynı anahtar için yolda bir sorgu vardı; bu istek veritabanına gitmeden onun sonucunu bekledi.', 'a query for the same key was already in flight; this request waited for its result instead of hitting the database.') + ' <span class="ms">' + fmt(s.ms) + '</span></li>';
       if (s.k === 'backoff') return '<li>' + G.t('Polly yeniden deneme: ', 'Polly retry: ') + '<span class="ms">' + fmt(s.ms) + G.t(' bekle (üstel geri çekilme + jitter)', ' wait (exponential backoff + jitter)') + '</span></li>';
       if (s.k === 'cache') return '<li>' + G.t('API → Redis: ', 'API → Redis: ') + '<code>GET ' + esc(s.key) + '</code> → ' + (s.hit ? '<span class="tag-hit">' + G.t('İSABET', 'HIT') + '</span>' : '<span class="tag-miss">' + G.t('ISKA', 'MISS') + '</span>') + ' <span class="ms">' + fmt(s.ms) + '</span></li>';
@@ -599,6 +644,7 @@
       if (S.retry) pol.push('retry ×' + RETRY.max + G.t(' (üstel + jitter)', ' (exponential + jitter)'));
       if (S.cb) pol.push('circuit breaker (' + CB_LIMIT + ' → ' + CB_OPEN_MS / 1000 + G.t(' sn', ' s') + ')');
       if (S.sf) pol.push('single-flight');
+      if (S.write !== 'aside') pol.push({ through: 'write-through', behind: 'write-behind' }[S.write]);
       if (S.rl) pol.push('rate limit ' + RL.cap + ' / ' + RL.rate + G.t('·sn', '/s'));
       if (pol.length) kv.push([G.t('politikalar', 'policies'), pol.join(' · ')]);
       if (S.counts.retries || S.counts.coalesced || S.counts.limited) kv.push([G.t('yeniden deneme / birleşen / 429', 'retries / coalesced / 429'), S.counts.retries + ' / ' + S.counts.coalesced + ' / ' + S.counts.limited]);
@@ -622,7 +668,7 @@
   seg('segRoute', 'route'); seg('segId', 'idMode'); seg('segTtl', 'ttl', Number); seg('segMethod', 'method');
   $('#btnSend').addEventListener('click', () => request());
   $('#btnBurst').addEventListener('click', (e) => { const b = e.currentTarget; b.disabled = true; burst(20).then(() => { b.disabled = false; }); });
-  $('#btnFlush').addEventListener('click', () => { G.redis.keys('cache:*').forEach((k) => G.redis.del(k)); pushLog('WARN', { version: '1.1', host: 'redis-01', short_message: 'FLUSH cache:* (manual)', timestamp: +(Date.now() / 1000).toFixed(3), level: 4 }); renderRedis(); updateStats(); G.toast(G.t('Önbellek boşaltıldı', 'Cache flushed'), 'trash'); });
+  $('#btnFlush').addEventListener('click', () => { G.redis.keys('cache:*').forEach((k) => G.redis.del(k)); if (S.wb.length) { clearTimeout(wbT); setTimeout(bosalt, 300); } pushLog('WARN', { version: '1.1', host: 'redis-01', short_message: 'FLUSH cache:* (manual)', timestamp: +(Date.now() / 1000).toFixed(3), level: 4 }); renderRedis(); updateStats(); G.toast(G.t('Önbellek boşaltıldı', 'Cache flushed'), 'trash'); });
   ['Slow', 'Down', 'Flaky'].forEach((n) => {
     const b = $('#chaos' + n); if (!b) return;
     b.addEventListener('click', () => {
@@ -658,6 +704,57 @@
     G.toast(S.cb ? G.t('Devre kesici açık: veritabanı çökerse istekler beklemeden hata döner', 'Circuit breaker on: if the database fails, requests fail fast instead of waiting') : G.t('Devre kesici kapalı', 'Circuit breaker off'), 'shield');
     updateStats(); renderInspectorStats();
   });
+  // Yazma stratejisi: laboratuvardaki "Şemada izle" seçer; varsayılandan farklıysa PUT'un yanında bir etiket görünür ve kapatılabilir
+  const yazEt = $('#yazmaEtiket');
+  const segBas = (id, v) => { const b = $('#' + id); if (b) b.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === v))); };
+  function yazmaSec(v) {
+    S.write = v;
+    if (yazEt) { yazEt.hidden = v === 'aside'; $('b', yazEt).textContent = { aside: 'cache-aside', through: 'write-through', behind: 'write-behind' }[v]; }
+    updateStats(); renderInspectorStats();
+  }
+  if (yazEt) yazEt.addEventListener('click', () => { yazmaSec('aside'); G.toast(G.t('Yazma stratejisi yeniden cache-aside', 'Write strategy is back to cache-aside'), 'refresh'); });
+  // Önce PUT, sonra GET: yazmanın süresi ve sonraki okumanın isabet mi ıska mı olduğu görünsün
+  let izleniyor = false, izSira = null;
+  async function izle(v) {
+    if (izleniyor) { izSira = v; return; }   // biri oynarken gelen istek sıraya girer (yalnız sonuncusu)
+    izleniyor = true;
+    yazmaSec(v); segBas('segMethod', 'PUT'); S.method = 'PUT';
+    bp.scrollIntoView({ behavior: G.reduce ? 'auto' : 'smooth', block: 'center' });
+    await sleep(G.reduce ? 0 : 650);
+    const w = await request(42, { method: 'PUT' }); await sleep(G.reduce ? 0 : 450);
+    const r = await request(42, { method: 'GET' });
+    const ad = { aside: 'Cache-aside', through: 'Write-through', behind: 'Write-behind' }[v];
+    G.toast(w.status >= 400 ? G.t('Yazma başarısız: veritabanı kapalı ya da dalgalı', 'The write failed: the database is down or flaky')
+      : ad + G.t(': yazma ' + fmt(w.total) + ', sonraki okuma ' + (r.hit ? 'isabet' : 'ıska') + ' (' + fmt(r.total) + ')', ': write ' + fmt(w.total) + ', next read a ' + (r.hit ? 'hit' : 'miss') + ' (' + fmt(r.total) + ')'), 'route');
+    izleniyor = false;
+    if (izSira) { const n = izSira; izSira = null; await sleep(G.reduce ? 0 : 900); izle(n); }
+  }
+  G.sema = { izle };
+
+  // ------------------------------------------------------------------ Önbellek laboratuvarı: yaklaşınca yüklenir
+  const labEl = $('#onbellekLab');
+  let labP = null;
+  function labYukle() {
+    if (!labP) {
+      labP = new Promise((ok, no) => {
+        const sc = document.createElement('script');
+        sc.src = (document.body.dataset.root || '') + 'assets/js/onbellek.js' + VTAG;
+        sc.onload = () => (window.GarageOnbellek ? ok(window.GarageOnbellek) : no(new Error('onbellek.js')));
+        sc.onerror = () => no(new Error('onbellek.js'));
+        document.head.appendChild(sc);
+      });
+      labP.catch(() => { labP = null; G.toast(G.t('Laboratuvar yüklenemedi', 'The lab failed to load'), 'zap'); });
+    }
+    return labP;
+  }
+  const labAc = (yol) => labYukle().then((L) => L.ac(yol, true)).catch(() => {});
+  if (labEl) {
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); labYukle().catch(() => {}); } }, { rootMargin: '900px 0px' });
+    io.observe(labEl);
+    document.addEventListener('garage:ders', (e) => { const d = e.detail || {}; if (d.olay === 'onbellek-lab') labAc(d.arg); else if (d.olay === 'sema-izle') izle(d.arg); });
+    const adresten = () => { const m = /^#lab-([\w:.-]+)$/.exec(location.hash); if (m) labAc(m[1]); };   // paylaşılabilir: sema.html#lab-tahliye:tarama
+    window.addEventListener('hashchange', adresten); adresten();
+  }
   const term = $('#btnRedisCli');
   if (term) term.addEventListener('click', () => G.openTerminal('redis-cli KEYS cache:*'));
   document.addEventListener('keydown', (e) => {
