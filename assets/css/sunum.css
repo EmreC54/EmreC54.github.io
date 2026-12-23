@@ -47,9 +47,10 @@ html.kontrast .sunum.acik { --s-bg: #fff; --s-y: #000; --s-hi: #000; --s-m: #1c1
 .sl-buyuk.orta { font-size: calc(var(--u) * 106); }
 .sl-buyuk.uzun { font-size: calc(var(--u) * 86); }
 .sl-nb { white-space: nowrap; }
-.sl-alt { margin: calc(var(--u) * 28) 0 0; max-width: 34em; font-size: calc(var(--u) * 34); line-height: 1.45; color: var(--s-m); }
+.sl-alt { margin: calc(var(--u) * 28) 0 0; max-width: 34em; text-wrap: balance; font-size: calc(var(--u) * 34); line-height: 1.45; color: var(--s-m); }
 .sl-dk { margin: calc(var(--u) * 34) 0 0; font: 500 calc(var(--u) * 22) var(--f-mono); color: var(--s-v); }
 .sl-orta { position: relative; max-width: calc(var(--u) * 1240); }
+.sl-sus ~ .sl-orta { max-width: calc(var(--u) * 1070); }   /* yazı sağdaki büyük rakamın üstüne taşmasın */
 /* kapakta dersin durak içindeki sırası, büyük ve silik */
 .sl-sus { position: absolute; right: calc(var(--u) * 90); bottom: calc(var(--u) * 118); font: 700 calc(var(--u) * 700)/.8 var(--f-display); color: var(--s-v); opacity: .09; pointer-events: none; }
 html.kontrast .sl-sus { display: none; }
