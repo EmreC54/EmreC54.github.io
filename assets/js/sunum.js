@@ -13,7 +13,7 @@
   if (!G || window.GarageSunum) return;
   const src = (document.currentScript && document.currentScript.src) || '';
   const KOK = src.replace(/js\/sunum\.js.*$/, ''), VQ = (src.match(/\?v=[\w.-]+/) || [''])[0];   // …/assets/
-  const ROTA = /* ROTA */ {'http':['http-onbellek','cors','idempotentlik'],'veritabani':['dizin','sorgu-plani','join','islem'],'onbellek':['onbellek-desenleri','tahliye','gecersiz-kilma','izdiham'],'dayaniklilik':['yeniden-deneme','devre-kesici','zaman-asimi','bolme'],'kuyruk':['kuyruk','doluluk','teslim-garantileri','zehirli-mesaj','mesaj-sirasi'],'olcmek':['gozlemlenebilirlik','metrik-turleri','yapilandirilmis-log','yuzdelik','az-veri'],'sayfa-hizi':['web-vitals','selale','rum-sentetik'],'isletmek':['slo','uyari','olay-yonetimi','dora']} /* ROTA */;
+  const ROTA = /* ROTA */ {'http':['http-onbellek','cors','idempotentlik'],'dotnet':['middleware','yasam-suresi','async-await','linq','bellek','csharp-tarayicida'],'veritabani':['dizin','sorgu-plani','join','islem'],'onbellek':['onbellek-desenleri','tahliye','gecersiz-kilma','izdiham'],'dayaniklilik':['yeniden-deneme','devre-kesici','zaman-asimi','bolme'],'kuyruk':['kuyruk','doluluk','teslim-garantileri','zehirli-mesaj','mesaj-sirasi'],'olcmek':['gozlemlenebilirlik','metrik-turleri','yapilandirilmis-log','yuzdelik','az-veri'],'sayfa-hizi':['web-vitals','selale','rum-sentetik'],'isletmek':['slo','uyari','olay-yonetimi','dora']} /* ROTA */;
   const KAYIT = 'garage-sunum';
   const esc = G.esc, T = (tr, en) => G.t(tr, en), dil = () => (G.lang() === 'en' ? 1 : 0);
   const L = (x) => (Array.isArray(x) ? x[dil()] : x == null ? '' : x);

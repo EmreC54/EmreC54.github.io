@@ -79,7 +79,7 @@
     kontrol: 'kontrol-odasi.html', 'kontrol-odasi': 'kontrol-odasi.html', control: 'kontrol-odasi.html', metrics: 'kontrol-odasi.html',
     veri: 'veri-odasi.html', 'veri-odasi': 'veri-odasi.html', data: 'veri-odasi.html', db: 'veri-odasi.html',
     api: 'api.html', swagger: 'api.html', openapi: 'api.html',
-    ogren: 'ogren.html', learn: 'ogren.html', sozluk: 'sozluk.html', glossary: 'sozluk.html', durum: 'durum.html', status: 'durum.html', rapor: 'rapor.html', report: 'rapor.html',
+    ogren: 'ogren.html', learn: 'ogren.html', csharp: 'csharp.html', 'c#': 'csharp.html', dotnet: 'csharp.html', sozluk: 'sozluk.html', glossary: 'sozluk.html', durum: 'durum.html', status: 'durum.html', rapor: 'rapor.html', report: 'rapor.html',
     cv: 'cv.html', giris: 'index.html', intro: 'index.html'
   };
   const NAMES = () => ({ hakkimda: T('Hakkımda', 'About'), 'takim-cantasi': T('Takım Çantası', 'Toolbox'), 'seyir-defteri': T('Seyir Defteri', 'Logbook'), iletisim: T('İletişim', 'Contact'),
@@ -105,7 +105,7 @@
       print([
         T('<span class="m">Gezinme, bilgi, sistem ve veri komutları. Tab ile tamamla, ↑↓ ile geçmiş.</span>', '<span class="m">Navigation, info, system and data commands. Tab completes, ↑↓ history.</span>'), '',
         g(T('gezinme', 'navigate'), ['open &lt;sayfa|1-8&gt;', 'map', 'route', 'plan', 'xray', 'ls', 'palette']),
-        g(T('öğren', 'learn'), [T('ogren', 'learn'), T('sunum &lt;ders&gt;', 'slides &lt;lesson&gt;'), T('rapor', 'report')]),
+        g(T('öğren', 'learn'), [T('ogren', 'learn'), T('sunum &lt;ders&gt;', 'slides &lt;lesson&gt;'), T('rapor', 'report'), 'dotnet run']),
         g(T('bilgi', 'info'), ['whoami', T('deneyim', 'experience'), T('egitim', 'education'), 'stack', T('iletisim', 'contact'), 'blog', 'cat &lt;dosya&gt;']),
         g(T('sistem', 'system'), ['curl &lt;yol&gt;', 'ping', 'top', 'logs [-f]', 'metrics', 'build', 'uptime', 'date']),
         g(T('veri', 'data'), ['redis-cli', 'sqlcmd', 'sql &lt;sorgu&gt;', 'mongosh']),
@@ -182,6 +182,7 @@
     ogren: { d: ['öğren rotası: ilerleme ve sıradaki ders', 'learn route: progress and the next lesson'], run: ogren },
     sunum: { d: ['bir dersi slayt olarak aç', 'open a lesson as slides'], run: sunum },
     rapor: { d: ['haftalık rapor özeti', 'weekly report summary'], run: rapor },
+    dotnet: { d: ['C# Laboratuvarı: deneyler ve .NET bilgisi', 'C# Lab: experiments and .NET info'], run: dotnet },
     ping: { d: ['gerçek gecikme ölçümü', 'real latency'], run: ping },
     top: { d: ['canlı sistem bilgisi', 'live system info'], run: top },
     logs: { d: ['oturum logları', 'session logs'], run: logs },
@@ -546,6 +547,25 @@
       j.haftalar.slice(0, 8).map((h) => [h.bas + (h.bitti ? '' : ' *'), h.degisiklik.length, dk(h.sure), h.kontrol.gecen + '/' + h.kontrol.n, h.olaylar.length]), { footer: false }).concat(['<span class="m">' + T('* hafta sürüyor · ayrıntı: ', '* in progress · details: ') + '</span><a href="' + ROOT() + 'rapor.html">rapor.html</a>']));
   }
 
+  // =================================================================== dotnet: C# Laboratuvarı
+  const DENEY = { di: 'di', async: 'async', await: 'async', middleware: 'boru', boru: 'boru', linq: 'linq', bellek: 'bellek', memory: 'bellek', gc: 'bellek' };
+  async function dotnet(a) {
+    const k = String(a[0] || '');
+    if (k === 'run') {
+      const d = a[1] && DENEY[normKey(a[1])], href = 'csharp.html' + (d ? '#lab-' + d : '');
+      if (a[1] && !d) return text(T('böyle bir deney yok: ', 'no such experiment: ') + a[1] + '  (di, async, middleware, linq, ' + T('bellek', 'memory') + ')', 'r');
+      text('→ ' + href, 'm'); setTimeout(() => { if (G.page() === 'csharp') close(); location.href = ROOT() + href; }, 220); return;
+    }
+    if (k !== '--info' && k !== '--version') return print([T('kullanım: ', 'usage: ') + 'dotnet run [di|async|middleware|linq|' + T('bellek', 'memory') + '] · dotnet --info']);
+    let b; try { const r = await fetch(ROOT() + 'assets/csharp/bilgi.json', { cache: 'no-cache' }); b = r.ok ? await r.json() : null; } catch (e) { b = null; }
+    if (!b) return text(T('.NET dosyaları yayın sırasında derlenir; bu kopyada yok.', 'The .NET files are compiled during deploys; this copy has none.'), 'm');
+    if (k === '--version') return text(b.surum);
+    const kb = (n) => Math.round(n / 1000).toLocaleString(G.lang() === 'en' ? 'en-US' : 'tr-TR') + ' KB', l = [...b.dosyalar].sort((x, y) => y.gz - x.gz);
+    print(['<span class="v">.NET ' + esc(b.surum) + '</span> <span class="m">· browser-wasm · Mono · </span>' + b.dosyalar.length + T(' dosya, ', ' files, ') + kb(b.gz) + T(' iner', ' to download')]
+      .concat(table([T('dosya', 'file'), T('inen', 'download')], l.slice(0, 6).map((d) => [d.ad, kb(d.gz)]), { footer: false }))
+      .concat(['<span class="m">' + T('çalıştır: ', 'run it: ') + '</span>dotnet run<span class="m"> · </span><a href="' + ROOT() + 'csharp.html">csharp.html</a>']));
+  }
+
   // =================================================================== man
   const MAN = {
     curl: { syn: 'curl [-i] [-I] <path>', tr: 'Sitenin dosyalarına gerçek HTTP isteği atar. /api/*.json gerçek JSON uçlarıdır; /health, /metrics ve /build sayfanın içinde hesaplanır. -i başlıkları da gösterir, -I yalnız başlıkları ister (HEAD).', en: 'Sends a real HTTP request for the site’s files. /api/*.json are real JSON endpoints; /health, /metrics and /build are computed in the page. -i includes the headers, -I asks for the headers only (HEAD).', ex: ['curl /api/emre.json', 'curl -i /api/en/stack.json', 'curl -I /feed.xml', 'curl /health'] },
@@ -561,9 +581,10 @@
     logs: { syn: 'logs [info|warn|error] [-f]', tr: 'Bu oturumun yapılandırılmış logları; -f canlı izler (Ctrl+C durdurur).', en: 'This session’s structured logs; -f follows live (Ctrl+C stops).', ex: ['logs warn', 'logs -f', 'logs | grep -ic info'] },
     open: { syn: 'open <page|1-8>', tr: 'Bir odaya gider. Takma adlar: garaj, hakkimda, canta, defter, iletisim, sema, kontrol, veri, api, cv, giris; 1–8 garajdaki kapılar (5–8 alt kat).', en: 'Walks to a room. Aliases: garage, about, toolbox, logbook, contact, blueprint, control, data, api, cv, intro; 1–8 are the garage doors (5–8 downstairs).', ex: ['open veri', 'open 2'] },
     map: { syn: 'map · plan', tr: 'map garajın planını burada çizer (buradasın ve gezilen odalar işaretli); plan görsel planı açar (M tuşu).', en: 'map draws the garage plan right here (you-are-here and visited rooms marked); plan opens the visual plan (M key).', ex: ['map', 'plan'] },
-    route: { syn: 'route [tanis|kurcala|ogren|next]', tr: 'Üç rota var. Tanış: Hakkımda → Takım Çantası → Seyir Defteri → İletişim. Kurcala: Şema → Kontrol Odası → Veri Odası → API. Öğren: sekiz durakta dersler. route next rotadaki sonraki durağa gider.', en: 'There are three routes. Meet: About → Toolbox → Logbook → Contact. Tinker: Blueprint → Control Room → Data Room → API. Learn: lessons in eight stops. route next goes to the next stop.', ex: ['route', 'route kurcala', 'route next'] },
+    route: { syn: 'route [tanis|kurcala|ogren|next]', tr: 'Üç rota var. Tanış: Hakkımda → Takım Çantası → Seyir Defteri → İletişim. Kurcala: Şema → Kontrol Odası → Veri Odası → API. Öğren: dokuz durakta dersler. route next rotadaki sonraki durağa gider.', en: 'There are three routes. Meet: About → Toolbox → Logbook → Contact. Tinker: Blueprint → Control Room → Data Room → API. Learn: lessons in nine stops. route next goes to the next stop.', ex: ['route', 'route kurcala', 'route next'] },
     ogren: { syn: ['ogren [devam]', 'learn [next]'], tr: 'Öğren rotasındaki ilerlemen (yalnız bu tarayıcıda) ve sıradaki ders; “ogren devam” o derse gider.', en: 'Your progress on the learn route (kept only in this browser) and the next lesson; “learn next” goes to it.', ex: ['ogren', 'ogren devam'], exEn: ['learn', 'learn next'] },
-    sunum: { syn: ['sunum <ders>', 'slides <lesson>'], tr: 'Dersi tam ekran slaytlara çevirir. Ders kimliğinin başını yazmak yeter; kimlikler için yalnız “sunum”.', en: 'Turns a lesson into full-screen slides. The start of the lesson’s ID is enough; run “slides” alone for the IDs.', ex: ['sunum izdiham', 'sunum dora'], exEn: ['slides izdiham', 'slides dora'] }
+    sunum: { syn: ['sunum <ders>', 'slides <lesson>'], tr: 'Dersi tam ekran slaytlara çevirir. Ders kimliğinin başını yazmak yeter; kimlikler için yalnız “sunum”.', en: 'Turns a lesson into full-screen slides. The start of the lesson’s ID is enough; run “slides” alone for the IDs.', ex: ['sunum izdiham', 'sunum dora'], exEn: ['slides izdiham', 'slides dora'] },
+    dotnet: { syn: ['dotnet run [di|async|middleware|linq|bellek] · dotnet --info', 'dotnet run [di|async|middleware|linq|memory] · dotnet --info'], tr: 'C# Laboratuvarı’nı açar; deney adı verirsen o deneyi başlatır. --info laboratuvarda çalışan .NET’in sürümünü ve tarayıcıya inen dosyaları gösterir.', en: 'Opens the C# Lab; give it an experiment and it starts that one. --info shows the version of the .NET running in the lab and the files the browser downloads.', ex: ['dotnet run', 'dotnet run linq', 'dotnet --info'] }
   };
   Object.assign(MAN, { learn: MAN.ogren, slides: MAN.sunum, tail: MAN.head, uniq: MAN.sort, sql: MAN.sqlcmd, plan: MAN.map, rota: MAN.route });
   function manPage(name) {
@@ -805,7 +826,7 @@
   const ARG_HINTS = {
     open: Object.keys(TARGETS).concat(['1', '2', '3', '4']), cd: Object.keys(TARGETS),
     curl: ['/api/emre.json', '/api/stack.json', '/api/experience.json', '/api/posts.json', '/api/cv.json', '/api/health.json', '/api/index.json', '/api/openapi.json', '/api/en/emre.json', '/health', '/metrics', '/build.json', '/feed.xml', '-i', '-I'], get: ['/api/emre.json', '/health', '/metrics'],
-    man: [], route: ['tanis', 'kurcala', 'ogren', 'next'], ogren: ['devam'], learn: ['next'], mongosh: ['--eval'], sqlcmd: ['-Q'],
+    man: [], route: ['tanis', 'kurcala', 'ogren', 'next'], ogren: ['devam'], learn: ['next'], dotnet: ['run', '--info', '--version'], mongosh: ['--eval'], sqlcmd: ['-Q'],
     phase: ['sabah', 'gunduz', 'aksam', 'gece', 'auto'], logs: ['-f', 'info', 'warn', 'error'], lang: ['tr', 'en'],
     cat: ['hakkimda.md', 'iletisim.txt', 'cv.pdf', 'api/emre.json'], 'redis-cli': REDIS_CMDS
   };

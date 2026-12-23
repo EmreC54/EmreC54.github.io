@@ -8,6 +8,16 @@
     <language>tr</language>
     <lastBuildDate>Wed, 23 Dec 2026 06:00:00 GMT</lastBuildDate>
     <item>
+      <title>Burak, Ayşe’nin siparişini nasıl gördü?</title>
+      <link>https://emrec54.github.io/yazi/csharp-laboratuvari.html</link>
+      <guid isPermaLink="false">https://emrec54.github.io/posts/csharp-laboratuvari</guid>
+      <pubDate>Wed, 23 Dec 2026 06:00:00 GMT</pubDate>
+      <category>csharp</category>
+      <category>dotnet</category>
+      <category>webassembly</category>
+      <description>Siteye gerçek C# çalıştıran bir laboratuvar ekledim: beş küçük deney, .NET’i tarayıcıya indirip orada çalıştırıyor. İlkinde kod doğru, testler yeşil, ama bir kullanıcı başkasının siparişini görüyor.</description>
+    </item>
+    <item>
       <title>24 kontrolün 24’ü geçti. Bu ne kadar iyi haber?</title>
       <link>https://emrec54.github.io/yazi/haftalik-rapor.html</link>
       <guid isPermaLink="false">https://emrec54.github.io/posts/haftalik-rapor</guid>

@@ -66,6 +66,7 @@ console.log('garaj açık');
 // Şablona girmeyenler: üretilen dosyalar, kişisel içerik, Emre'ye ait ekran görüntüleri ve iş akışları
 const SKIP = [/^\.git(\/|$)/, /^_site\//, /^node_modules\//, /^\.og-tmp\//, /^api\//, /^yazi\//, /^posts\//, /^assets\/img\/og\//,
   /^assets\/screen\//, /^assets\/img\/og\.jpg$/, /^assets\/img\/yazi\/(?!\.gitkeep$)/, /^assets\/js\/icerik\.js$/, /^(feed|sitemap)\.xml$/, /^robots\.txt$/, /^build\.json$/, /^\.github\/workflows\/sablon\.yml$/, /^README\.md$/,
+  /^assets\/csharp(\/|$)/, /^csharp\/(.*\/)?(bin|obj|\.yayin)(\/|$)/, /\.g\.cs$/,   // C# Laboratuvarı'nın derlenmiş hâli: kurulan site kendisi derler
   /^scripts\/sablon(\.mjs|-README\.md)$/, /^kur\.html$/, /^assets\/(js|css)\/kur\.(js|css)$/, /^\.kisi-son\.json$/];
 
 function walk(dir, out = []) {

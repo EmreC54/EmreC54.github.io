@@ -1,10 +1,23 @@
-# GitHub Actions adımlarının (checkout, pages…) yeni sürümleri çıkınca otomatik pull request açar.
+# Yeni sürüm çıkınca otomatik pull request açar: GitHub Actions adımları (checkout, pages…) her hafta,
+# C# Laboratuvarı'nın .NET paketleri ayda bir (Microsoft düzeltmeleri aylık yayınlar).
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/*]
     schedule:
       interval: weekly
       day: monday
     commit-message:
       prefix: "Yayın araçları"
+  - package-ecosystem: nuget
+    directories: [/csharp/app, /csharp/test]
+    schedule:
+      interval: monthly
+    groups:
+      dotnet:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]   # .NET 10 → 11 geçişi elle yapılır
+    commit-message:
+      prefix: "C# Laboratuvarı"

@@ -2,6 +2,18 @@
   "_not": "Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.",
   "posts": [
     {
+      "slug": "csharp-laboratuvari",
+      "title": "Burak, Ayşe’nin siparişini nasıl gördü?",
+      "date": "2026-12-23",
+      "summary": "Siteye gerçek C# çalıştıran bir laboratuvar ekledim: beş küçük deney, .NET’i tarayıcıya indirip orada çalıştırıyor. İlkinde kod doğru, testler yeşil, ama bir kullanıcı başkasının siparişini görüyor.",
+      "tags": [
+        "csharp",
+        "dotnet",
+        "webassembly"
+      ],
+      "dk": 3
+    },
+    {
       "slug": "haftalik-rapor",
       "title": "24 kontrolün 24’ü geçti. Bu ne kadar iyi haber?",
       "date": "2026-12-23",

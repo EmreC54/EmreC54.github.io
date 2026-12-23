@@ -46,8 +46,8 @@
   // =================================================================== TAKIM ÇANTASI
   // Her alet için "terminalde dene" kısayolu: alanımla ilgili gerçek bir komut ya da sayfa
   const TRY = {
-    'C#': { cmd: 'curl /api/emre', t: ['bir C# servisinin JSON yanıtı', 'JSON from a C# service'] },
-    '.NET': { cmd: 'curl -i /health', t: ['ASP.NET Core sağlık kontrolü', 'an ASP.NET Core health check'] },
+    'C#': { href: 'csharp.html', t: ['C# Laboratuvarı: tarayıcında çalışan C#', 'the C# Lab: C# running in your browser'] },
+    '.NET': { cmd: 'dotnet --info', t: ['laboratuvardaki .NET’in sürümü ve dosyaları', 'the version and files of the .NET in the lab'] },
     'ASP.NET': { cmd: 'curl -i /api/olmayan', t: ['404 ProblemDetails yanıtı', 'a 404 ProblemDetails response'] },
     MSSQL: { cmd: 'sql SELECT name, category FROM skills ORDER BY name', t: ['salt okunur bir SQL sorgusu', 'a read-only SQL query'] },
     MongoDB: { href: 'sema.html', t: ['Şema’daki feed rotası', 'the feed route on the Blueprint'] },

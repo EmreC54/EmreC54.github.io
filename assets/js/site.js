@@ -457,6 +457,7 @@
     bug: '<path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/><path d="M12 20c-3.3 0-6-2.7-6-6v-2.5A4 4 0 0 1 10 7.5h4a4 4 0 0 1 4 4V14c0 3.3-2.7 6-6 6z"/><path d="M12 20v-8M6 13H2.5M21.5 13H18M6.5 17.6 3.5 20M17.5 17.6l3 2.4M6.4 9.6 3.5 7.5M17.6 9.6l2.9-2.1"/>',
     pulse: '<path d="M2.5 12h4l2.5-6.5 4.5 13 2.5-6.5h5.5"/>',
     slayt: '<path d="M3 4h18M4.5 4v11h15V4M12 15v3M8.5 20.5l3.5-2.5 3.5 2.5"/>',
+    csharp: '<path d="M10.6 8.2a4.8 4.8 0 1 0 0 7.6"/><path d="M16.3 8l-1.3 8M20 8l-1.3 8M13.9 10.6h7.6M13.5 13.4h7.6"/>',
     zemin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'
   };
   G.icon = (name, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (I[name] || '') + '</svg>';

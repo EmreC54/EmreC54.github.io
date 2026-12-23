@@ -1,0 +1,18 @@
+@typeparam TValue where TValue : notnull
+@* Ayar düğmeleri: sitenin .seg görünümü *@
+<div class="lab-ay">
+    <span class="lbl">@Label</span>
+    <div class="seg" role="group" aria-label="@Label">
+        @foreach (var (value, text) in Options)
+        {
+            <button type="button" aria-pressed="@(value.Equals(Value) ? "true" : "false")" @onclick="() => ValueChanged.InvokeAsync(value)">@text</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public (TValue Value, string Text)[] Options { get; set; } = [];
+    [Parameter, EditorRequired] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+}

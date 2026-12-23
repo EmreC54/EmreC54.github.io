@@ -1,5 +1,6 @@
 # Pull request kontrolü: merge etmeden önce iki şeye bakılır.
-#   build: siteyi yayındaki gibi derler (kırık bağlantı, yazı başlıkları, icerik.json, API). Kırmızıysa merge etme.
+#   build: siteyi yayındaki gibi derler (C# Laboratuvarı ve testleri, kırık bağlantı, yazı başlıkları, icerik.json, API).
+#          Kırmızıysa merge etme.
 #   bekçi: PR'ı ana dalla karşılaştırır: her sayfanın görünümü (değişen bölge önce/sonra), boyut bütçesi
 #          (scripts/butce.json) ve erişilebilirlik (axe). Sonuç PR'a tek bir yorum olarak yazılır, her push'ta tazelenir.
 #          Görsel fark kırmızı yapmaz (değişiklik çoğu zaman bilerek yapılır); bütçe aşımı ve yeni ciddi
@@ -18,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: C# Laboratuvarı (testler ve derleme)
+        uses: ./.github/actions/csharp
       - name: Siteyi derle ve kontrol et
         run: OG=0 node scripts/build.mjs
 
@@ -41,6 +44,14 @@ jobs:
           path: _ana
       - name: Erişilebilirlik tarayıcısı (axe-core)
         run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/axe" axe-core@4.14.1
+      - name: C# Laboratuvarı (testler ve derleme)
+        uses: ./.github/actions/csharp
+      - name: C# Laboratuvarı, ana dalın sürümü
+        run: |   # C# kaynağı aynıysa çıktı da aynıdır: kopyala; değiştiyse ana dalınkini de derle
+          surum() { git -C "$1" ls-tree -r HEAD csharp scripts/csharp.mjs; }
+          if [ ! -d _ana/csharp ]; then echo "ana dalda henüz yok";
+          elif [ "$(surum .)" = "$(surum _ana)" ]; then cp -r assets/csharp _ana/assets/;
+          else (cd _ana && node scripts/csharp.mjs); fi
       - name: İki derleme (bu PR ve ana dal)
         run: |
           OG=0 node scripts/build.mjs

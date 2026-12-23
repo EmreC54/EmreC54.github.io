@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: C# Laboratuvarı (derle ya da önbellekten al)
+        continue-on-error: true   # derlenemezse site yine yayınlanır; laboratuvar bunu söyler, duman testi kırmızı olur
+        uses: ./.github/actions/csharp
       - name: Kontrol et ve hazırla (bağlantılar, yazılar, RSS, site haritası)
         run: node scripts/build.mjs
       - name: Canlı veriler (son çalışmalar, gerçek hız, ziyaretçi hataları, garaj günlüğü, durum → api/*.json)

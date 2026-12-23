@@ -96,7 +96,7 @@
     return text.replace(new RegExp(parts.join('|'), 'gu'), (m) => dict.get(m));
   }
 
-  const TEXT_EXT = /\.(html|css|js|mjs|json|md|xml|yml|yaml|txt|webmanifest|svg)$/i;
+  const TEXT_EXT = /\.(html|css|js|mjs|json|md|xml|yml|yaml|txt|webmanifest|svg|cs|razor|csproj|props)$/i;
   const api = { forms, mapping, apply, sfx, TEXT_EXT, up };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.GarageKisilik = api;
