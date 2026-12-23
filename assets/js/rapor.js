@@ -67,8 +67,8 @@
   // ------------------------------------------------------------------ çizim
   function serit() {
     const enCok = Math.max(1, ...V.haftalar.map((h) => h.degisiklik.length));
-    $('#raporSerit').innerHTML = V.haftalar.slice(0, 12).map((h, i) => '<button type="button" data-i="' + i + '" class="' + (h.bitti ? '' : 'surer') + '" aria-pressed="' + (i === S) + '" aria-label="' +
-      esc(aralik(h) + ': ' + h.degisiklik.length + T(' değişiklik', cogul(h.degisiklik.length, ' change', ' changes')) + (h.bitti ? '' : T(', sürüyor', ', in progress'))) + '"><b aria-hidden="true">' + h.degisiklik.length + '</b><i style="--h:' + (h.degisiklik.length / enCok).toFixed(3) + '" aria-hidden="true"></i><span aria-hidden="true">' + aralik(h, true) + '</span></button>').reverse().join('');
+    $('#raporSerit').innerHTML = V.haftalar.slice(0, 12).map((h, i) => '<button type="button" data-i="' + i + '" class="' + (h.bitti ? '' : 'surer') + '" aria-pressed="' + (i === S) + '"><b>' + h.degisiklik.length + '</b><span class="vh">' + T(' değişiklik, ', cogul(h.degisiklik.length, ' change', ' changes') + ', week of ') + '</span><i style="--h:' +
+      (h.degisiklik.length / enCok).toFixed(3) + '" aria-hidden="true"></i><span>' + aralik(h, true) + '</span><span class="vh">' + T(' haftası', '') + (h.bitti ? '' : T(', sürüyor', ', in progress')) + '</span></button>').reverse().join('');
   }
   function gantt(h) {
     const kutu = $('#raporDegisiklik'), t0 = Date.parse(h.bas + 'T00:00:00Z'), hafta = 7 * 864e5;
