@@ -158,7 +158,6 @@
     { id: 'cv', href: 'cv.html', icon: 'file', t: ['CV', 'CV / Résumé'], s: ['Tek sayfa, yazdırılabilir', 'One page, printable'], k: 'ozgecmis resume pdf' },
     { id: 'giris', href: 'index.html', icon: 'eye', t: ['Giriş sahnesi', 'Intro scene'], s: ['Masadaki bilgisayar', 'The computer on the desk'], k: 'intro masa desk 3d' }
   ];
-  function kontrastDegis() { G.setKontrast(!G.kontrast()); G.toast(G.kontrast() ? G.t('Yüksek kontrast açık', 'High contrast on') : G.t('Yüksek kontrast kapalı', 'High contrast off'), 'kontrast'); }
   function actions() {
     const okunan = Object.keys(G.okuma().o).length;
     const A = [
@@ -177,10 +176,9 @@
       { icon: 'github', t: ['GitHub profilini aç', 'Open GitHub profile'], s: ['github.com/EmreC54', 'github.com/EmreC54'], k: 'github kod code', run: () => window.open(G.github, '_blank', 'noopener') },
       { icon: 'linkedin', t: ['LinkedIn profilini aç', 'Open LinkedIn profile'], s: ['linkedin.com/in/emre-çuhadar', 'linkedin.com/in/emre-çuhadar'], k: 'linkedin is job', run: () => window.open(G.linkedin, '_blank', 'noopener') },
       { icon: 'zap', t: G.lite() ? ['Efektleri aç (tam kalite)', 'Turn effects on (full quality)'] : ['Hafif mod: ağır efektleri kapat', 'Lite mode: turn off heavy effects'], s: G.lite() ? ['Toz, ışık animasyonları ve yansımalar geri gelir', 'Dust, light animations and reflections come back'] : ['Zayıf cihaz ya da pil tasarrufu için', 'For slower devices or to save battery'], k: 'hafif lite performans performance efekt effect pil battery kalite quality', run: () => { G.setLite(!G.lite(), true); G.toast(G.lite() ? G.t('Hafif mod açık', 'Lite mode on') : G.t('Tam kalite', 'Full quality'), 'zap'); } },
-      { icon: 'kontrast', t: G.kontrast() ? ['Yüksek kontrastı kapat', 'Turn high contrast off'] : ['Yüksek kontrast', 'High contrast'], s: G.kontrast() ? ['Garajın kendi renkleri geri gelir', 'The garage’s own colours come back'] : ['Siyah zemin, beyaz yazı, belirgin çizgiler', 'Black background, white text, clear lines'], k: 'kontrast contrast karsitlik erisilebilirlik accessibility a11y gorme okunur renk tema theme', run: kontrastDegis },
       { icon: 'keyboard', t: ['Klavye kısayolları', 'Keyboard shortcuts'], s: ['Tüm kısayolların listesi', 'List of all shortcuts'], hint: '?', k: 'kisayol shortcut keyboard help yardim', run: () => openKeys() }
     ];
-    if (document.getElementById('lightSwitch') && !G.kontrast()) A.splice(3, 0, { icon: 'bulb', t: ['Işıkları aç / kapat', 'Toggle the lights'], s: ['Kapalıyken fare bir el feneri', 'With lights off, your cursor is a flashlight'], hint: 'L', k: 'isik light fener flashlight dark', run: () => document.getElementById('lightSwitch').click() });
+    if (document.getElementById('lightSwitch')) A.splice(3, 0, { icon: 'bulb', t: ['Işıkları aç / kapat', 'Toggle the lights'], s: ['Kapalıyken fare bir el feneri', 'With lights off, your cursor is a flashlight'], hint: 'L', k: 'isik light fener flashlight dark', run: () => document.getElementById('lightSwitch').click() });
     const ph = { morning: 'sunrise', day: 'sun', evening: 'sunset', night: 'moon' };
     G.PHASES.forEach((p) => A.push({ icon: ph[p], t: [G.tx({ tr: 'Garaj zamanı: ', en: 'Garage time: ' }) + G.phaseName(p), G.tx({ tr: 'Garaj zamanı: ', en: 'Garage time: ' }) + G.phaseName(p)], s: ['Bu dilimi önizle', 'Preview this time of day'], k: 'zaman gun dilimi phase time sabah gunduz aksam gece morning day evening night tema theme ' + p, run: () => { G.setPhase(p); G.toast(G.t('Zaman: ', 'Time: ') + G.phaseName(p), ph[p]); } }));
     A.push({ icon: 'clock', t: ['Garaj zamanı: otomatik', 'Garage time: automatic'], s: ['Kocaeli saatine göre', 'Follows Kocaeli time'], k: 'zaman otomatik auto phase time kocaeli', run: () => { G.setPhase(null); G.toast(G.t('Zaman: Kocaeli saati', 'Time: Kocaeli clock'), 'clock'); } });
@@ -332,14 +330,6 @@
     ];
     keysEl.innerHTML = '<div class="panel"><div class="panel-title"><h2>' + G.t('Kısayollar', 'Shortcuts') + '</h2><button class="term-x" type="button" aria-label="' + G.t('Kapat', 'Close') + '">' + G.icon('x') + '</button></div><ul class="keys-list">' +
       rows.map(([ks, d]) => '<li><span>' + d + '</span><span class="k">' + ks.map((k) => (k === '–' ? '<span class="muted">–</span>' : '<kbd>' + esc(k) + '</kbd>')).join('') + '</span></li>').join('') + '</ul></div>';
-    // Görünüm: işletim sistemi tercihini izleyen iki ayar burada elle de değiştirilebilir
-    const gor = document.createElement('div');
-    gor.className = 'keys-gor';
-    const ayar = [['kontrast', G.t('Yüksek kontrast', 'High contrast'), G.t('Siyah zemin, beyaz yazı, belirgin çizgiler', 'Black background, white text, clear lines'), G.kontrast, (v) => G.setKontrast(v)],
-      ['zap', G.t('Hafif mod', 'Lite mode'), G.t('Toz, ışık animasyonları ve yansımalar kapalı', 'Dust, light animations and reflections off'), G.lite, (v) => G.setLite(v, true)]];
-    gor.innerHTML = '<h3>' + G.t('Görünüm', 'Display') + '</h3>' + ayar.map(([ic, ad, ne, oku], i) => '<button type="button" role="switch" aria-checked="' + oku() + '" data-i="' + i + '">' + G.icon(ic) + '<span><b>' + ad + '</b><small>' + ne + '</small></span><i aria-hidden="true"></i></button>').join('');
-    gor.addEventListener('click', (e) => { const b = e.target.closest('[role="switch"]'); if (!b) return; const a = ayar[+b.dataset.i], v = !a[3](); a[4](v); b.setAttribute('aria-checked', String(v)); });
-    keysEl.querySelector('.keys-list').after(gor);
     keysEl.querySelector('.term-x').addEventListener('click', () => closeLayer(keysEl));
     openLayer(keysEl);
   }

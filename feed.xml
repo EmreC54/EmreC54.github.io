@@ -14,8 +14,7 @@
       <pubDate>Wed, 23 Dec 2026 06:00:00 GMT</pubDate>
       <category>ci-cd</category>
       <category>performans</category>
-      <category>erisilebilirlik</category>
-      <description>Siteye haftalık rapor, sırayla okunan bir Öğren rotası, derslerden üretilen sunumlar ve yüksek kontrast görünümü ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor.</description>
+      <description>Siteye haftalık rapor, sırayla okunan bir Öğren rotası ve derslerden üretilen sunumlar ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor.</description>
     </item>
     <item>
       <title>Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı</title>

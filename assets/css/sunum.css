@@ -2,8 +2,8 @@
    Garage — sunum.css: sunum modu (sunum.js ile birlikte, açılınca iner)
    Sahne 1600×900 tasarım pikselidir; --u bunlardan birinin ekrandaki boyu.
    Bütün ölçüler calc(var(--u) * n): her ekranda ve kâğıtta aynı düzen.
-   Renkler --s-*: koyu (varsayılan), .acik (aydınlık oda, baskı) ve
-   yüksek kontrast. Geçişler yalnız opaklık ve transform.
+   Renkler --s-*: koyu (varsayılan) ve .acik (aydınlık oda, baskı).
+   Geçişler yalnız opaklık ve transform.
    ===================================================================== */
 .sunum {
   --alt: 0px; --u: min(calc(100vw / 1600), calc((100vh - var(--alt)) / 900));
@@ -17,8 +17,6 @@
 .sunum.acik {
   --s-bg: #F6F4EE; --s-y: #22252b; --s-hi: #0e1014; --s-m: #4d535c; --s-v: #6a3cc4; --s-a: #8a5800; --s-c: rgba(0, 0, 0, .2); --s-p: #FFFFFF; --s-k: #7a4300; --s-kb: rgba(138, 88, 0, .09);
 }
-html.kontrast .sunum { --s-bg: #000; --s-y: #fff; --s-hi: #fff; --s-m: #e1e4e8; --s-v: #DEC6FF; --s-a: #FFCB52; --s-c: rgba(255, 255, 255, .6); --s-p: #000; --s-k: #FFE29A; --s-kb: #1c1c1c; }
-html.kontrast .sunum.acik { --s-bg: #fff; --s-y: #000; --s-hi: #000; --s-m: #1c1f24; --s-v: #46189b; --s-a: #5c3a00; --s-c: rgba(0, 0, 0, .65); --s-p: #fff; --s-k: #5c3a00; --s-kb: #ececec; }
 .sunum.bosta { cursor: none; }
 
 .sl-sahne { position: absolute; left: 50%; top: calc((100vh - var(--alt)) / 2); width: calc(var(--u) * 1600); height: calc(var(--u) * 900); transform: translate(-50%, -50%); }
@@ -53,7 +51,6 @@ html.kontrast .sunum.acik { --s-bg: #fff; --s-y: #000; --s-hi: #000; --s-m: #1c1
 .sl-sus ~ .sl-orta { max-width: calc(var(--u) * 1070); }   /* yazı sağdaki büyük rakamın üstüne taşmasın */
 /* kapakta dersin durak içindeki sırası, büyük ve silik */
 .sl-sus { position: absolute; right: calc(var(--u) * 90); bottom: calc(var(--u) * 118); font: 700 calc(var(--u) * 700)/.8 var(--f-display); color: var(--s-v); opacity: .09; pointer-events: none; }
-html.kontrast .sl-sus { display: none; }
 .sl-iki { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); align-items: center; gap: calc(var(--u) * 90); }
 .sl-baslik { margin: 0; font: 700 calc(var(--u) * 84)/1.02 var(--f-display); letter-spacing: .005em; color: var(--s-hi); text-wrap: balance; }
 .sl-baslik.orta { font-size: calc(var(--u) * 74); }

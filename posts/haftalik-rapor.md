@@ -2,14 +2,13 @@
 title: "24 kontrolün 24’ü geçti. Bu ne kadar iyi haber?"
 date: 2026-12-23
 saat: "11:00"
-summary: "Siteye haftalık rapor, sırayla okunan bir Öğren rotası, derslerden üretilen sunumlar ve yüksek kontrast görünümü ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor."
+summary: "Siteye haftalık rapor, sırayla okunan bir Öğren rotası ve derslerden üretilen sunumlar ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor."
 tags:
   - ci-cd
   - performans
-  - erisilebilirlik
 ---
 
-Siteye bu kez dört şey ekledim: haftalık rapor, dersleri sıraya dizen Öğren rotası, derslerden üretilen sunumlar ve yüksek kontrast görünümü. En çok rapordan söz edeceğim, çünkü elimdeki veri az ve az veri insanı kolayca yanıltıyor.
+Siteye bu kez üç şey ekledim: haftalık rapor, dersleri sıraya dizen Öğren rotası ve derslerden üretilen sunumlar. En çok rapordan söz edeceğim, çünkü elimdeki veri az ve az veri insanı kolayca yanıltıyor.
 
 ## Bir haftada ne oldu?
 
@@ -55,20 +54,11 @@ Sitede artık 32 kısa ders var, ama altı ayrı sayfaya dağılmış hâldeler.
 
 Her ders ve her durak aynı zamanda bir **sunum**. Konuşmacı notları, ikinci ekran için ayrı bir pencere ve PDF çıktısı var. “Canlı dene” slayttan laboratuvara götürüyor, köşede kalan düğme aynı slayda geri getiriyor. Yazı taşmasın diye bütün sunumları iki dilde ve üç ekran boyutunda bir betiğe baştan sona gezdirdim: 2.050 kare, taşan yok.
 
-## Yüksek kontrast, renkleri değiştirmekten fazlası
-
-Yeni görünümde zemin siyah, yazı beyaz ve her yazının karşıtlığı en az 7:1 (WCAG’nin AAA düzeyi). Işık, toz, yansıma gibi süsler kalkıyor. Ama her desen süs değil: rapordaki taralı çubuk “hafta sürüyor” demek, o yüzden kalıyor.
-
-İki şey öğretti. Birincisi, Windows’un karşıtlık temaları sayfadaki renk geçişlerini siliyor. Garaj kapılarının rengi bir geçişti; silinince kapılar saydamlaştı ve arkalarındaki yazılar üstlerine bindi. Düz bir zemin rengi eklemek yetti.
-
-İkincisi, gözle bakmak yetmiyor. [Bekçi](yazi/bekci.html) artık her pull request’te bütün sayfaları, laboratuvarların her sekmesiyle birlikte bu görünümde de tarıyor. İlk denemelerde gözümden kaçan üç yer buldu: giriş odasında karşıtlığı 1,12:1’e düşen bir düğme (yazısı hiç okunmuyordu), bir laboratuvar notu (6,68:1) ve önbellek çubuklarının üstündeki sayılar (6,09:1).
-
 ## Öğrendiklerim
 
 - **Sayının yanına kaç ölçümden çıktığını yaz.** Okuyan, ona ne kadar güveneceğini ancak böyle bilir.
 - **Sıfır hatanın da bir üst sınırı var: 3/n.** “Hiç görmedik” ile “olmuyor” aynı şey değil.
 - **Ortalama ile ortanca birbirinden uzaksa nedenine bak.** Çoğu zaman arada birkaç uç değer var ve asıl hikâye onlarda.
 - **Ölçütü hedef yapma.** DORA da bu konuda uyarıyor: hedefe dönüşen ölçütü iyileştirmenin en kısa yolu, işi değil sayıyı değiştirmek.
-- **Taranmayan yer temiz sayılmaz.** Kapalı sekmeler, açılır pencereler, slaytlar; kontrole hepsini kat.
 
-Yüksek kontrastı denemek için klavyede `?` tuşuna bas, alttaki **Görünüm** bölümünden aç. Kodu merak edersen: raporun verisini `scripts/canli.mjs` topluyor, sayfası `assets/js/rapor.js`, sunumlar `assets/js/sunum.js`, yeni görünüm `assets/css/kontrast.css`.
+Kodu merak edersen: raporun verisini `scripts/canli.mjs` topluyor, sayfası `assets/js/rapor.js`, sunumlar `assets/js/sunum.js`.

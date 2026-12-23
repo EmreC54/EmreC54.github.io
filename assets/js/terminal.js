@@ -110,7 +110,7 @@
         g(T('sistem', 'system'), ['curl &lt;yol&gt;', 'ping', 'top', 'logs [-f]', 'metrics', 'build', 'uptime', 'date']),
         g(T('veri', 'data'), ['redis-cli', 'sqlcmd', 'sql &lt;sorgu&gt;', 'mongosh']),
         g(T('boru', 'pipes'), ['| grep', '| jq', '| wc', '| head', '| tail', '| sort', '| uniq', '| cut']),
-        g(T('garaj', 'garage'), ['lights', 'phase &lt;sabah|gunduz|aksam|gece|auto&gt;', T('kontrast', 'contrast'), 'lang']),
+        g(T('garaj', 'garage'), ['lights', 'phase &lt;sabah|gunduz|aksam|gece|auto&gt;', 'lang']),
         g(T('diğer', 'other'), ['man &lt;komut&gt;', 'neofetch', 'history', 'echo', 'clear', 'exit']), '',
         T('<span class="m">Örnekler:</span>', '<span class="m">Try:</span>'),
         '  curl /api/stack.json | jq \'.drawers[].name\'',
@@ -182,7 +182,6 @@
     ogren: { d: ['öğren rotası: ilerleme ve sıradaki ders', 'learn route: progress and the next lesson'], run: ogren },
     sunum: { d: ['bir dersi slayt olarak aç', 'open a lesson as slides'], run: sunum },
     rapor: { d: ['haftalık rapor özeti', 'weekly report summary'], run: rapor },
-    kontrast: { d: ['yüksek kontrast aç/kapat', 'toggle high contrast'], run(a) { G.setKontrast(a[0] === 'on' ? true : a[0] === 'off' ? false : !G.kontrast()); text(G.kontrast() ? T('yüksek kontrast açık', 'high contrast on') : T('yüksek kontrast kapalı', 'high contrast off')); } },
     ping: { d: ['gerçek gecikme ölçümü', 'real latency'], run: ping },
     top: { d: ['canlı sistem bilgisi', 'live system info'], run: top },
     logs: { d: ['oturum logları', 'session logs'], run: logs },
@@ -201,7 +200,6 @@
     lights: { d: ['ışık aç/kapat', 'toggle lights'], run() {
       const sw = document.getElementById('lightSwitch');
       if (!sw) return text(T('lights: şalter sadece garajda. open garaj', 'lights: the switch is in the garage. open garage'), 'm');
-      if (G.kontrast()) return text(T('lights: yüksek kontrast görünümünde ışıklar hep açık.', 'lights: they stay on in high contrast.'), 'm');
       sw.click(); text(document.body.classList.contains('lights-off') ? T('ışıklar kapandı. fareyle fener tut.', 'lights off. your cursor is a flashlight.') : T('ışıklar açıldı.', 'lights on.'));
     } },
     phase: { d: ['gün dilimi', 'time of day'], run(a) {
@@ -234,7 +232,7 @@
     exit: { d: ['kapat', 'close'], run() { close(); } }
   };
   // Takma adlar
-  Object.assign(CMDS, { experience: CMDS.deneyim, education: CMDS.egitim, contact: CMDS.iletisim, cd: CMDS.open, get: CMDS.curl, GET: CMDS.curl, quit: CMDS.exit, zaman: CMDS.phase, theme: CMDS.phase, posts: CMDS.blog, cls: CMDS.clear, harita: CMDS.map, rota: CMDS.route, learn: CMDS.ogren, slides: CMDS.sunum, report: CMDS.rapor, contrast: CMDS.kontrast });
+  Object.assign(CMDS, { experience: CMDS.deneyim, education: CMDS.egitim, contact: CMDS.iletisim, cd: CMDS.open, get: CMDS.curl, GET: CMDS.curl, quit: CMDS.exit, zaman: CMDS.phase, theme: CMDS.phase, posts: CMDS.blog, cls: CMDS.clear, harita: CMDS.map, rota: CMDS.route, learn: CMDS.ogren, slides: CMDS.sunum, report: CMDS.rapor });
   const EXTRA = () => G.commands || {};
 
   // =================================================================== curl (gerçek istekler)
@@ -807,7 +805,7 @@
   const ARG_HINTS = {
     open: Object.keys(TARGETS).concat(['1', '2', '3', '4']), cd: Object.keys(TARGETS),
     curl: ['/api/emre.json', '/api/stack.json', '/api/experience.json', '/api/posts.json', '/api/cv.json', '/api/health.json', '/api/index.json', '/api/openapi.json', '/api/en/emre.json', '/health', '/metrics', '/build.json', '/feed.xml', '-i', '-I'], get: ['/api/emre.json', '/health', '/metrics'],
-    man: [], route: ['tanis', 'kurcala', 'ogren', 'next'], ogren: ['devam'], learn: ['next'], kontrast: ['on', 'off'], contrast: ['on', 'off'], mongosh: ['--eval'], sqlcmd: ['-Q'],
+    man: [], route: ['tanis', 'kurcala', 'ogren', 'next'], ogren: ['devam'], learn: ['next'], mongosh: ['--eval'], sqlcmd: ['-Q'],
     phase: ['sabah', 'gunduz', 'aksam', 'gece', 'auto'], logs: ['-f', 'info', 'warn', 'error'], lang: ['tr', 'en'],
     cat: ['hakkimda.md', 'iletisim.txt', 'cv.pdf', 'api/emre.json'], 'redis-cli': REDIS_CMDS
   };

@@ -1,6 +1,6 @@
 // Garage — çekirdek (site.js). Her sayfada config.js'ten hemen sonra, <head> içinde yüklenir.
 // İçerik: depolama · dil (TR/EN) · Kocaeli saati ve gün döngüsü · telemetri (metrik + log) · paylaşılan mini Redis
-//         · ikonlar · yüksek kontrast · service worker kaydı · build bilgisi · rotalar ve okunan dersler
+//         · ikonlar · service worker kaydı · build bilgisi · rotalar ve okunan dersler
 (function () {
   'use strict';
   const G = window.GARAGE;
@@ -457,7 +457,7 @@
     bug: '<path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/><path d="M12 20c-3.3 0-6-2.7-6-6v-2.5A4 4 0 0 1 10 7.5h4a4 4 0 0 1 4 4V14c0 3.3-2.7 6-6 6z"/><path d="M12 20v-8M6 13H2.5M21.5 13H18M6.5 17.6 3.5 20M17.5 17.6l3 2.4M6.4 9.6 3.5 7.5M17.6 9.6l2.9-2.1"/>',
     pulse: '<path d="M2.5 12h4l2.5-6.5 4.5 13 2.5-6.5h5.5"/>',
     slayt: '<path d="M3 4h18M4.5 4v11h15V4M12 15v3M8.5 20.5l3.5-2.5 3.5 2.5"/>',
-    kontrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'
+    zemin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'
   };
   G.icon = (name, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (I[name] || '') + '</svg>';
 
@@ -493,29 +493,6 @@
     });
   }
   G.renderControls = renderControls;
-
-  // ===================================================================== YÜKSEK KONTRAST
-  // <html class="kontrast">: siyah zemin, beyaz yazı, belirgin çizgiler; süs görselleri kalkar. İşletim sisteminin
-  // "daha fazla karşıtlık" (prefers-contrast: more) ya da kendi renklerini zorlama (Windows karşıtlık temaları) tercihine
-  // uyar; paletten ya da Kısayollar penceresinden elle de açılıp kapanır ve seçim hatırlanır. Renk değişkenleri base.css'te, ayrıntılar yalnız açıkken inen kontrast.css'te.
-  const KONTRAST = 'garage-kontrast', kontrastMQ = window.matchMedia('(prefers-contrast: more), (forced-colors: active)');
-  const kontrastCss = ((document.currentScript && document.currentScript.src) || '').replace('js/site.js', 'css/kontrast.css');
-  G.kontrast = () => document.documentElement.classList.contains('kontrast');
-  function kontrastUygula() {
-    const p = store.get(KONTRAST), on = p ? p === 'on' : kontrastMQ.matches;
-    if (on && kontrastCss && !document.getElementById('kontrastCss')) {
-      const l = document.createElement('link');
-      l.id = 'kontrastCss'; l.rel = 'stylesheet'; l.href = kontrastCss;
-      l.setAttribute('blocking', 'render');   // ilk boyamada hazır olsun: önce eski renkler görünüp değişmesin
-      document.head.appendChild(l);
-    }
-    if (on === G.kontrast()) return;
-    document.documentElement.classList.toggle('kontrast', on);
-    emit('kontrast', on);
-  }
-  G.setKontrast = (on) => { store.set(KONTRAST, on ? 'on' : 'off'); kontrastUygula(); };
-  if (kontrastMQ.addEventListener) kontrastMQ.addEventListener('change', kontrastUygula);
-  kontrastUygula();
 
   // ===================================================================== UYARLANIR KALİTE (hafif mod)
   // Kare hızı uzun süre düşükse (zayıf cihaz, pil tasarrufu) ağır efektler kapanır: <html class="lite">.
