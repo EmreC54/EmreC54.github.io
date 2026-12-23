@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Bekçinin sayfa başına sınırları (scripts/bekci.mjs). Boyutlar GitHub Pages'in gönderdiği gibi sıkıştırılmış (gzip) KB; istek: sayfa açılırken yerel sunucuya giden istek sayısı. toplam/js/css/istek aşılırsa PR kırmızı olur; lcp_ms, cls ve uzun_gorev_ms yalnızca uyarıdır (ölçüm makinesinde ekran kartı yok). Giriş odasında (index.html) LCP ve uzun görev ölçülmez (null): 3B sahne orada işlemcide çizildiği için sonuç gerçeği yansıtmaz; gerçek ziyaretçi değerleri Kontrol Odası'nda. Bir sayfa bilerek büyüyorsa sınırını burada, aynı PR'da yükselt: böylece büyüme bir karar olur, kaza değil.",
+  "_aciklama": "Bekçinin sayfa başına sınırları (scripts/bekci.mjs). Boyutlar GitHub Pages'in gönderdiği gibi sıkıştırılmış (gzip) KB; istek: sayfa açılırken yerel sunucuya giden istek sayısı. toplam/js/css/istek aşılırsa PR kırmızı olur; lcp_ms, cls ve uzun_gorev_ms yalnızca uyarıdır (ölçüm makinesinde ekran kartı yok). Giriş odasında (index.html) LCP ve uzun görev ölçülmez (null): 3B sahne orada işlemcide çizildiği için sonuç gerçeği yansıtmaz; gerçek ziyaretçi değerleri Kontrol Odası'nda. dotnet_kb: C# Laboratuvarı'nda “Başlat” deyince ayrıca inen .NET dosyaları. Bir sayfa bilerek büyüyorsa sınırını burada, aynı PR'da yükselt: böylece büyüme bir karar olur, kaza değil.",
   "varsayilan": { "toplam_kb": 320, "js_kb": 60, "css_kb": 40, "istek": 26, "lcp_ms": 2500, "cls": 0.1, "uzun_gorev_ms": 400 },
   "sayfalar": {
     "index.html": { "toplam_kb": 430, "js_kb": 75, "lcp_ms": null, "uzun_gorev_ms": null },
@@ -8,7 +8,8 @@
     "sema.html": { "toplam_kb": 330, "js_kb": 74, "css_kb": 48 },
     "api.html": { "css_kb": 46 },
     "durum.html": { "js_kb": 63 },
-    "sozluk.html": { "toplam_kb": 360 },
+    "csharp.html": { "css_kb": 48, "dotnet_kb": 2150 },
+    "sozluk.html": { "toplam_kb": 380 },
     "veri-odasi.html": { "toplam_kb": 350, "js_kb": 94, "css_kb": 46 },
     "kur.html": { "toplam_kb": 690, "js_kb": 108, "css_kb": 75, "istek": 48 },
     "yazi.html": { "toplam_kb": 575, "js_kb": 105, "css_kb": 72, "istek": 46 }

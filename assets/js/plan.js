@@ -82,7 +82,7 @@
     const route = G.routeOf(here);
     const where = route
       ? T('Buradasın: ', 'You are here: ') + tx(ROOMS.find((r) => r.id === here).name) + ' · ' + T('rota ', 'route ') + G.tx(route.route.name) + ' ' + (route.index + 1) + '/' + route.total
-      : T('Buradasın: ', 'You are here: ') + ({ garaj: T('Garaj', 'Garage'), giris: T('Giriş sahnesi', 'Intro scene'), cv: 'CV', ogren: T('Öğren', 'Learn'), sozluk: T('Sözlük', 'Glossary'), durum: T('Durum', 'Status'),
+      : T('Buradasın: ', 'You are here: ') + ({ garaj: T('Garaj', 'Garage'), giris: T('Giriş sahnesi', 'Intro scene'), cv: 'CV', ogren: T('Öğren', 'Learn'), csharp: T('C# Laboratuvarı', 'C# Lab'), sozluk: T('Sözlük', 'Glossary'), durum: T('Durum', 'Status'),
         rapor: T('Haftalık rapor', 'Weekly report'), kur: T('Garajını kur', 'Build your garage'), gizlilik: T('Gizlilik', 'Privacy') }[here] || T('garaj', 'garage'));
     el = G.makeOverlay('plan-overlay', T('Garaj planı', 'Garage plan'));
     el.innerHTML = '<div class="panel plan-panel">' +

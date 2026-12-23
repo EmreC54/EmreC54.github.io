@@ -1,0 +1,169 @@
+/* =====================================================================
+   Garage — csharp.css: C# Laboratuvarı (csharp.html).
+   Kabuk lab.css'ten gelir; burada başlatma kartı ve Blazor bileşenlerinin
+   (csharp/app/Components) çizdiği parçalar var. Durumlar yalnız renkle
+   anlatılmaz: her hücrede ne olduğu yazar.
+   ===================================================================== */
+.lab.cs { --acc: #C9A2FF; --acc-soft: rgba(201, 162, 255, .12); --acc-line: rgba(201, 162, 255, .42); margin-top: 34px; }
+.cs .lab-sc button[aria-selected="true"] small { color: #D9C2FF; }
+.cs :is(.lab-not, .lab-ozet, .lab-var, .cs-k-not) code { font: .9em var(--f-mono); color: #DCC8FF; }
+.cs .seg { border-color: rgba(201, 162, 255, .22); }
+.cs .seg button { color: #C6BCD4; }
+.cs .seg button[aria-pressed="true"] { background: rgba(201, 162, 255, .17); color: #fff; box-shadow: inset 0 0 0 1px rgba(201, 162, 255, .48); }
+.cs .lab-ctl .lbl { color: #A99FBA; }
+.cs-ust { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 22px; }
+.cs-ust .ders-ac { flex: none; margin-top: 2px; }
+.cs .lab-t { table-layout: auto; }
+.cs .lab-cb i { background: #A98BD6; }
+.cs .lab-ozet { min-height: 68px; align-items: center; } .cs .lab-ozet .ico { margin-top: 0; }
+
+/* ---------- deney alanı ve başlatma kartı ---------- */
+/* --y: deneyin çalışırkenki boyu. Yer baştan ayrılır, .NET açılınca sayfa zıplamaz */
+.cs-alan { position: relative; min-height: var(--y, 380px); margin-top: 16px; }
+.cs-kart { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; border: 1px dashed var(--acc-line); border-radius: 12px; text-align: center;
+  background: radial-gradient(58% 76% at 50% 46%, rgba(201, 162, 255, .1), transparent 72%), rgba(0, 0, 0, .18); }
+.calisiyor > .cs-kart { display: none; }
+.cs-kart h3 { margin: 0; font: 700 27px/1.05 var(--f-display); letter-spacing: .01em; color: var(--text-hi); }
+.cs-kart p { margin: 0; max-width: 590px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.cs-kart p b { font-weight: 600; color: var(--text-2); }
+.cs-kart .btn { min-width: 148px; justify-content: center; margin-top: 4px; }
+.cs-kart .cs-k-not { color: #FFD2CC; }
+.cs-kart [hidden] { display: none; }
+.cs-ilerle { width: min(400px, 100%); margin-top: 6px; }
+.cs-ilerle i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+.cs-ilerle i::before { content: ""; display: block; height: 100%; border-radius: 3px; background: var(--acc); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform .2s var(--ease-out); }
+.cs-ilerle span { display: block; margin-top: 9px; font-size: 12px; color: var(--text-2); }
+
+/* .NET'in durumu ve inen dosyalar */
+.cs-durum { display: flex; align-items: center; gap: 8px; min-height: 42px; margin: 0; font-size: 12px; color: #9A93A6; white-space: nowrap; }
+.cs-durum b { font-weight: 500; color: var(--text-2); }
+.cs-durum i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5d636d; }
+.cs-durum i.on { background: #4FD18B; }
+.cs .lab-dip { flex-wrap: wrap; }
+.cs-dip-l { flex: 1; min-width: 0; }
+.cs-dosya-ic { padding: 2px 0 16px; max-width: 900px; }
+.cs-dosya-ic > p { margin: 0 0 12px; max-width: 820px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.cs-dosya-ic .lab-t tbody th { width: auto; font-weight: 500; }
+.cs-dosya-ic .lab-t tbody td { font-size: 13px; color: var(--text-2); }
+.cs-dosya-ic .lab-t tbody td:last-child { width: 170px; white-space: nowrap; }
+#csDosyaT { min-height: 60px; }
+
+/* Blazor yakalanmayan bir hatada bu öğeyi kendisi gösterir */
+#blazor-error-ui { display: none; margin: 14px 0 0; padding: 11px 14px; border: 1px solid rgba(255, 107, 97, .5); border-radius: 10px; background: rgba(255, 107, 97, .09); font-size: 13.5px; color: #FFD2CC; }
+#blazor-error-ui a { color: #fff; }
+
+/* ---------- ortak tablo ---------- */
+.cs-ic > .lab-tw, .cs-tuzak, .cs-gantt, .cs-akis { margin-top: 14px; }
+.cs-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cs-t :is(th, td) { padding: 8px 14px; text-align: left; vertical-align: middle; }
+.cs-t :is(thead td, tbody th, tfoot th) { width: 172px; }
+.cs-t thead th { padding-top: 11px; font: 600 13px/1.4 var(--f-mono); color: var(--text-hi); }
+.cs-t thead small { display: block; font: 400 12px/1.4 var(--f-body); color: #CDB4F5; }
+.cs-t :is(tbody, tfoot) th { font: 500 12.5px/1.45 var(--f-body); color: var(--text-2); }
+.cs-t tbody tr > * { border-top: 1px solid var(--line); }
+.cs-t tfoot tr:first-child > * { border-top: 1px solid var(--line-2); }
+.cs-t tfoot td { font-size: 13px; line-height: 1.45; color: var(--text-2); }
+
+/* ---------- yaşam süreleri ---------- */
+.cs-di .cs-t :is(thead td:first-child, tbody th, tfoot th) { width: 148px; }
+.cs-di thead tr:last-child td { padding-top: 0; padding-bottom: 7px; }
+.cs-iki span { font: 400 10.5px var(--f-mono); color: #8b929b; }
+.cs-n, .cs-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cs-n > span { display: flex; align-items: baseline; gap: 8px; min-height: 30px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.cs-n > span:only-child { grid-column: 1 / -1; }
+.cs-n b { font: 600 13px/1.4 var(--f-mono); color: var(--text-2); }
+.cs-di tbody tr > * { height: 47px; }
+.cs-di .cs-bos :is(th, td) { font-weight: 400; font-size: 12.5px; color: #7f8690; }
+.cs-n .yeni { border-color: rgba(201, 162, 255, .55); background: rgba(201, 162, 255, .16); color: #E2D3FA; }
+.cs-n .yeni b { color: #fff; }
+.cs-say { font-size: 13px; color: var(--muted); }
+.cs-say b { font: 600 14px var(--f-body); font-variant-numeric: tabular-nums; color: var(--text-hi); }
+.cs-tuzak { min-height: 226px; }
+.cs-tuzak .lab-t tbody :is(th, td) { padding-block: 17px 15px; }
+.cs-tuzak .lab-t tbody th { width: 130px; font-family: var(--f-body); font-weight: 500; }
+.cs-hata { display: flex; flex-direction: column; justify-content: center; min-height: 226px; padding: 16px 20px 18px; border: 1px solid rgba(255, 107, 97, .5); border-radius: 10px; background: rgba(255, 107, 97, .08); }
+.cs-hata p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 0 0 11px; font-size: 13px; color: var(--muted); }
+.cs-hata b { font-weight: 600; color: #FFC9C3; }
+.cs-hata .ico { color: #FF8A80; }
+.cs-hata code { display: block; padding: 11px 13px; border-radius: 7px; background: rgba(0, 0, 0, .34); font: 13px/1.55 var(--f-mono); color: #FFE3DF; overflow-wrap: anywhere; }
+
+/* ---------- async: zaman çizelgesi ---------- */
+.cs-gantt { padding: 13px 22px 6px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .2); }
+.cs-gantt ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cs-gantt li { display: grid; grid-template-columns: 176px minmax(0, 1fr); align-items: center; gap: 14px; height: 28px; }
+.cs-gantt li > b { display: flex; justify-content: space-between; gap: 10px; font: 500 13px var(--f-body); color: var(--text-2); }
+.cs-gantt li small { font: 400 11.5px var(--f-mono); color: #8b929b; }
+.cs-yol { position: relative; height: 24px; border-radius: 4px; background: rgba(255, 255, 255, .03); }
+.cs-yol i { position: absolute; top: 2px; bottom: 2px; min-width: 2px; border-radius: 3px; }
+.cs-yol i.bitti { background: #A98BD6; }
+.cs-yol i.suruyor { border: 1px solid rgba(201, 162, 255, .55); overflow: hidden; }
+.cs-yol i.suruyor::before { content: ""; position: absolute; inset: 0; background: rgba(201, 162, 255, .5); transform-origin: 0 50%; animation: csDol linear both; animation-duration: inherit; }
+@keyframes csDol { from { transform: scaleX(0); } }
+.cs-yol i.hata { background: #C24A40; }
+.cs-yol i.kesildi { border: 1px solid rgba(255, 255, 255, .3); background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 4px, transparent 4px 8px); }
+.cs-yol span { position: absolute; top: 50%; margin-left: 9px; transform: translateY(-50%); font: 11.5px var(--f-mono); color: var(--text-2); white-space: nowrap; }
+.cs-eksen { position: relative; height: 24px; margin: 8px 0 0 190px; border-top: 1px solid var(--line); }
+.cs-eksen span { position: absolute; top: 6px; transform: translateX(-50%); font: 10.5px var(--f-mono); color: #8b929b; }
+.cs-eksen .cs-son { position: absolute; bottom: 100%; width: 0; height: 172px; margin: 0; border-left: 2px dashed rgba(242, 179, 61, .85); }
+.cs-eksen .cs-son.hata { border-color: #FF8A80; }
+
+/* üç rakam */
+.cs-uc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
+.cs-uc > div { padding: 9px 13px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .2); }
+.cs-uc > .sec { border-color: var(--acc-line); background: var(--acc-soft); }
+.cs-uc dt { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.cs-uc dd { margin: 2px 0 0; font: 600 17px/1.35 var(--f-body); font-variant-numeric: tabular-nums; color: var(--text-hi); }
+
+/* ---------- middleware: katmanlar ve üç istek ---------- */
+.cs-boru .cs-t tbody tr > * { height: 42px; } .cs-boru .cs-t :is(thead td, tbody th, tfoot th) { width: 198px; }
+.cs-kat { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cs-kat b, .cs-uc-satir th b { font: 600 13px var(--f-body); color: var(--text-hi); }
+.cs-tasi { display: inline-flex; gap: 3px; }
+.cs-tasi button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: rgba(255, 255, 255, .04); color: var(--text-2); cursor: pointer; }
+.cs-tasi button:hover:not(:disabled) { border-color: var(--acc-line); color: #fff; }
+.cs-tasi button:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.cs-tasi button:disabled { opacity: .3; cursor: default; }
+.cs-tasi .ico { width: 13px; height: 13px; }
+/* her isteğin yolu: noktalar katman, aralarındaki çizgi istek */
+.cs-adim { position: relative; padding-left: 38px !important; font-size: 13px; color: var(--muted); }
+.cs-adim::before { content: ""; position: absolute; left: 15px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #8FA9C9; z-index: 1; }
+.cs-adim::after { content: ""; position: absolute; left: 19.5px; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .22); }
+.cs-boru tbody tr:first-child .cs-adim::after { top: 50%; } .cs-uc-satir .cs-adim::after { bottom: 50%; }
+.cs-adim.durdu::after { bottom: 50%; }
+.cs-adim.yok { color: #7f8690; } .cs-adim.yok::before { background: none; box-shadow: inset 0 0 0 1.5px #565c66; } .cs-adim.yok::after { display: none; }
+.cs-adim.durdu { color: #FFDC94; } .cs-adim.durdu::before { background: #F2B33D; border-radius: 2px; }
+.cs-adim.atti { color: #FFB4AC; } .cs-adim.atti::before { background: #FF6B61; }
+.cs-adim.yakaladi { color: #A6E9C2; } .cs-adim.yakaladi::before { background: #4FD18B; }
+.cs-boru tfoot tr:first-child td { height: 52px; } .cs-karar td { height: 50px; }
+.cs-boru tfoot code { font: 11.5px/1.5 var(--f-mono); color: #DDD3EC; overflow-wrap: anywhere; }
+.cs-boru tfoot td > b { font: 600 13.5px var(--f-mono); color: var(--text-hi); }
+.cs-hukum { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; }
+.cs-hukum .ico { width: 15px; height: 15px; margin-top: 2px; }
+
+/* ---------- LINQ: hangi satır, hangi adımdan, ne zaman geçti ---------- */
+.cs-akis { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .2); overflow-x: auto; }
+.cs-a-ad, .cs-a-yol { display: grid; grid-template-rows: 26px repeat(4, 30px); gap: 4px 3px; }
+.cs-a-ad span { align-self: center; font: 500 12.5px var(--f-mono); color: var(--text-2); }
+.cs-a-ad .bos { font-weight: 400; color: #7f8690; }
+.cs-a-yol { grid-template-columns: repeat(var(--n), minmax(13px, 1fr)); min-width: 560px; background: linear-gradient(rgba(255, 255, 255, .028), rgba(255, 255, 255, .028)) 0 30px / 100% 30px no-repeat, linear-gradient(rgba(255, 255, 255, .028), rgba(255, 255, 255, .028)) 0 98px / 100% 30px no-repeat; }
+.cs-a-yol p { grid-row: 1; margin: 0 0 4px; padding: 0 0 0 2px; border-bottom: 1px solid var(--acc-line); font: 11.5px/20px var(--f-mono); color: #DCC8FF; white-space: nowrap; overflow: hidden; }
+.cs-a-yol i { display: flex; align-items: center; justify-content: center; min-width: 0; border-radius: 4px; background: #59606B; font: 600 12px var(--f-body); font-variant-numeric: tabular-nums; font-style: normal; color: #fff; animation: csGel .16s ease-out backwards; animation-delay: calc(var(--i) * 18ms); }
+.cs-a-yol i.where { background: #6F52A8; } .cs-a-yol i.order { background: #8A5A12; } .cs-a-yol i.take { background: #6F52A8; }
+.cs-a-yol i.son { background: #D6BEFB; color: #23153c; }
+@keyframes csGel { from { opacity: 0; } }
+
+/* ---------- bellek ---------- */
+.cs-bellek { min-height: 190px; }
+.cs-bellek .lab-t tbody th { width: 176px; }
+.cs-bellek .lab-t :is(th, td):nth-child(5) { border-left: 1px solid var(--line-2); }
+
+@media (max-width: 1100px) {
+  .cs-t :is(thead td, tbody th, tfoot th) { width: 132px; }
+  .cs-n > span:only-child { white-space: normal; }
+}
+@media (max-width: 980px) {
+  .cs-ust { flex-direction: column; } .cs-t { min-width: 720px; }
+  .cs-uc { grid-template-columns: minmax(0, 1fr); }
+  .cs-gantt li { grid-template-columns: 130px minmax(0, 1fr); } .cs-eksen { margin-left: 144px; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-yol i.suruyor::before, .cs-a-yol i { animation: none; } .cs-ilerle i::before { transition: none; } }

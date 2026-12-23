@@ -209,7 +209,8 @@
     let p = null;
     const yukle = () => {
       if (!p) {
-        p = Promise.all(['lab', labEl.dataset.lab].map(betik)).then(() => { if (!G.lab) throw new Error('lab'); return G.lab; });
+        p = G.lab ? Promise.resolve(G.lab)   // C# Laboratuvarı sayfanın kendisi: betiği (csharp.js) sayfayla gelir
+          : Promise.all(['lab', labEl.dataset.lab].map(betik)).then(() => { if (!G.lab) throw new Error('lab'); return G.lab; });
         p.catch(() => { p = null; G.toast(G.t('Laboratuvar yüklenemedi', 'The lab failed to load'), 'zap'); });
       }
       return p;

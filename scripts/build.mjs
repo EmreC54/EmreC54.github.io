@@ -12,6 +12,7 @@ import { join, dirname, relative, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import vm from 'node:vm';
+import { kodYerlestir } from './csharp-kod.mjs';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, '_site');
@@ -21,7 +22,8 @@ const errors = [], warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
-const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', '.bekci', '_ana', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store', '.kisi-son.json']);
+const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', '.bekci', '_ana', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store', '.kisi-son.json',
+  'csharp']);   // csharp/ (C# kaynağı) yayına çıkmaz; derlenmiş hâli assets/csharp/ ayrıca kopyalanır (bkz. 3c)
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -251,6 +253,7 @@ const BLOCKS = {
   liste_yeri: () => '<i class="post-yer" style="--n:' + Math.max(1, live.length) + '" aria-hidden="true"></i>'
 };
 function applyContent(html, file) {
+  html = kodYerlestir(html, file, err, warn);
   if (!ICERIK) return html;
   html = html.replace(/<(h1|h2|h3|p|span|strong|b|small|li)\b([^>]*?)\sdata-icerik="([a-z0-9_]+)"([^>]*)>([\s\S]*?)<\/\1>/g, (all, tag, pre, key, post) => {
     const v = (ICERIK.texts || {})[key];
@@ -263,6 +266,14 @@ function applyContent(html, file) {
     return open + BLOCKS[name](ICERIK) + close;
   });
 }
+
+// ------------------------------------------------------------------ 3c. C# Laboratuvarı: scripts/csharp.mjs'in derlediği .NET dosyaları
+// Yayında klasörün adı içeriğinin özetidir: _site/assets/csharp/<özet>/_framework/. Hangi klasörün açılacağını assets/csharp/bilgi.json
+// söyler. Derlenmemişse (yerelde .NET yoksa) site yine çıkar; sayfa bunu kendisi söyler.
+const CS = existsSync('assets/csharp/bilgi.json') ? JSON.parse(readFileSync('assets/csharp/bilgi.json', 'utf8')) : null;
+if (!CS && existsSync('csharp')) warn('C# Laboratuvarı derlenmemiş (node scripts/csharp.mjs) — csharp.html açılır ama deneyler başlamaz');
+for (const f of pages) kodYerlestir(readFileSync(f, 'utf8'), f, err, warn);   // kod kutularının her #region'ı yerinde mi, satırlar sığıyor mu?
+const csDamga = (html) => (CS ? html.replace('<section class="lab cs" id="csharpLab"', (m) => m + ' data-gz="' + CS.gz + '"') : html);   // başlatma kartında inecek boyut
 
 // ------------------------------------------------------------------ 4. API: icerik.json, config.js ve yazılardan statik JSON uçları
 // /api/*.json (Türkçe) ve /api/en/*.json (İngilizce) + /api/openapi.json (OpenAPI 3.0.3). GitHub Pages bunları
@@ -490,6 +501,11 @@ mkdirSync(join(OUT, 'posts'), { recursive: true }); writeFileSync(join(OUT, 'pos
 writeFileSync(join(OUT, '.nojekyll'), '');
 if (icerikJs) { mkdirSync(join(OUT, 'assets/js'), { recursive: true }); writeFileSync(join(OUT, 'assets/js/icerik.js'), icerikJs); }
 for (const [f, h] of Object.entries(postPages)) { mkdirSync(dirname(join(OUT, f)), { recursive: true }); writeFileSync(join(OUT, f), h); }
+if (CS) {
+  hash.update(CS.ozet);
+  cpSync(join(ROOT, 'assets/csharp/_framework'), join(OUT, 'assets/csharp', CS.ozet, '_framework'), { recursive: true });
+  writeFileSync(join(OUT, 'assets/csharp/bilgi.json'), JSON.stringify({ ...CS, yol: CS.ozet + '/' }));
+}
 const version = 'garage-' + hash.digest('hex').slice(0, 12);
 // Sürüm etiketi: CSS/JS adreslerine ?v=… eklenir; yeni yayında tarayıcı eski dosyayı önbellekten getiremez
 const vTag = version.slice(7);
@@ -511,13 +527,13 @@ function secure(html, f) {
   if (f.startsWith('admin/')) return html;
   const hashes = [];
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)) hashes.push("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
-  // Veri Odası'ndaki SQLite (WebAssembly) bir Web Worker'da derlenir; tarayıcı belgenin kuralını işçiye de uygularsa diye
-  // yalnız o sayfada 'wasm-unsafe-eval' (yalnız WebAssembly derlemesine izin verir; eval'e değil)
-  const extra = f === 'veri-odasi.html' ? ["'wasm-unsafe-eval'"] : [];
+  // WebAssembly çalıştıran iki sayfada 'wasm-unsafe-eval' (yalnız WebAssembly derlemesine izin verir; eval'e değil): C# Laboratuvarı
+  // (.NET) ve Veri Odası. İkincisinde SQLite bir Web Worker'da derlenir; tarayıcı belgenin kuralını işçiye de uygularsa diye orada da var.
+  const extra = f === 'veri-odasi.html' || f === 'csharp.html' ? ["'wasm-unsafe-eval'"] : [];
   const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + (k === 'script-src' ? v.concat(extra, hashes) : v).join(' ')).join('; ');
   return html.replace(/<meta charset="utf-8">(\s*<base [^>]*>)?/, (m0) => m0 + '\n  <meta http-equiv="Content-Security-Policy" content="' + pol + '">\n  <meta name="referrer" content="strict-origin-when-cross-origin">');
 }
-for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(applyContent(readFileSync(join(ROOT, f), 'utf8'), f)), f));
+for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(csDamga(applyContent(readFileSync(join(ROOT, f), 'utf8'), f))), f));
 renderOgCards(OUT);
 const withOg = (h, f) => { const slug = f.replace(/^yazi\//, '').replace(/\.html$/, ''); const img = ogImages[slug]; if (!img) return h;
   return h.replace(/(<meta property="og:image" content=")[^"]*"/, '$1' + SITE + '/' + img + '"').replace(SITE + '/assets/img/og.jpg', SITE + '/' + img)

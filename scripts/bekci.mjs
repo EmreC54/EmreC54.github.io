@@ -51,6 +51,7 @@ const GIZLE = {
   'sema.html': ['.node-stat', '.node-badge', '#gAgo', '#gChart', '#gErr', '#gHit', '#gReq', '#glList', '#redisList', '#traceMeta'],
   'rapor.html': ['#odGrafik', '#odSonuc', '#rpGuncel'],
   'durum.html': ['#durumOzet', '#durumBilesen', '#durumGun', '#durumOlay', '#durumGuncel'],
+  'csharp.html': ['#csDurum'],
 };
 // Boyu ölçüme göre değişen kutular (ör. o anki oturumun kayıt listesi): sabit yükseklikte tutulur ki alttakiler kaymasın
 const SABIT = {
@@ -61,10 +62,12 @@ const SABIT = {
 const GECICI = ['ping'];
 // Kaydırınca yüklenen bölümler: açılış ölçüldükten SONRA yüklenir, yani boyuta ve istek sayısına karışmaz ama görüntüde
 // ve erişilebilirlik taramasında yer alır. sekmeler: her biri açılıp ayrıca taranır (axe gizli paneli atlar), sonra ilkine dönülür.
+// baslat: önce basılacak düğme (C# Laboratuvarı .NET'i ancak o zaman indirir); inen: o sırada inenlerin adresi, bütçesi ayrı (dotnet_kb).
 const TEMBEL = {
   'sema.html': { bolum: '#onbellekLab', hazir: '#onbellekLab.hazir #lab-yazma .lab-t', sekmeler: ['#labT-tahliye', '#labT-bayat', '#labT-dalga'], ilk: '#labT-yazma' },
   'api.html': { bolum: '#dayanikLab', hazir: '#dayanikLab.hazir #lab-deneme .lab-t', sekmeler: ['#labT-devre', '#labT-bekleme', '#labT-bolme', '#labT-boru'], ilk: '#labT-deneme' },
   'kontrol-odasi.html': { bolum: '#kuyrukLab', hazir: '#kuyrukLab.hazir #lab-yuk .lab-t', sekmeler: ['#labT-doluluk', '#labT-teslim', '#labT-zehir', '#labT-sira'], ilk: '#labT-yuk' },
+  'csharp.html': { bolum: '#csharpLab', baslat: '[data-baslat]', inen: 'assets/csharp/', hazir: '#csharpLab[data-durum="acik"] #cs-di .cs-t', sekmeler: ['#labT-async', '#labT-boru', '#labT-linq', '#labT-bellek'], ilk: '#labT-di' },
 };
 // Sunum modu bir pencere: bu sayfada açılır, her slaydı (soruda cevabıyla) erişilebilirlik için taranır, sonra kapanır
 const SUNUM = { 'ogren.html': 'izdiham' };
@@ -162,7 +165,7 @@ function highlight(after, before, eq) {
 // ------------------------------------------------------------------------------------------------- yerel sunucu (derleme başına)
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.xml': 'application/xml',
-  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.md': 'text/markdown; charset=utf-8', '.pdf': 'application/pdf' };
+  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.md': 'text/markdown; charset=utf-8', '.pdf': 'application/pdf', '.wasm': 'application/wasm' };
 const KIND = (f) => { const e = extname(f); return e === '.js' || e === '.mjs' ? 'js' : e === '.css' ? 'css' : e === '.woff2' || e === '.woff' ? 'font' : ['.png', '.jpg', '.webp', '.avif', '.svg', '.ico'].includes(e) ? 'img' : e === '.html' ? 'html' : 'diger'; };
 const GZ = new Map();   // dosya → sıkıştırılmış boyut (GitHub Pages metinleri gzip ile gönderir; görseller ve fontlar zaten sıkışık)
 const gz = (f, buf) => { if (!GZ.has(f)) GZ.set(f, ['js', 'css', 'html', 'diger'].includes(KIND(f)) || extname(f) === '.svg' ? gzipSync(buf, { level: 9 }).length : buf.length); return GZ.get(f); };
@@ -287,6 +290,7 @@ async function measure(base, st, page, root) {
     const tembelVar = !!tembel && await ev(`!!document.querySelector(${J(tembel.bolum)})`);
     if (tembelVar) {
       await ev(`(document.querySelector(${J(tembel.bolum)}).scrollIntoView({ block: 'start', behavior: 'instant' }), true)`);
+      if (tembel.baslat) await ev(`(document.querySelector(${J(tembel.bolum + ' ' + tembel.baslat)}).click(), true)`);
       let hazir = false;
       for (let i = 0; i < 60 && !hazir; i++) { hazir = await ev(`!!document.querySelector(${J(tembel.hazir)})`, 3000); if (!hazir) await sleep(250); }
       if (!hazir && m) m.errors.push('Tembel bölüm hazır olmadı: ' + tembel.bolum);
@@ -347,7 +351,8 @@ async function measure(base, st, page, root) {
     const fullH = Math.min(MAXH, Math.ceil((lm.cssContentSize || lm.contentSize).height));
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(H, fullH), scale: 1 } }, S);
     const sum = (k) => acilis.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.gz, 0);
-    return { page, loadMs, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y,
+    const istege = tembelVar && tembel.inen ? st.reqs.slice(acilis.length).filter((r) => r.path.startsWith(tembel.inen)).reduce((a, r) => a + r.gz, 0) : 0;
+    return { page, loadMs, istege, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y,
       bytes: { toplam: sum(), js: sum('js'), css: sum('css'), font: sum('font'), img: sum('img'), html: sum('html') }, istek: acilis.length,
       png: Buffer.from(shot.data, 'base64') };
   } finally {
@@ -432,6 +437,7 @@ try {
     chk('JS', r.pr.bytes.js / 1024, b.js_kb, 'KB', true);
     chk('CSS', r.pr.bytes.css / 1024, b.css_kb, 'KB', true);
     chk('istek', r.pr.istek, b.istek, '', true);
+    chk('.NET (istek üzerine)', r.pr.istege / 1024, b.dotnet_kb, 'KB', true);
     chk('LCP', r.pr.lcp, b.lcp_ms, 'ms', false);
     chk('CLS', r.pr.cls, b.cls, '', false);
     chk('uzun görev', r.pr.lt, b.uzun_gorev_ms, 'ms', false);
@@ -487,6 +493,7 @@ try {
     L.push('| `' + r.page + '` | ' + r.gorsel.durum + (r.gorsel.yuzde != null ? ' (%' + r.gorsel.yuzde.toLocaleString('tr-TR') + ')' : '') + ' | ' + kb(r.pr.bytes.toplam) + ' KB' + d('toplam') + ' | ' + kb(r.pr.bytes.js) + d('js') + ' | ' + kb(r.pr.bytes.css) + d('css') + ' | ' + r.pr.istek + ' | ' + (butceOf(r.page).lcp_ms === null ? '—' : r.pr.lcp + ' ms') + ' | ' + r.pr.cls + ' |');
   }
   L.push('');
+  for (const r of res) if (r.pr && r.pr.istege) { L.push('`' + r.page + '`: “Başlat” deyince ayrıca **' + kb(r.pr.istege) + ' KB** .NET iner (sınır ' + butceOf(r.page).dotnet_kb + ' KB); yukarıdaki toplama dahil değil.'); L.push(''); }
   L.push('*LCP bu makinede ölçülür (ekran kartı yok); karşılaştırma için bilgi amaçlı. Giriş odasının 3B sahnesi burada işlemcide çizildiği için orada ölçülmez (—). Gerçek ziyaretçi değerleri Kontrol Odası’nda.');
   L.push('</details>');
   L.push('');

@@ -1,6 +1,7 @@
 // Garage — service worker: çevrimdışı açılış ve hızlı tekrar ziyaret.
 // Sayfalar, CSS ve JS önce ağdan istenir (her zaman güncel); ağ yoksa önbellekten gelir.
 // Fontlar, görseller ve sürümü sabit üçüncü taraf dosyalar (assets/vendor: Veri Odası'nın SQLite'ı) önce önbellekten gelir.
+// C# Laboratuvarı'nın .NET dosyalarına karışılmaz: adları içeriklerinin özetini taşır, tarayıcının kendi önbelleği yeter.
 // VERSION, yayında scripts/build.mjs tarafından
 // dosya içeriklerinin özetiyle değiştirilir; değişince eski önbellek silinir.
 const VERSION = 'garage-dev';
@@ -26,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.searchParams.has('ping')) return;
+  if (url.origin !== self.location.origin || url.searchParams.has('ping') || /\/assets\/csharp\/\w+\//.test(url.pathname)) return;
   const put = (res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return res; };
   if (STATIC.test(url.pathname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(put)));

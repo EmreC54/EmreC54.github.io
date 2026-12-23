@@ -5,7 +5,8 @@
 // bir sorun bulursa iş kırmızı olur ve GitHub sana e-posta atar.
 // Kontroller: site haritasındaki her sayfa 200 ve <title> var · API uçları geçerli JSON · health "Healthy" ·
 // build.json, health.json ve sw.js aynı sürümü söylüyor · RSS'teki her yazı açılıyor · yazı sayfalarında
-// canonical + JSON-LD var · olmayan bir adres 404 sayfasını döndürüyor · yavaş yanıtlar uyarı olarak yazılır.
+// canonical + JSON-LD var · C# Laboratuvarı'nın .NET dosyaları yerinde · olmayan bir adres 404 sayfasını döndürüyor ·
+// yavaş yanıtlar uyarı olarak yazılır.
 // Sadece Node.js'in kendisi (18+): npm install gerekmez.
 import { appendFileSync } from 'node:fs';
 
@@ -86,7 +87,14 @@ if (feed) {
   }
 }
 
-// 5) 404
+// 5) C# Laboratuvarı: yayında derlenemezse site yine çıkar, eksik olduğu burada görülür
+if (pages.includes('/csharp.html')) {
+  const cr = await get('/assets/csharp/bilgi.json', { type: 'json' });
+  const cs = cr && cr.res.status === 200 && json(cr, '/assets/csharp/bilgi.json');
+  if (cs) for (const [ad, type] of [['dotnet.js', 'javascript'], ['dotnet.native.wasm', 'application/wasm'], ['Garage.Csharp.wasm', 'application/wasm']]) await get(`/assets/csharp/${cs.yol}_framework/${ad}`, { type });
+}
+
+// 6) 404
 const nf = await get('/bu-adres-yok-' + stamp, { expect: 404 });
 if (nf && !/404/.test(nf.body)) errors.push('404 sayfası beklenen içeriği döndürmedi');
 

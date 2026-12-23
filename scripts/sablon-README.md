@@ -1,6 +1,6 @@
 # Garage — kişisel site şablonu
 
-Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel site. Sade HTML, CSS ve JavaScript ile yazıldı; çatı (framework) ya da derleme adımı yok (Veri Odası'nın SQLite'ı hazır bir WebAssembly dosyası olarak gelir), GitHub Pages'te ücretsiz yayınlanır.
+Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel site. Sade HTML, CSS ve JavaScript ile yazıldı; sayfalarda çatı (framework) yok. Bilgisayarına bir şey kurman gerekmez: C# ile yazılan tek bölümü (C# Laboratuvarı) GitHub kendisi derler, Veri Odası'nın SQLite'ı hazır gelir. GitHub Pages'te ücretsiz yayınlanır.
 
 Şablonu hazırlayan: [Emre Çuhadar](https://emrec54.github.io) · Kolay kurulum sihirbazı: **[emrec54.github.io/kur.html](https://emrec54.github.io/kur.html)**
 
@@ -26,9 +26,10 @@ Kapıları açılan bir garaj gibi tasarlanmış, iki dilli (TR/EN) kişisel sit
 - **Ziyaret sayacı (isteğe bağlı):** [GoatCounter](https://www.goatcounter.com) hesabı aç, kodunu `config.js` içindeki `analytics.goatcounter` alanına yaz. Kontrol Odası'ndaki **Gerçek ziyaretçiler** paneli (sitenin ziyaretçilerde ne kadar hızlı açıldığı) için GoatCounter → Settings → **"Allow adding visitor counts on your website"** ayarını da aç.
 - **Durum sayfası:** `durum.html` (altbilgide "Durum") sitenin ve yayın hattının durumunu, son 30 günün kontrollerini gösterir; ayar gerekmez.
 - **Haftalık rapor:** `rapor.html` (altbilgide "Rapor") her hafta ne yayına çıktığını, yayın hattının ve kontrollerin nasıl çalıştığını GitHub'daki kendi kayıtlarından çıkarır; ayar gerekmez, ilk yayından sonra dolar. Ziyaret sayacın varsa açılış hızını da ekler.
-- **Öğren rotası ve sunum:** `ogren.html` bütün dersleri sekiz durakta sıralar, okuduklarını tarayıcıda hatırlar; her ders ve durak tam ekran slayta dönüşür (`?` tuşu kısayolları gösterir).
-- **Dersler ve sözlük:** Şema, Kontrol Odası, Veri Odası, Durum, Haftalık rapor ve API sayfalarında kısa dersler (bu ne, neden önemli, gerçek hayatta, kodda, burada dene) ve `sozluk.html`'de Türkçe–İngilizce terim sözlüğü var; ayar gerekmez. Kontrol Odası'ndaki **Hizmet hedefleri (SLO)** paneli sitenin hedeflerini ve kalan hata bütçesini gösterir.
+- **Öğren rotası ve sunum:** `ogren.html` bütün dersleri dokuz durakta sıralar, okuduklarını tarayıcıda hatırlar; her ders ve durak tam ekran slayta dönüşür (`?` tuşu kısayolları gösterir).
+- **Dersler ve sözlük:** Şema, Kontrol Odası, Veri Odası, Durum, Haftalık rapor, API ve C# Laboratuvarı sayfalarında kısa dersler (bu ne, neden önemli, gerçek hayatta, kodda, burada dene) ve `sozluk.html`'de Türkçe–İngilizce terim sözlüğü var; ayar gerekmez. Kontrol Odası'ndaki **Hizmet hedefleri (SLO)** paneli sitenin hedeflerini ve kalan hata bütçesini gösterir.
 - **Laboratuvarlar:** Şema sayfasının altında önbellek (yazma stratejileri, LRU / LFU, bayat veri, jitter), API sayfasının altında dayanıklılık (yeniden deneme, devre kesici, süre sınırı, yedek istek, bölme ve kendi Polly boru hattın), Kontrol Odası'nın altında kuyruk (ani yük, işçi doluluğu, teslim garantileri, zehirli mesaj, mesaj sırası). Tarayıcıda simülasyonla ölçerler; ayar gerekmez.
+- **C# Laboratuvarı:** `csharp.html`, tarayıcıda gerçek C# çalıştıran beş deney (Blazor WebAssembly). Kaynağı `csharp/`; GitHub her yayında hazırlar, C# kodu değişmedikçe önbellekten alır. Ayar gerekmez. Bilgisayarında derlemek istersen .NET 10 SDK ve `node scripts/csharp.mjs`.
 - **Bekçi:** pull request açarsan `Kontrol` iş akışı değişikliğin görünümünü ana dalla karşılaştırır, boyut bütçesine (`scripts/butce.json`) ve erişilebilirliğe bakar, sonucu PR'a yorum olarak yazar.
 - **Son çalışmalar:** garaj sayfasındaki şerit ve giriş odasındaki dolabın LED'leri GitHub'daki herkese açık depolarının son 28 gününü gösterir. Ayar gerekmez; her yayında ve her sabah kendiliğinden güncellenir.
 - **Bilgisayarda denemek:** `node scripts/build.mjs` sonra `_site` klasörünü herhangi bir sunucuyla aç (ör. `npx serve _site`).
@@ -42,7 +43,7 @@ Altbilgideki küçük **"Garage şablonu · Emre Çuhadar"** bağlantısını b�
 
 # Garage — personal site template (English)
 
-A bilingual (TR/EN) personal site designed like a garage whose doors open. Plain HTML, CSS and JavaScript with no framework or build step (the Data Room's SQLite comes as a ready-made WebAssembly file), free hosting on GitHub Pages.
+A bilingual (TR/EN) personal site designed like a garage whose doors open. Plain HTML, CSS and JavaScript pages with no framework. Nothing to install: the one part written in C# (the C# Lab) is compiled by GitHub, and the Data Room's SQLite comes ready-made. Free hosting on GitHub Pages.
 Easiest setup: the wizard at **[emrec54.github.io/kur.html](https://emrec54.github.io/kur.html)**.
 
 1. **Use this template → Create a new repository**, named **`your-username.github.io`**.
