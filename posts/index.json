@@ -5,13 +5,12 @@
       "slug": "haftalik-rapor",
       "title": "24 kontrolün 24’ü geçti. Bu ne kadar iyi haber?",
       "date": "2026-12-23",
-      "summary": "Siteye haftalık rapor, sırayla okunan bir Öğren rotası, derslerden üretilen sunumlar ve yüksek kontrast görünümü ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor.",
+      "summary": "Siteye haftalık rapor, sırayla okunan bir Öğren rotası ve derslerden üretilen sunumlar ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor.",
       "tags": [
         "ci-cd",
-        "performans",
-        "erisilebilirlik"
+        "performans"
       ],
-      "dk": 4
+      "dk": 3
     },
     {
       "slug": "kuyruk-laboratuvari",

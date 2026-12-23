@@ -117,7 +117,7 @@
   function cubuk() {
     parca('.sl-cubuk').innerHTML = tus('←', 'geri', 'Geri', 'Back', 'arrow', ' class="sl-don"') + '<span class="sl-sayac mono"></span>' + tus('→', 'ileri', 'İleri', 'Forward', 'arrow') + '<i></i>' +
       tus('O', 'genel', 'Genel bakış', 'Overview', 'table') + tus('N', 'not', 'Notlar', 'Notes', 'logs') + tus('S', 'konusmaci', 'Konuşmacı penceresi', 'Speaker window', 'user') + '<i></i>' +
-      tus('Z', 'zemin', 'Açık / koyu zemin', 'Light / dark background', 'kontrast') + '<button type="button" data-is="dil" class="mono" title="' + T('Dil', 'Language') + '" aria-label="' + T('EN: Switch to English', 'TR: Türkçeye geç') + '">' + T('EN', 'TR') + '</button>' +
+      tus('Z', 'zemin', 'Açık / koyu zemin', 'Light / dark background', 'zemin') + '<button type="button" data-is="dil" class="mono" title="' + T('Dil', 'Language') + '" aria-label="' + T('EN: Switch to English', 'TR: Türkçeye geç') + '">' + T('EN', 'TR') + '</button>' +
       tus('P', 'yazdir', 'Yazdır ya da PDF olarak kaydet', 'Print or save as PDF', 'printer') + tus('F', 'tam', 'Tam ekran', 'Full screen', 'external') + tus('?', 'tuslar', 'Tuşlar', 'Keys', 'keyboard') + '<i></i>' + tus('Esc', 'kapat', 'Sunumu kapat', 'Close the slides', 'x');
   }
   // Çubuk ve imleç, fare 2,5 saniye durunca kaybolur (odak çubuktayken kalır)

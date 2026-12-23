@@ -242,6 +242,7 @@ html.phase-night .pendants > .cone { opacity: 1.4; }
     linear-gradient(90deg, #474e56, #5d646c 48%, #4a5058);
   transform-origin: 50% 0; transition: transform 1s var(--ease-door); backface-visibility: hidden; will-change: transform;
 }
+@media (forced-colors: active) { .door { background-color: Canvas; } }   /* Windows karşıtlık temaları geçişli zeminleri siler: kapı saydam kalmasın */
 .door::before { content: ""; position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; transition: opacity 1s; pointer-events: none; }
 .door:focus-visible { outline-offset: -6px; }
 .door-windows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 84%; }

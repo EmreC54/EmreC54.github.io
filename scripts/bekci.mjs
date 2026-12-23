@@ -2,7 +2,6 @@
 //   1) Görünüm: her sayfanın tam boy ekran görüntüsünü ana dalınkiyle karşılaştırır, değişen bölgeyi önce/sonra olarak çıkarır.
 //   2) Bütçe: sayfa başına sıkıştırılmış boyut (toplam, JS, CSS), istek sayısı; ayrıca açılış (LCP) ve kayma (CLS) — scripts/butce.json.
 //   3) Erişilebilirlik: axe-core taraması (WCAG 2.1 A/AA); ana dalda olmayan ciddi bir sorun PR'ı kırmızı yapar.
-//      Her sayfa bir de yüksek kontrast görünümüyle taranır: orada her yazı en az 7:1 (iri yazı 4,5:1) olmalı (WCAG AAA).
 //
 //   node scripts/bekci.mjs                          → _site'ı ölçer, rapor .bekci/ altında
 //   node scripts/bekci.mjs --ana _ana/_site         → ayrıca ana dalın derlemesiyle karşılaştırır
@@ -10,7 +9,7 @@
 //   --sayfa garaj.html,cv.html   yalnızca bu sayfalar                       --pr _site      ölçülecek derleme
 //
 // Çıktı: <cikti>/rapor.md (PR yorumu; resimler {{IMG}}/ad.jpg), rapor.json, img/*.jpg (değişen bölgeler), ss/ (tam görüntüler).
-// Çıkış kodu 1: bütçe aşıldı, yeni ciddi erişilebilirlik sorunu ya da yüksek kontrastta soluk yazı var. Görsel fark tek başına kırmızı yapmaz: değişiklik
+// Çıkış kodu 1: bütçe aşıldı ya da yeni ciddi erişilebilirlik sorunu var. Görsel fark tek başına kırmızı yapmaz: değişiklik
 // çoğu zaman bilerek yapılır; amaç birleştirmeden önce görmek.
 //
 // Ölçümler sabit koşullarda yapılır ki iki derleme arasındaki fark sadece kodun farkı olsun: her sayfa temiz bir tarayıcı
@@ -313,7 +312,7 @@ async function measure(base, st, page, root) {
     })()`);
     await freeze(false);
     // Erişilebilirlik (axe): sabitlenmiş hâl üzerinde (yarım kalmış bir geçiş renk karşıtlığını yanıltmasın)
-    let a11y = null, kontrast = null;
+    let a11y = null;
     if (axeSrc) {
       await send('Runtime.evaluate', { expression: axeSrc, returnByValue: true }, S);
       const tara = (kok) => ev(`axe.run(${kok}, { resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
@@ -321,18 +320,15 @@ async function measure(base, st, page, root) {
       a11y = await tara('document') || [];
       // aynı kural başka sekmede ya da slaytta da çıkarsa öğeleri aynı bulguya eklenir
       const ekle = (l) => { for (const v of l || []) { const eski = a11y.find((x) => x.id === v.id), yeni = eski ? v.targets.filter((t) => !eski.targets.includes(t)) : []; if (!eski) a11y.push(v); else if (yeni.length) { eski.n += yeni.length; eski.targets.push(...yeni); } } };
-      // Laboratuvarın öteki sekmelerini sırayla aç, her birinde "is"i yap, sonunda ilk sekmeye dön
-      const sekmelerde = async (is) => {
-        if (!tembelVar || !tembel.sekmeler) return;
+      if (tembelVar && tembel.sekmeler) {
         for (const sekme of tembel.sekmeler) {
           await ev(`(document.querySelector(${J(sekme)}).click(), true)`); await sleep(900);
           for (let i = 0; i < 40 && await ev(`!!document.querySelector(${J(tembel.bolum + ' [aria-busy="true"]')})`); i++) await sleep(250);   // hesap sürerken panel soluk: bitmesini bekle
           await freeze(false);
-          await is(`document.querySelector(${J(tembel.bolum)})`);
+          ekle(await tara(`document.querySelector(${J(tembel.bolum)})`));
         }
         await ev(`(document.querySelector(${J(tembel.ilk)}).click(), document.activeElement && document.activeElement.blur(), true)`); await sleep(300);
-      };
-      await sekmelerde(async (kok) => ekle(await tara(kok)));
+      }
       if (SUNUM[page] && await ev('!!(window.GARAGE && GARAGE.openSunum)')) {
         await ev(`GARAGE.openSunum(${J(SUNUM[page])}).then(() => true)`);
         for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('.sunum.show .slayt')`)); i++) await sleep(250);
@@ -345,22 +341,13 @@ async function measure(base, st, page, root) {
         }
         await ev('(window.GarageSunum && GarageSunum.kapat(), true)'); await sleep(350);
       }
-      if (root === PR && await ev('!!(window.GARAGE && GARAGE.setKontrast)')) {
-        await ev(`new Promise((r) => { GARAGE.setKontrast(true); const l = document.getElementById('kontrastCss'); if (!l || l.sheet) return r(true); l.onload = l.onerror = () => r(true); setTimeout(() => r(true), 4000); })`);
-        await freeze(false);
-        const soluk = (kok) => ev(`axe.run(${kok}, { resultTypes: ['violations'], runOnly: { type: 'rule', values: ['color-contrast-enhanced'] } })
-          .then((r) => r.violations.flatMap((v) => v.nodes.map((x) => ({ hedef: String(x.target.join(' ')).slice(0, 120), oran: ((x.any[0] || {}).data || {}).contrastRatio }))))`, 60000);
-        kontrast = await soluk('document') || [];
-        await sekmelerde(async (kok) => { for (const x of await soluk(kok) || []) if (!kontrast.some((y) => y.hedef === x.hedef)) kontrast.push(x); });
-        await ev('(GARAGE.setKontrast(false), true)'); await freeze(false);
-      }
     }
     await freeze(true);   // bundan sonra sayfanın kendi zamanlayıcıları çalışmaz
     const lm = await send('Page.getLayoutMetrics', {}, S);
     const fullH = Math.min(MAXH, Math.ceil((lm.cssContentSize || lm.contentSize).height));
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(H, fullH), scale: 1 } }, S);
     const sum = (k) => acilis.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.gz, 0);
-    return { page, loadMs, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y, kontrast,
+    return { page, loadMs, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y,
       bytes: { toplam: sum(), js: sum('js'), css: sum('css'), font: sum('font'), img: sum('img'), html: sum('html') }, istek: acilis.length,
       png: Buffer.from(shot.data, 'base64') };
   } finally {
@@ -460,8 +447,6 @@ try {
     for (const v of r.pr.a11y) { tumA11y.push({ page: r.page, ...v }); if (SERT.has(v.impact) && (!ANA || !anaIds.has(v.id))) yeniA11y.push({ page: r.page, ...v }); }
   }
   if (yeniA11y.length) exit = 1;
-  const kontrastli = res.filter((r) => r.pr && r.pr.kontrast), soluk = kontrastli.filter((r) => r.pr.kontrast.length);
-  if (soluk.length) exit = 1;
 
   // ---- rapor
   const degisen = res.filter((r) => r.gorsel && ['değişti', 'yeni', 'kaldırıldı'].includes(r.gorsel.durum));
@@ -475,7 +460,6 @@ try {
   L.push('| **Görünüm** | ' + (!ANA ? 'karşılaştırma yok (ana dal derlemesi verilmedi)' : degisen.length ? degisen.length + ' sayfada değişiklik var, ' + (res.length - degisen.length) + ' sayfa aynı' : 'hiçbir sayfada görünür değişiklik yok ✓') + ' |');
   L.push('| **Bütçe** | ' + (asim.length ? '✗ ' + asim.length + ' sınır aşıldı' : '✓ hepsi sınırın altında') + (uyari.length ? ' · ' + uyari.length + ' uyarı' : '') + ' |');
   L.push('| **Erişilebilirlik** | ' + (!axeSrc ? 'taranmadı' : yeniA11y.length ? '✗ ' + yeniA11y.length + ' yeni ciddi sorun' : '✓ yeni ciddi sorun yok') + (axeSrc && tumA11y.length ? ' · toplam ' + tumA11y.length + ' bulgu' : '') + ' |');
-  if (kontrastli.length) L.push('| **Yüksek kontrast** | ' + (soluk.length ? '✗ ' + soluk.length + ' sayfada 7:1’in altında yazı var' : '✓ ' + kontrastli.length + ' sayfada her yazı en az 7:1') + ' |');
   L.push('| **Betik hataları** | ' + (jsErr.length ? '✗ ' + jsErr.map((r) => r.page).join(', ') : '✓ yok') + ' |');
   L.push('');
   if (asim.length || uyari.length) {
@@ -486,11 +470,6 @@ try {
   if (yeniA11y.length) {
     L.push('### Yeni erişilebilirlik sorunları');
     for (const v of yeniA11y) L.push('- `' + v.page + '` **' + v.id + '** (' + v.impact + ', ' + v.n + ' öğe): ' + v.help + ' — örnek: `' + (v.targets[0] || '') + '` · [açıklama](' + v.url + ')');
-    L.push('');
-  }
-  if (soluk.length) {
-    L.push('### Yüksek kontrastta soluk kalan yazılar');
-    for (const r of soluk) for (const k of r.pr.kontrast.slice(0, 6)) L.push('- `' + r.page + '` `' + k.hedef + '`' + (k.oran ? ' ' + k.oran + ':1' : ''));
     L.push('');
   }
   if (jsErr.length) {
@@ -529,12 +508,12 @@ try {
     L.push('</details>');
     L.push('');
   }
-  L.push('<sub>Bekçi: 1440×900, hareket azaltılmış, saat sabit, dış ağ kapalı. Görsel fark PR’ı kırmızı yapmaz; bütçe, yeni ciddi erişilebilirlik sorunu ve yüksek kontrastta soluk yazı yapar. Sınırlar: <code>scripts/butce.json</code>.</sub>');
+  L.push('<sub>Bekçi: 1440×900, hareket azaltılmış, saat sabit, dış ağ kapalı. Görsel fark PR’ı kırmızı yapmaz; bütçe ve yeni ciddi erişilebilirlik sorunu yapar. Sınırlar: <code>scripts/butce.json</code>.</sub>');
   writeFileSync(join(OUT, 'rapor.md'), L.join('\n') + '\n');
   writeFileSync(join(OUT, 'rapor.json'), JSON.stringify({ ana: !!ANA, asim, uyari, yeniA11y, sayfalar: res.map((r) => ({ page: r.page, gorsel: r.gorsel, pr: r.pr && { ...r.pr, png: undefined }, ana: r.ana && r.ana.bytes ? { bytes: r.ana.bytes, istek: r.ana.istek, lcp: r.ana.lcp, cls: r.ana.cls } : null })) }, null, 1));
   if (process.env.GITHUB_STEP_SUMMARY) { try { writeFileSync(process.env.GITHUB_STEP_SUMMARY, L.join('\n').replace(/\{\{IMG\}\}\/\S+\)/g, ')') + '\n', { flag: 'a' }); } catch (e) {} }
   rmSync(join(OUT, 'tmp'), { recursive: true, force: true });
-  log((exit ? '✗' : '✓') + ' bekçi: ' + res.length + ' sayfa · görünüm ' + (ANA ? degisen.length + ' değişti' : '—') + ' · bütçe ' + (asim.length ? asim.length + ' aşım' : 'tamam') + ' · erişilebilirlik ' + (axeSrc ? (yeniA11y.length ? yeniA11y.length + ' yeni sorun' : 'tamam') + (soluk.length ? ', yüksek kontrastta ' + soluk.length + ' sayfa soluk' : '') : 'atlandı') + ' → ' + relative(process.cwd(), join(OUT, 'rapor.md')));
+  log((exit ? '✗' : '✓') + ' bekçi: ' + res.length + ' sayfa · görünüm ' + (ANA ? degisen.length + ' değişti' : '—') + ' · bütçe ' + (asim.length ? asim.length + ' aşım' : 'tamam') + ' · erişilebilirlik ' + (axeSrc ? (yeniA11y.length ? yeniA11y.length + ' yeni sorun' : 'tamam') : 'atlandı') + ' → ' + relative(process.cwd(), join(OUT, 'rapor.md')));
   for (const s of [sv, stmp]) s.srv.close();
 } catch (e) {
   console.error('✗ bekçi çalışamadı: ' + (e && e.stack || e));

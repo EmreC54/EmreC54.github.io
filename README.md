@@ -54,7 +54,6 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
   - **Görünüm:** her sayfanın tam boy ekran görüntüsü ana dalınkiyle kıyaslanır; değişen bölge önce/sonra yan yana, değişen pikseller kırmızıyla işaretli. Ölçüm sabit koşullarda yapılır (1440×900, hareket azaltılmış, saat 15 Haziran 12:00, rastgele sayılar sabit, dış ağ kapalı, canlı değerler gizli) ki fark sadece kodun farkı olsun.
   - **Bütçe:** sayfa başına sıkıştırılmış boyut (toplam, JS, CSS) ve istek sayısı; sınırlar `scripts/butce.json`'da. Aşılırsa PR kırmızı olur. Bir sayfa bilerek büyüyorsa sınırı aynı PR'da yükselt: büyüme bir karar olsun, kaza değil.
   - **Erişilebilirlik:** axe-core ile WCAG 2.1 A/AA taraması; ana dalda olmayan ciddi bir sorun PR'ı kırmızı yapar.
-  - **Yüksek kontrast:** her sayfa (laboratuvarların her sekmesiyle) bir de yüksek kontrast görünümünde taranır; karşıtlığı 7:1'in altında kalan bir yazı (iri yazıda 4,5:1, WCAG AAA) PR'ı kırmızı yapar.
   - **Sunum modu:** `ogren.html` taranırken bir sunum açılır ve her slaydı (soruda cevabıyla) erişilebilirlik için gezilir (`SUNUM` listesi).
   - **Örnek veri:** yalnız yayında üretilen `api/haftalik.json` PR derlemesinde yoktur; bekçi yerine `scripts/ornek/haftalik.json`'daki sabit örneği sunar ki rapor sayfası dolu hâliyle kontrol edilsin.
   - **Kaydırınca yüklenen bölümler** (Şema'nın, API'nin ve Kontrol Odası'nın laboratuvarları): açılış ölçüldükten sonra yüklenir; boyuta ve istek sayısına karışmaz ama görüntüde ve erişilebilirlik taramasında (her sekmesiyle) yer alır. Yenisi `scripts/bekci.mjs`'deki `TEMBEL` listesine eklenir.
@@ -127,7 +126,7 @@ logs | grep -ic info
 sql SELECT category, COUNT(*) AS n FROM skills GROUP BY category
 mongosh --eval "db.posts.find({}, { _id: 0, title: 1 })"
 map · route · plan
-ogren · sunum izdiham · rapor · kontrast
+ogren · sunum izdiham · rapor
 ```
 
 ## Küçük ayrıntılar
@@ -137,7 +136,6 @@ ogren · sunum izdiham · rapor · kontrast
 - Sayfalar arası geçişler yumuşak (View Transitions; destekleyen tarayıcılarda, hareket azaltılmışsa ve hafif modda kapalı). Kartlarda imleci izleyen hafif ışık (sadece fare). Kontrol Odası'ndaki ve garaj tabelasındaki sayılar kilometre saati gibi döner.
 - Garaj tabelasında atölye durumu (açıkken buharı tüten kupa, gece ay) ve Kocaeli'nin anlık havası: **Open-Meteo**'dan gelir, anahtar ve çerez yok, 30 dakika sekmede saklanır. İstek ziyaretçinin tarayıcısından gider; istemezsen `config.js` → `weather.enabled: false`.
 - Gezilen bölmelerin kepenk şeridinde küçük yeşil durum ışığı yanar.
-- **Yüksek kontrast görünümü:** siyah zemin, beyaz yazı, belirgin çizgiler; süs görselleri kalkar, yazılar en az 7:1. İşletim sisteminin "daha fazla karşıtlık" tercihine ve Windows karşıtlık temalarına kendiliğinden uyar; `?` penceresindeki **Görünüm** bölümünden, komut paletinden ya da terminalden (`kontrast`) elle açılıp kapanır, seçim hatırlanır. Renk değişkenleri `base.css`'te (`html.kontrast`), ayrıntılar yalnız açıkken inen `assets/css/kontrast.css`'te.
 - Kare hızı uzun süre 24'ün altında kalırsa **hafif mod** kendiliğinden açılır (toz, ışık animasyonları, yansıma ve bulanıklık kapanır). Komut paletinde "hafif" ya da "efekt" yazarak elle açıp kapatılır; elle yapılan seçim hatırlanır.
 - **Katlar arası asansör:** kat başlığındaki çağırma ünitesi ("atölyeye in" / "garaja çık"), sağdaki asansör paneli ya da başka kattaki bir kapının tuşu (1–8) asansörü çağırır: çelik kapılar kapanır, gösterge kat sayar, kapılar yeni katta açılır (~1,4 sn). Sağdaki panelin kabini sayfa kaydırıldıkça katlar arasında süzülür. Hareket azaltılmışsa doğrudan geçilir.
 - **Açılış perdeleri:** her sayfanın temasına uygun kısa bir açılışı var (garaj kepenk, hakkımda `whoami`, takım çantası çekmeceler, seyir defteri pusula, kontrol odası göstergeler, veri odası raf, şema mavi çizim, iletişim interkom, API `200 OK`, CV yazıcı, 404 neon). Perde sayfa hazır olunca kalkar: oturumdaki ilk ziyarette sahnesi bitene kadar (~0,6 sn), sonra 0,3 sn; en fazla 1 sn. Girişten dalarak gelince, geri dönünce ve hareket azaltılmışsa çıkmaz. `?perde=tut` perdeyi ekranda tutar (tasarım için), `?perde=0` kapatır.
