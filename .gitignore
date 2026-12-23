@@ -3,3 +3,8 @@ node_modules/
 .DS_Store
 .bekci/
 _ana/
+assets/csharp/
+csharp/**/bin/
+csharp/**/obj/
+csharp/.yayin/
+csharp/app/ServerNumbers.g.cs

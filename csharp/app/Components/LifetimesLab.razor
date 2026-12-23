@@ -1,0 +1,182 @@
+@inherits LabBase
+@implements IDisposable
+
+<div class="lab-ctl">
+    <Seg TValue="bool" Label="@T("görünüm", "view")" Options="Views" Value="trapView" ValueChanged="Show" />
+    @if (trapView)
+    {
+        <Seg TValue="bool" Label="ReportCache" Options="Caches" Value="useFactory" ValueChanged="v => { useFactory = v; Trap(); }" />
+        <Seg TValue="bool" Label="@T("kapsam denetimi", "scope validation")" Options="Checks" Value="validate" ValueChanged="v => { validate = v; Trap(); }" />
+    }
+    else
+    {
+        <button type="button" class="btn btn-sm" @onclick="Send"><Icon Name="arrow" />@T("İstek gönder", "Send a request")</button>
+        <button type="button" class="btn btn-sm" @onclick="Restart"><Icon Name="refresh" />@T("Baştan başla", "Start over")</button>
+    }
+</div>
+
+@if (!trapView)
+{
+    <div class="lab-tw cs-di" tabindex="0" role="region" aria-label="@T("Hangi istek hangi nesneyi aldı", "Which request got which object")">
+        <table class="cs-t">
+            <thead>
+                <tr>
+                    <td></td>
+                    <th scope="col">PriceCache<small>Singleton</small></th>
+                    <th scope="col">AppDb<small>Scoped</small></th>
+                    <th scope="col">OrderValidator<small>Transient</small></th>
+                </tr>
+                <tr aria-hidden="true">
+                    <td></td>
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        <td><div class="cs-iki"><span>OrderService</span><span>StockService</span></div></td>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var round in demo.Rounds.TakeLast(4))
+                {
+                    var before = round.No == 1 ? null : demo.Rounds[round.No - 2];
+                    <tr @key="round.No">
+                        <th scope="row">@T($"{round.No}. istek", $"request {round.No}")</th>
+                        <td>@Given(round.Prices, before?.Prices)</td>
+                        <td>@Given(round.Db, before?.Db)</td>
+                        <td>@Given(round.Validator, before?.Validator)</td>
+                    </tr>
+                }
+                @for (var no = demo.Rounds.Count + 1; no <= 4; no++)
+                {
+                    <tr @key="no" class="cs-bos">
+                        <th scope="row">@T($"{no}. istek", $"request {no}")</th>
+                        <td colspan="3">@T("henüz gönderilmedi", "not sent yet")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row">@T("kuruldu · kapandı", "created · disposed")</th>
+                    <td>@Counts(demo.Ledger.Made<PriceCache>(), demo.Ledger.Closed<PriceCache>())</td>
+                    <td>@Counts(demo.Ledger.Made<AppDb>(), demo.Ledger.Closed<AppDb>())</td>
+                    <td>@Counts(demo.Ledger.Made<OrderValidator>(), demo.Ledger.Closed<OrderValidator>())</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <Summary>@Html(T(
+        $"{demo.Rounds.Count} istekte <code>PriceCache</code> 1, <code>AppDb</code> {demo.Ledger.Made<AppDb>()}, <code>OrderValidator</code> {demo.Ledger.Made<OrderValidator>()} kez kuruldu. İstek bitince Scoped ve Transient nesneler kapandı (<code>Dispose</code>); Singleton, uygulama kapanana kadar yaşar.",
+        $"In {demo.Rounds.Count} requests, <code>PriceCache</code> was created once, <code>AppDb</code> {demo.Ledger.Made<AppDb>()} times and <code>OrderValidator</code> {demo.Ledger.Made<OrderValidator>()} times. When a request ended, its scoped and transient objects were disposed; the singleton lives until the app shuts down."))</Summary>
+}
+else
+{
+    <div class="cs-tuzak">
+        @if (trap.Error is { } error)
+        {
+            <div class="cs-hata">
+                <p><Icon Name="x" /><b>@T("Uygulama başlamadı", "The app did not start")</b><span>@T("kapsayıcının verdiği hata, olduğu gibi:", "the container’s own message, word for word:")</span></p>
+                <code>@error</code>
+            </div>
+        }
+        else
+        {
+            <div class="lab-tw" tabindex="0" role="region" aria-label="@T("Üç istekte ReportCache", "ReportCache over three requests")">
+                <table class="lab-t">
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="vh">@T("istek", "request")</span></th>
+                            <th scope="col">@T("ReportCache’in AppDb’si", "ReportCache’s AppDb")</th>
+                            <th scope="col">@T("okuduktan sonra", "after reading")</th>
+                            <th scope="col">@T("bellekte tuttuğu satır", "rows it holds in memory")</th>
+                            <th scope="col">@T("isteğin kendi AppDb’si", "the request’s own AppDb")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var round in trap.Rounds)
+                        {
+                            <tr @key="round.No">
+                                <th scope="row">@T($"{round.No}. istek", $"request {round.No}")</th>
+                                <td>#@round.ReportDb</td>
+                                <td class="@(round.ReportDbClosed ? "iyi" : "kotu")">@(round.ReportDbClosed ? T("kapandı", "disposed") : T("açık kaldı", "still open"))</td>
+                                <td>@N(round.Rows)<span class="lab-cb" aria-hidden="true"><i style="width:@(round.Rows / 3)%"></i></span></td>
+                                <td>#@round.OwnDb</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <Summary>@Html(TrapText())</Summary>
+}
+
+@code {
+    LifetimeDemo demo = Fresh();
+    TrapDemo trap = new(useFactory: false, validate: false);
+    bool trapView, useFactory, validate;
+
+    (bool, string)[] Views => [(false, T("üç yaşam süresi", "three lifetimes")), (true, T("Singleton içinde Scoped", "scoped inside a singleton"))];
+    (bool, string)[] Caches => [(false, T("AppDb’yi elinde tutuyor", "keeps an AppDb")), (true, T("her okumada kapsam açıyor", "opens a scope per read"))];
+    (bool, string)[] Checks => [(false, T("kapalı", "off")), (true, T("açık", "on"))];
+
+    static LifetimeDemo Fresh()
+    {
+        var demo = new LifetimeDemo();
+        demo.Send();
+        demo.Send();
+        return demo;
+    }
+
+    protected override void Open(string preset)
+    {
+        trapView = preset is "tuzak" or "cozum";
+        if (!trapView) return;
+        useFactory = preset == "cozum";
+        validate = false;
+        Trap();
+    }
+
+    void Show(bool trapped) => trapView = trapped;
+    void Send() => demo.Send();
+    void Trap() => trap = new TrapDemo(useFactory, validate);
+
+    void Restart()
+    {
+        demo.Dispose();
+        demo = Fresh();
+    }
+
+    public void Dispose() => demo.Dispose();
+
+    // İki servis aynı nesneyi aldıysa tek geniş etiket, almadıysa iki etiket. Bu istekte kurulan nesne dolu renkli.
+    RenderFragment Given(Pair now, Pair? before)
+    {
+        var last = before is { } b ? Math.Max(b.Orders, b.Stock) : 0;
+        var reused = now.Orders <= last;
+        return @<div class="cs-n">
+            @if (now.Same)
+            {
+                <span class="@(reused ? "eski" : "yeni")"><b>#@now.Orders</b> @(reused ? T("önceki nesne", "same object as before") : T("ikisi de bunu aldı", "both got this one"))</span>
+            }
+            else
+            {
+                <span class="yeni"><span class="vh">OrderService </span><b>#@now.Orders</b></span>
+                <span class="yeni"><span class="vh">StockService </span><b>#@now.Stock</b></span>
+            }
+        </div>;
+    }
+
+    RenderFragment Counts(int made, int closed) => @<span class="cs-say"><b>@made</b> · <b>@closed</b></span>;
+
+    string TrapText() => (useFactory, validate) switch
+    {
+        (true, _) => T(
+            "<code>ReportCache</code> yine Singleton, ama her okumada kendi kapsamını açıyor: yeni bir <code>AppDb</code> alıyor, işi bitince kapatıyor. Bellekte biriken bir şey yok.",
+            "<code>ReportCache</code> is still a singleton, but it opens its own scope for every read: it gets a new <code>AppDb</code> and disposes it when done. Nothing piles up."),
+        (false, true) => T(
+            "Hata bir müşterinin isteğinde değil, uygulama kurulurken çıktı. ASP.NET Core bu denetimi yalnız Development ortamında kendiliğinden açar; Production’da aynı kod sessizce çalışır.",
+            "The error came up while the app was being built, not in a customer’s request. ASP.NET Core turns this check on by itself only in Development; in Production the same code runs without a word."),
+        _ => T(
+            "Üç istek de aynı <code>AppDb</code>’yi kullandı: nesne hiç kapanmadı, tuttuğu satırlar birikti. Gerçek bir <code>DbContext</code>’te bu, büyüyen bellek, bayat veri ve aynı anda gelen iki isteğin çakışması demektir.",
+            "All three requests used the same <code>AppDb</code>: it was never disposed and its rows piled up. With a real <code>DbContext</code> that means growing memory, stale data and two concurrent requests tripping over each other.")
+    };
+}

@@ -1,0 +1,110 @@
+@inherits LabBase
+
+<div class="lab-ctl">
+    <Seg TValue="QueryShape" Label="@T("sorgu", "query")" Options="Shapes" Value="shape" ValueChanged="v => { shape = v; Run(); }" />
+    <Seg TValue="ReadPlan" Label="@T("sonucu okuma", "reading the result")" Options="Plans" Value="plan" ValueChanged="v => { plan = v; Run(); }" />
+    <Seg TValue="bool" Label="@T("sonradan gelen sipariş", "an order that arrives later")" Options="Lates" Value="late" ValueChanged="v => { late = v; Run(); }" />
+</div>
+
+<div class="cs-akis" tabindex="0" role="region" aria-label="@T("Hangi sipariş hangi adımdan ne zaman geçti", "Which order passed which step, and when")">
+    <div class="cs-a-ad" aria-hidden="true">
+        <span></span>
+        @foreach (var (stage, name) in Stages)
+        {
+            <span class="@(Uses(stage) ? "" : "bos")">@name</span>
+        }
+    </div>
+    <div class="cs-a-yol" style="--n:@Math.Max(24, demo.Pulls.Count)">
+        @foreach (var group in demo.Pulls.Index().GroupBy(p => p.Item.Reading))
+        {
+            <p style="grid-column:@(group.First().Index + 1) / span @group.Count()">@ReadingName(group.Key)</p>
+        }
+        @foreach (var (i, pull) in demo.Pulls.Index())
+        {
+            <i @key="(version, i)" class="@pull.Stage @(IsResult(pull) ? "son" : "")" style="grid-column:@(i + 1);grid-row:@(Row(pull.Stage) + 2);--i:@i"><span class="vh">@StageName(pull.Stage) </span>@pull.OrderId</i>
+        }
+    </div>
+</div>
+
+<dl class="cs-uc">
+    <div><dt>@T("sorgu yazılırken okunan satır", "rows read while writing the query")</dt><dd>@demo.BeforeReading</dd></div>
+    <div class="sec"><dt>@T("listeden okunan satır", "rows read from the list")</dt><dd>@demo.SourceRows</dd></div>
+    <div><dt>@T("foreach’in gördüğü siparişler", "orders the foreach saw")</dt><dd>@string.Join(", ", demo.Result.Select(id => "#" + id))</dd></div>
+</dl>
+<Summary>@Html(Explain())</Summary>
+
+@code {
+    QueryShape shape;
+    ReadPlan plan;
+    bool late;
+    int version;
+    QueryDemo demo = new(QueryShape.All, ReadPlan.Once, lateOrder: false);
+
+    (QueryShape, string)[] Shapes => [(QueryShape.All, "Where"), (QueryShape.FirstTwo, "Where + Take(2)"), (QueryShape.TopTwo, "Where + OrderBy + Take(2)")];
+    (ReadPlan, string)[] Plans => [(ReadPlan.Once, T("bir kez", "once")), (ReadPlan.ThreeTimes, T("üç kez", "three times")), (ReadPlan.ListThenThreeTimes, T("ToList(), sonra üç kez", "ToList(), then three times"))];
+    (bool, string)[] Lates => [(false, T("yok", "none")), (true, T("var (#9)", "yes (#9)"))];
+    (string, string)[] Stages => [("source", T("liste", "list")), ("where", "Where"), ("order", "OrderBy"), ("take", "Take")];
+
+    protected override void Open(string preset)
+    {
+        (shape, plan, late) = preset switch
+        {
+            "take" => (QueryShape.FirstTwo, ReadPlan.Once, false),
+            "sirala" => (QueryShape.TopTwo, ReadPlan.Once, false),
+            "uc" => (QueryShape.All, ReadPlan.ThreeTimes, false),
+            "liste" => (QueryShape.All, ReadPlan.ListThenThreeTimes, true),
+            _ => (QueryShape.All, ReadPlan.Once, false)
+        };
+        Run();
+    }
+
+    void Run()
+    {
+        version++;
+        demo = new QueryDemo(shape, plan, late);
+    }
+
+    bool Uses(string stage) => stage switch { "order" => shape == QueryShape.TopTwo, "take" => shape != QueryShape.All, _ => true };
+
+    static int Row(string stage) => stage switch { "source" => 0, "where" => 1, "order" => 2, _ => 3 };
+
+    string StageName(string stage) => Stages[Row(stage)].Item2;
+
+    // Sonuca giren öğe, zincirin son adımından geçendir
+    bool IsResult(Pull pull) => pull.Stage == (shape == QueryShape.All ? "where" : "take") && (plan != ReadPlan.ThreeTimes || pull.Reading == 3);
+
+    string ReadingName(int reading) => reading switch
+    {
+        1 => "Any()",
+        2 => "Count()",
+        3 => "foreach",
+        _ => plan == ReadPlan.ListThenThreeTimes ? "ToList()" : "foreach"
+    };
+
+    string Explain()
+    {
+        var rows = demo.SourceRows;
+        if (plan == ReadPlan.ThreeTimes) return T(
+            $"<code>Any()</code>, <code>Count()</code> ve <code>foreach</code> sorguyu ayrı ayrı baştan çalıştırdı: listeden toplam <b>{rows}</b> satır okundu. Kaynak bir EF Core sorgusu olsaydı bu, veritabanına giden üç ayrı SQL demekti." + LateNote(),
+            $"<code>Any()</code>, <code>Count()</code> and <code>foreach</code> each ran the query from scratch: <b>{rows}</b> rows were read from the list in total. If the source were an EF Core query, that would be three separate SQL statements." + LateNote());
+        if (plan == ReadPlan.ListThenThreeTimes) return T(
+            $"Sorgu yalnız <code>ToList()</code> satırında çalıştı ve <b>{rows}</b> satır okudu; sonraki üç okuma bellekteki listeden geldi." + LateNote(),
+            $"The query ran only on the <code>ToList()</code> line and read <b>{rows}</b> rows; the three reads after it came from the list in memory." + LateNote());
+        return shape switch
+        {
+            QueryShape.FirstTwo => T(
+                $"<code>Take(2)</code> ikinci eşleşmeyi bulunca durdu: listenin tamamı değil, <b>{rows}</b> satır okundu. Öğeler adımlardan topluca değil, tek tek geçer.",
+                $"<code>Take(2)</code> stopped at the second match, so only <b>{rows}</b> rows were read, not the whole list. Items go through the steps one at a time, not all together."),
+            QueryShape.TopTwo => T(
+                $"<code>OrderBy</code> en büyüğü bilmek için hepsini görmek zorunda: önce <b>{rows}</b> satır okundu, sonra ilk iki sipariş geçti. <code>Take(2)</code> bu kez okumayı kısaltamadı.",
+                $"<code>OrderBy</code> has to see everything to know what comes first: <b>{rows}</b> rows were read, and only then did the first two orders pass. <code>Take(2)</code> couldn’t cut the reading short this time."),
+            _ => T(
+                $"Sorgu yazılırken listeden hiçbir satır okunmadı; iş <code>foreach</code> başlayınca başladı. Her satır listeden çıkar çıkmaz <code>Where</code>’e girdi." + LateNote(),
+                $"Not a single row was read while the query was being written; the work began when the <code>foreach</code> did. Each row went into <code>Where</code> as soon as it left the list." + LateNote())
+        };
+    }
+
+    string LateNote() => !late ? "" : demo.Result.Contains(9)
+        ? T(" #9 sorgu yazıldıktan sonra eklendi ama sonuçta var: sorgu o an çalıştı.", " #9 was added after the query was written, yet it is in the result: the query ran at that moment.")
+        : T(" #9 listeden sonra geldiği için sonuçta yok: <code>ToList()</code> o anın kopyasıdır.", " #9 arrived after the list was made, so it isn’t in the result: <code>ToList()</code> is a copy of that moment.");
+}

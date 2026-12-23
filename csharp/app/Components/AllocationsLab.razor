@@ -1,0 +1,105 @@
+@inherits LabBase
+
+<div class="lab-ctl">
+    <Seg TValue="AllocationTopic" Label="@T("iş", "task")" Options="Topics" Value="topic" ValueChanged="Pick" />
+    <Seg TValue="int" Label="@(topic == AllocationTopic.Text ? T("parça", "pieces") : T("öğe", "items"))" Options="Sizes" Value="n" ValueChanged="v => { n = v; Measure(); }" />
+    <button type="button" class="btn btn-sm" @onclick="Measure"><Icon Name="refresh" />@T("Yeniden ölç", "Measure again")</button>
+</div>
+
+<div class="lab-tw cs-bellek" tabindex="0" role="region" aria-label="@T("Ölçülen bellek ve süre", "Measured memory and time")">
+    <table class="lab-t">
+        <thead>
+            <tr>
+                <th scope="col"><span class="vh">@T("yöntem", "method")</span></th>
+                <th scope="col">@T("ayrılan bellek", "memory allocated")<small>@T("bu tarayıcıda", "in this browser")</small></th>
+                <th scope="col">@T("süre", "time")<small>@T("bu tarayıcıda", "in this browser")</small></th>
+                <th scope="col">@T("çöp toplama", "collections")<small>@T("kaç kez", "how many")</small></th>
+                @if (ServerNumbers.Known)
+                {
+                    <th scope="col">@T("ayrılan bellek", "memory allocated")<small>@T("64 bit sunucuda", "on a 64-bit server")</small></th>
+                    <th scope="col">@T("süre", "time")<small>@T("64 bit sunucuda", "on a 64-bit server")</small></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in rows)
+            {
+                <tr @key="row.Key">
+                    <th scope="row">@Name(row.Key)</th>
+                    <td>@Bytes(row.Bytes)<span class="lab-cb" aria-hidden="true"><i style="width:@Share(row.Bytes, rows.Max(r => r.Bytes))%"></i></span></td>
+                    <td>@Ms(row.Milliseconds)<span class="lab-cb" aria-hidden="true"><i style="width:@Share(row.Milliseconds, rows.Max(r => r.Milliseconds))%"></i></span></td>
+                    <td>@row.Collections</td>
+                    @if (ServerNumbers.Find(topic, n, row.Key) is { } server)
+                    {
+                        <td>@Bytes(server.Bytes)</td>
+                        <td>@Short(server.Milliseconds)</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<Summary>@Html(Explain())</Summary>
+
+@code {
+    AllocationTopic topic;
+    int n = 1_000;
+    IReadOnlyList<Measurement> rows = [];
+
+    (AllocationTopic, string)[] Topics =>
+        [(AllocationTopic.Text, T("metin birleştirme", "joining text")), (AllocationTopic.List, T("liste doldurma", "filling a list")), (AllocationTopic.Shape, "class · struct")];
+
+    (int, string)[] Sizes => [.. Allocations.Sizes(topic).Select(size => (size, N(size)))];
+
+    protected override void OnInitialized()
+    {
+        if (rows.Count == 0) Measure();
+    }
+
+    protected override void Open(string preset) =>
+        Pick(preset switch { "liste" => AllocationTopic.List, "struct" => AllocationTopic.Shape, _ => AllocationTopic.Text });
+
+    void Pick(AllocationTopic picked)
+    {
+        topic = picked;
+        if (!Allocations.Sizes(topic).Contains(n)) n = Allocations.Sizes(topic)[1];
+        Measure();
+    }
+
+    void Measure() => rows = Allocations.Run(topic, n);
+
+    static double Share(double value, double max) => max <= 0 ? 0 : Math.Round(Math.Max(value > 0 ? 1.5 : 0, value / max * 100), 1);
+
+    // Sunucuda süreler çok kısa: mikrosaniye
+    string Short(double milliseconds) => milliseconds < 0.1 ? N(milliseconds * 1_000, milliseconds < 0.01 ? 1 : 0) + " µs" : Ms(milliseconds);
+
+    string Name(string key) => key switch
+    {
+        "plus" => "metin += parça",
+        "builder" => "StringBuilder",
+        "concat" => "string.Concat",
+        "grow" => "new List<int>()",
+        "sized" => "new List<int>(n)",
+        "array" => "new int[n]",
+        "class" => "class[]",
+        "struct" => "struct[]",
+        _ => "object[] (boxing)"
+    };
+
+    string Explain()
+    {
+        double Of(string key) => rows.First(r => r.Key == key).Bytes;
+        return topic switch
+        {
+            AllocationTopic.Text => T(
+                $"<code>+=</code> her turda metni baştan kopyaladı: toplam <b>{Bytes(Of("plus"))}</b>, <code>StringBuilder</code>’ın {N(Of("plus") / Of("builder"))} katı. Parça sayısı 10 katına çıkınca bu bellek yaklaşık 100 katına çıkar.",
+                $"<code>+=</code> copied the whole text again every round: <b>{Bytes(Of("plus"))}</b> in total, {N(Of("plus") / Of("builder"))} times what <code>StringBuilder</code> used. With 10 times the pieces, this grows about 100 times."),
+            AllocationTopic.List => T(
+                $"Kapasite verilmeyen liste dolunca iki katı bir dizi açıp kopyalar; eskileri çöpe gider. Aynı {N(n)} sayı için <b>{Bytes(Of("grow"))}</b> yerine <b>{Bytes(Of("sized"))}</b> yeterdi.",
+                $"A list without a capacity opens an array twice the size when it fills up and copies everything; the old ones become garbage. For the same {N(n)} numbers, <b>{Bytes(Of("sized"))}</b> would have been enough instead of <b>{Bytes(Of("grow"))}</b>."),
+            _ => T(
+                $"{N(n)} nokta <code>struct</code> olarak <b>{Bytes(Of("struct"))}</b>, <code>class</code> olarak <b>{Bytes(Of("class"))}</b> tuttu: her nesnenin bir başlığı ve dizide bir adresi var. <code>struct</code>’ı <code>object</code> dizisine koyunca her biri kutulandı (boxing) ve fark kapandı.",
+                $"{N(n)} points took <b>{Bytes(Of("struct"))}</b> as a <code>struct</code> and <b>{Bytes(Of("class"))}</b> as a <code>class</code>: every object has a header, plus an address in the array. Putting the <code>struct</code> into an <code>object</code> array boxed each one and the advantage was gone.")
+        };
+    }
+}

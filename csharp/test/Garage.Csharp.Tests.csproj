@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Deneylerin çekirdeği için küçük bir test programı. Çalıştırmak için: node scripts/csharp.mjs (test seçeneğiyle yalnız testler) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../app/Experiments/**/*.cs" LinkBase="Experiments" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+</Project>

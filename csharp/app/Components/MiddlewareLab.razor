@@ -1,0 +1,177 @@
+@inherits LabBase
+
+<div class="lab-ctl">
+    <Seg TValue="int" Label="@T("hazır sıra", "preset order")" Options="Presets" Value="chosen" ValueChanged="Use" />
+</div>
+
+<div class="lab-tw cs-boru" tabindex="0" role="region" aria-label="@T("Üç istek ve geçtiği katmanlar", "Three requests and the layers they pass")">
+    <table class="cs-t">
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">1. Ayşe<small>@T("siparişin sahibi", "owns the order")</small></th>
+                <th scope="col">2. Burak<small>@T("başka bir kullanıcı", "a different user")</small></th>
+                <th scope="col">@T("3. yine Ayşe", "3. Ayşe again")<small>@T("önbellek sunucusu kapalıyken", "while the cache server is down")</small></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var layer in order)
+            {
+                <tr @key="layer">
+                    <th scope="row">
+                        <span class="cs-kat"><b>@Name(layer)</b>
+                            <span class="cs-tasi">
+                                <button type="button" @ref="ups[(int)layer]" disabled="@(order[0] == layer)" aria-label="@T($"{Name(layer)}: yukarı taşı", $"{Name(layer)}: move up")" @onclick="() => Move(layer, -1)"><Icon Name="up" /></button>
+                                <button type="button" @ref="downs[(int)layer]" disabled="@(order[^1] == layer)" aria-label="@T($"{Name(layer)}: aşağı taşı", $"{Name(layer)}: move down")" @onclick="() => Move(layer, 1)"><Icon Name="down" /></button>
+                            </span>
+                        </span>
+                    </th>
+                    @foreach (var visit in visits)
+                    {
+                        var (css, text) = Tell(layer, visit.Steps[layer]);
+                        <td class="cs-adim @css">@text</td>
+                    }
+                </tr>
+            }
+            <tr class="cs-uc-satir">
+                <th scope="row"><b>@T("uç", "endpoint")</b></th>
+                @foreach (var visit in visits)
+                {
+                    <td class="cs-adim @(visit.Endpoint.Entered ? "gecti" : "yok")">@(visit.Endpoint.Entered ? T("siparişi okudu", "read the order") : T("ulaşmadı", "not reached"))</td>
+                }
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row">@T("kullanıcının aldığı", "what the user got")</th>
+                @foreach (var visit in visits)
+                {
+                    <td><b>@visit.Ctx.Status</b> <code>@(visit.Ctx.Body.Length > 0 ? visit.Ctx.Body : T("(boş)", "(empty)"))</code></td>
+                }
+            </tr>
+            <tr>
+                <th scope="row">@T("günlükte yazan", "what the log says")</th>
+                @foreach (var visit in visits)
+                {
+                    <td><code>@(visit.LogLine ?? T("(kayıt yok)", "(no entry)"))</code></td>
+                }
+            </tr>
+            <tr class="cs-karar">
+                <th scope="row">@T("sonuç", "verdict")</th>
+                @foreach (var problem in Problems)
+                {
+                    <td class="@(problem is null ? "iyi" : "kotu")"><span class="cs-hukum"><Icon Name="@(problem is null ? "check" : "x")" />@(problem ?? T("olması gerektiği gibi", "as it should be"))</span></td>
+                }
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<Summary>@Html(Explain())</Summary>
+
+@code {
+    static readonly Layer[][] Orders =
+    [
+        [Layer.Log, Layer.Errors, Layer.Auth, Layer.Cache],
+        [Layer.Log, Layer.Errors, Layer.Cache, Layer.Auth],
+        [Layer.Errors, Layer.Log, Layer.Auth, Layer.Cache],
+        [Layer.Log, Layer.Auth, Layer.Cache, Layer.Errors]
+    ];
+
+    readonly ElementReference[] ups = new ElementReference[4], downs = new ElementReference[4];
+    List<Layer> order = [.. Orders[0]];
+    IReadOnlyList<Visit> visits = [];
+    int chosen;
+    ElementReference? refocus;
+
+    (int, string)[] Presets =>
+    [
+        (0, T("doğru sıra", "right order")),
+        (1, T("önbellek yetkiden önce", "cache before auth")),
+        (2, T("günlük içeride", "log on the inside")),
+        (3, T("hata yakalama en içte", "error handler innermost"))
+    ];
+
+    IEnumerable<string?> Problems => visits.Select(Problem);
+
+    protected override Task OnInitializedAsync() => RunAsync();
+
+    protected override void Open(string preset) => _ = Use(preset switch { "sizinti" => 1, "gunluk" => 2, "hata" => 3, _ => 0 });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (refocus is not { } button) return;
+        refocus = null;
+        await button.FocusAsync(preventScroll: true);       // satır yer değiştirince odak düğmede kalsın
+    }
+
+    Task Use(int preset)
+    {
+        order = [.. Orders[preset]];
+        return RunAsync();
+    }
+
+    Task Move(Layer layer, int by)
+    {
+        var from = order.IndexOf(layer);
+        var to = from + by;
+        if (to < 0 || to >= order.Count) return Task.CompletedTask;
+        (order[from], order[to]) = (order[to], order[from]);
+        var atEdge = to == (by < 0 ? 0 : order.Count - 1);  // uca gelen düğme kapanır: odak öbürüne geçsin
+        refocus = (by < 0 != atEdge ? ups : downs)[(int)layer];
+        return RunAsync();
+    }
+
+    async Task RunAsync()
+    {
+        chosen = Array.FindIndex(Orders, o => o.SequenceEqual(order));
+        visits = await Shopfront.RunAsync(order);
+        StateHasChanged();
+    }
+
+    string Name(Layer layer) => layer switch
+    {
+        Layer.Log => T("günlük", "log"),
+        Layer.Errors => T("hata yakalama", "error handler"),
+        Layer.Auth => T("yetki", "authorization"),
+        _ => T("önbellek", "cache")
+    };
+
+    (string Css, string Text) Tell(Layer layer, Step step) => step switch
+    {
+        { Entered: false } => ("yok", T("ulaşmadı", "not reached")),
+        { Caught: true } => ("yakaladi", T("hatayı yakaladı, 500 yazdı", "caught the error, wrote a 500")),
+        { Threw: true, InnerThrew: false } => ("atti", T("hata fırlattı (zaman aşımı)", "threw an error (timeout)")),
+        { Threw: true } => ("atti", T("hata içinden geçti", "the error passed through")),
+        { ShortCircuited: true } when layer == Layer.Auth => ("durdu", T("403 verdi, içeri almadı", "gave a 403, let no one in")),
+        { ShortCircuited: true } => ("durdu", T("bellekten cevap verdi", "answered from the cache")),
+        _ => ("gecti", T("geçirdi", "let it through"))
+    };
+
+    string? Problem(Visit visit)
+    {
+        if (visit.Ctx.User == Shopfront.Stranger && visit.Ctx.Status == 200)
+            return T("Burak, Ayşe’nin siparişini gördü", "Burak saw Ayşe’s order");
+        List<string> found = [];
+        if (visit.Unhandled) found.Add(T("hatayı kimse yakalamadı", "nobody caught the error"));
+        if (visit.LogLine is null) found.Add(T("günlükte iz yok", "no trace in the log"));
+        else if (!visit.LogLine.EndsWith(visit.Ctx.Status.ToString())) found.Add(T("günlük yanlış durum kodu yazdı", "the log has the wrong status"));
+        return found.Count == 0 ? null : string.Join(", ", found);
+    }
+
+    string Explain()
+    {
+        var bad = Problems.Count(p => p is not null);
+        if (visits.Count > 1 && visits[1].Ctx.Status == 200) return T(
+            "Önbellek yetkiden önce duruyor ve anahtarında kullanıcı yok: Ayşe’nin cevabı Burak’a da gitti. Kod hata vermedi, test de yalnız Ayşe’yle denendiyse kimse fark etmez.",
+            "The cache sits before authorization and its key has no user in it, so Ayşe’s response went to Burak too. Nothing failed; if the tests only ever used Ayşe, nobody would notice.");
+        if (visits.Any(v => v.Unhandled)) return T(
+            "Hata yakalama yalnız kendinden içeridekileri görür. Dışındaki bir katman patlayınca istisna sunucuya kadar çıktı ve kullanıcı açıklamasız bir 500 aldı.",
+            "The error handler only sees what is inside it. When a layer outside it failed, the exception went all the way up to the server and the user got a bare 500.");
+        if (bad > 0) return T(
+            "Günlük, dışında kalan katmanların yaptığını göremez: hata daha sonra 500’e çevrildi ya da istek ona hiç ulaşmadan reddedildi.",
+            "The log can’t see what the layers outside it do: the error was turned into a 500 later, or the request was turned away before reaching it.");
+        return T(
+            "İstek katmanlardan sırayla içeri girer, cevap ters sırayla çıkar. Günlük en dışta olduğu için her sonucu görür, hata yakalama kendinden içeridekileri korur, önbelleğe yalnız yetkiden geçen istek ulaşır.",
+            "A request goes in through the layers in order, and the response comes out in reverse. The log is outermost, so it sees every outcome; the error handler protects what is inside it; only authorized requests reach the cache.");
+    }
+}

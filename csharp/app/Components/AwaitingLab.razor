@@ -1,0 +1,162 @@
+@inherits LabBase
+@implements IDisposable
+
+<div class="lab-ctl">
+    <Seg TValue="AwaitMode" Label="@T("çağırma biçimi", "how to call")" Options="Modes" Value="mode" ValueChanged="v => { mode = v; return RunAsync(); }" />
+    <Seg TValue="Trouble" Label="@T("senaryo", "scenario")" Options="Troubles" Value="trouble" ValueChanged="v => { trouble = v; return RunAsync(); }" />
+    <button type="button" class="btn btn-sm" @onclick="RunAsync"><Icon Name="refresh" />@T("Yeniden çalıştır", "Run again")</button>
+</div>
+
+<div class="cs-gantt">
+    <ol>
+        @foreach (var call in page.Calls)
+        {
+            <li @key="call">
+                <b>@Name(call.Key)<small>@N(call.Milliseconds) ms</small></b>
+                <div class="cs-yol">
+                    @if (call.State != CallState.NotStarted)
+                    {
+                        <i class="@Css(call)" style="@Place(call)"></i>
+                    }
+                    @if (Note(call) is { } note)
+                    {
+                        <span style="left:@(Percent(call.State == CallState.NotStarted ? 0 : call.Ended))%">@note</span>
+                    }
+                </div>
+            </li>
+        }
+    </ol>
+    <div class="cs-eksen">
+        @if (page.Finished)
+        {
+            <p class="cs-son @(page.Error is null ? "" : "hata")" style="left:@(Percent(page.Total))%"></p>
+        }
+        @for (var tick = 0; tick <= Scale; tick += 500)
+        {
+            <span style="left:@(Percent(tick))%">@N(tick)</span>
+        }
+    </div>
+</div>
+
+<dl class="cs-uc">
+    @foreach (var (key, name) in Modes)
+    {
+        <div class="@(key == mode ? "sec" : "")"><dt>@name</dt><dd>@(totals.TryGetValue(key, out var total) ? N(total) + " ms" : "–")</dd></div>
+    }
+</dl>
+<Summary>@Html(page.Finished ? Explain() : T("Çağrılar sürüyor; çubuklar gerçek zamanla ilerliyor.", "The calls are in progress; the bars move in real time."))</Summary>
+
+@code {
+    const int Scale = 2_000;
+
+    readonly Dictionary<AwaitMode, double> totals = [];
+    AwaitMode mode;
+    Trouble trouble;
+    ProductPage page = new(() => { });
+    CancellationTokenSource? running;
+
+    (AwaitMode, string)[] Modes =>
+        [(AwaitMode.OneByOne, T("sırayla await", "await one by one")), (AwaitMode.Together, "Task.WhenAll"), (AwaitMode.AtMostTwo, T("aynı anda en çok iki", "at most two at once"))];
+
+    (Trouble, string)[] Troubles =>
+        [(Trouble.None, T("sorun yok", "all fine")), (Trouble.RateFails, T("kur servisi hata veriyor", "the rate service fails")), (Trouble.CancelAt600, T("600 ms’de vazgeçiliyor", "cancelled at 600 ms"))];
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && running is null ? RunAsync() : Task.CompletedTask;
+
+    protected override void Open(string preset)
+    {
+        (mode, trouble) = preset switch
+        {
+            "hepsi" => (AwaitMode.Together, Trouble.None),
+            "iki" => (AwaitMode.AtMostTwo, Trouble.None),
+            "hata" => (AwaitMode.Together, Trouble.RateFails),
+            "vazgec" => (AwaitMode.OneByOne, Trouble.CancelAt600),
+            _ => (AwaitMode.OneByOne, Trouble.None)
+        };
+        _ = RunAsync();
+    }
+
+    async Task RunAsync()
+    {
+        running?.Cancel();
+        running?.Dispose();
+        running = new CancellationTokenSource();
+        var mine = page = new ProductPage(() => InvokeAsync(StateHasChanged));
+        await mine.RunAsync(mode, trouble, running.Token);
+        if (mine == page && trouble == Trouble.None) totals[mode] = mine.Total;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        running?.Cancel();
+        running?.Dispose();
+    }
+
+    string Name(string key) => key switch
+    {
+        "product" => T("ürün bilgisi", "product details"),
+        "stock" => T("stok", "stock"),
+        "rate" => T("döviz kuru", "exchange rate"),
+        "reviews" => T("yorumlar", "reviews"),
+        _ => T("benzer ürünler", "related products")
+    };
+
+    static double Percent(double milliseconds) => Math.Round(Math.Clamp(milliseconds / Scale * 100, 0, 100), 2);
+
+    static string Css(Call call) => call.State switch
+    {
+        CallState.Running => "suruyor",
+        CallState.Failed => "hata",
+        CallState.Cancelled => "kesildi",
+        _ => "bitti"
+    };
+
+    // Süren çağrının çubuğu beklenen süre boyunca dolar (CSS); bitince ölçülen süreye oturur
+    static string Place(Call call)
+    {
+        var length = call.State == CallState.Running ? call.Milliseconds : call.Ended - call.Started;
+        return $"left:{Percent(call.Started)}%;width:{Percent(length)}%" + (call.State == CallState.Running ? $";animation-duration:{call.Milliseconds}ms" : "");
+    }
+
+    string? Note(Call call) => call.State switch
+    {
+        CallState.Done => N(call.Ended - call.Started) + " ms",
+        CallState.Failed => "503",
+        CallState.Cancelled => T("vazgeçildi", "cancelled"),
+        CallState.NotStarted when page.Finished => T("hiç başlamadı", "never started"),
+        _ => null
+    };
+
+    string Explain()
+    {
+        var total = N(page.Total) + " ms";
+        var rate = page.Calls.First(c => c.Key == "rate");
+        var rateEnded = N(rate.Ended) + " ms";
+        return (trouble, mode) switch
+        {
+            (Trouble.None, AwaitMode.OneByOne) => T(
+                $"Sayfa <b>{total}</b> bekledi: beş bekleme art arda eklendi. Oysa bu çağrıların hiçbiri diğerinin sonucuna muhtaç değil.",
+                $"The page waited <b>{total}</b>: five waits, one after the other. Yet none of these calls needs another one’s result."),
+            (Trouble.None, AwaitMode.Together) => T(
+                $"Sayfa <b>{total}</b> bekledi: en uzun çağrı kadar. Beş bekleme aynı anda sürdü ama kullanılan iş parçacığı sayısı {page.Threads}: beklemek iş parçacığı istemez.",
+                $"The page waited <b>{total}</b>: as long as the slowest call. Five waits ran at once, yet the number of threads used was {page.Threads}: waiting doesn’t take a thread."),
+            (Trouble.None, _) => T(
+                $"Aynı anda en çok iki çağrı sürdü, sayfa <b>{total}</b> bekledi. Yüzlerce çağrıyı birden başlatıp karşıdaki servisi ya da bağlantı havuzunu tüketmemek için böyle bir sınır konur.",
+                $"At most two calls ran at once and the page waited <b>{total}</b>. A limit like this keeps hundreds of calls from exhausting the other service or the connection pool."),
+            (Trouble.RateFails, AwaitMode.OneByOne) => T(
+                $"Hata <b>{total}</b> sonra yakalandı (<code>{page.Error}</code>). Sonraki iki çağrı hiç başlamadı.",
+                $"The error was caught after <b>{total}</b> (<code>{page.Error}</code>). The two calls after it never started."),
+            (Trouble.RateFails, _) => T(
+                $"Kur servisi {rateEnded} sonra hata verdi, ama <code>Task.WhenAll</code> öbürlerinin de bitmesini bekledi: hata ancak <b>{total}</b> sonra yakalandı (<code>{page.Error}</code>).",
+                $"The rate service failed after {rateEnded}, but <code>Task.WhenAll</code> waited for the others as well: the error was caught only after <b>{total}</b> (<code>{page.Error}</code>)."),
+            (_, AwaitMode.Together) => T(
+                $"Beş çağrı da {total} içinde bitti; vazgeçme 600 ms’de gelecekti, gerek kalmadı.",
+                $"All five calls finished within {total}; the cancellation was due at 600 ms and wasn’t needed."),
+            _ => T(
+                $"<code>CancellationToken</code> süren çağrıyı <b>{total}</b> sonra kesti (<code>{page.Error}</code>). Belirteç aşağıya verilmeseydi, sayfadan çoktan ayrılmış biri için çalışmaya devam edilirdi.",
+                $"The <code>CancellationToken</code> stopped the calls in progress after <b>{total}</b> (<code>{page.Error}</code>). Without passing the token down, the work would go on for someone who has already left.")
+        };
+    }
+}

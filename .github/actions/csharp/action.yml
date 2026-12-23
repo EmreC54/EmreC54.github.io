@@ -1,0 +1,23 @@
+# C# Laboratuvarı'nın çıktısını hazırlar: csharp/ → assets/csharp/ (yayın ve PR kontrolü kullanır).
+# csharp/ değişmediyse çıktı önbellekten gelir ve .NET hiç kurulmaz; değiştiyse testler çalışır, sonra derlenir (yaklaşık 1 dakika).
+name: C# Laboratuvarı
+description: csharp/ klasörünü test eder ve WebAssembly'ye derler; kaynak değişmediyse önbellekten alır
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      id: cikti
+      with:
+        path: assets/csharp
+        key: csharp-${{ hashFiles('csharp/**', 'scripts/csharp.mjs') }}
+    - uses: actions/setup-dotnet@v6
+      if: steps.cikti.outputs.cache-hit != 'true'
+      with:
+        global-json-file: csharp/global.json
+    - name: Test et ve derle
+      if: steps.cikti.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        # wasm-tools: çalışma zamanının kullanılmayan kısımlarını atar (yaklaşık 0,7 MB daha az indirme). Kurulamazsa çıktı yine çalışır.
+        (cd csharp && dotnet workload install wasm-tools) || echo "::warning::wasm-tools kurulamadı, C# Laboratuvarı daha büyük inecek"
+        node scripts/csharp.mjs
