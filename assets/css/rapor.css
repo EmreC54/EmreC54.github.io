@@ -1,0 +1,144 @@
+/* =====================================================================
+   Garage — rapor.css: haftalık rapor (rapor.html)
+   Hafta seçimi, sekiz kutu, yayına çıkanların hafta içindeki yeri (her
+   satır bir değişiklik, çubuk ilk commit'ten canlıya), bütün haftalar ve
+   "kaç ölçüm yeter?" deneyi. rapor.js doldurur.
+   ===================================================================== */
+.d-h { margin: 0 0 12px; font: 600 12px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.rp { margin-top: 34px; }
+.rp-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; }
+.rp-hafta { display: flex; align-items: center; gap: 16px; }
+.rp-hafta > div { min-width: 270px; text-align: center; }
+.rp-hafta h2 { margin: 0; font: 700 34px/1.1 var(--f-display); letter-spacing: .01em; color: var(--text-hi); outline: none; }
+.rp-no { margin: 0 0 4px; font-size: 12px; letter-spacing: .06em; color: var(--muted); }
+.rp-no .surer { margin-left: 8px; padding: 2px 8px; border-radius: 999px; color: var(--amber); border: 1px solid rgba(242, 179, 61, .4); }
+.rp-hafta .icon-btn[disabled] { opacity: .35; cursor: default; }
+.rp-geri { transform: rotate(180deg); }
+.rp-is { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* hafta şeridi: çubuğun boyu yayına çıkan değişiklik */
+.rp-serit { display: flex; align-items: flex-end; gap: 6px; height: 104px; margin-top: 22px; border-bottom: 1px solid var(--line-2); scroll-margin-top: 110px; }
+.rp-serit button {
+  position: relative; flex: 1 1 0; max-width: 150px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; padding: 0 0 8px;
+  border: 0; border-radius: 8px 8px 0 0; background: none; color: var(--muted); font: 500 11.5px var(--f-mono); cursor: pointer;
+}
+.rp-serit button:hover { background: rgba(255, 255, 255, .035); color: var(--text-hi); }
+.rp-serit i { width: min(46px, 70%); height: calc(var(--h) * 54px); min-height: 2px; border-radius: 4px 4px 0 0; background: #6f7580; }
+.rp-serit button:hover i { background: #9aa0aa; }
+.rp-serit [aria-pressed="true"] { color: var(--text-hi); background: rgba(242, 179, 61, .06); box-shadow: inset 0 -2px 0 var(--amber); }
+.rp-serit [aria-pressed="true"] i { background: var(--amber); }
+.rp-serit .surer i { background: repeating-linear-gradient(-45deg, #6f7580 0 4px, transparent 4px 8px); border: 1px solid #6f7580; border-bottom: 0; }
+.rp-serit .surer[aria-pressed="true"] i { background: repeating-linear-gradient(-45deg, var(--amber) 0 4px, transparent 4px 8px); border-color: var(--amber); }
+.rp-serit b { font: 600 13px/1 var(--f-body); color: inherit; }
+.rp-ozet { min-height: 60px; max-width: 900px; margin: 24px 0 0; font-size: 20px; line-height: 1.5; color: var(--text); }
+.rp-ozet b { color: var(--text-hi); font-weight: 600; }
+
+/* kutular */
+.rp-kutular { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 22px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2); background: var(--line); }
+.rp-kutu { min-height: 136px; padding: 16px 18px 14px; background: #101116; }
+.rp-kutu h3 { margin: 0; font: 500 13px/1.35 var(--f-body); color: var(--muted); }
+.rp-d { margin: 10px 0 0; font: 700 38px/1 var(--f-display); letter-spacing: .01em; color: var(--text-hi); white-space: nowrap; }
+.rp-d small { font: 600 20px/1 var(--f-display); color: var(--muted); }
+.rp-kutu.az .rp-d { font-size: 27px; line-height: 38px; color: var(--muted); }
+.rp-kutu.kotu .rp-d { color: var(--red); }
+.rp-a { margin: 9px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+.rp-blok { margin-top: 40px; min-width: 0; }
+.rp-bh { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.d-bag { font-size: 13px; line-height: 12px; color: var(--muted); text-decoration: none; }
+.d-bag:hover { color: var(--amber-hi); text-decoration: underline; }
+.rp-not { margin: 0; font-size: 12.5px; color: var(--faint); }
+
+/* yayına çıkanlar: solda başlık, sağda haftanın yedi günü */
+.rp-gantt { --g: minmax(300px, 40%); border-radius: 12px; border: 1px solid #24262c; background: #111217; scroll-margin-top: 110px; }
+.rg-s { display: grid; grid-template-columns: minmax(0, 1fr) var(--g); align-items: stretch; }
+.rg-s + .rg-s { border-top: 1px solid var(--line); }
+.rg-m { min-width: 0; padding: 12px 18px; }
+.rg-m a { color: var(--text-hi); font-size: 15px; font-weight: 600; line-height: 1.4; text-decoration: none; }
+.rg-m a:hover { color: var(--amber-hi); text-decoration: underline; }
+.rg-m a .mono { margin-right: 8px; font-weight: 400; font-size: 12.5px; color: var(--amber); }
+.rg-m p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.rg-m p b { font-weight: 600; color: var(--text-2); }
+.rg-m .kotu { color: var(--red); }
+.rg-bot .rg-m a { font-weight: 500; font-size: 14px; color: var(--text-2); }
+.rg-z { position: relative; min-height: 100%; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 7)); }
+.rg-z .c { position: absolute; top: 50%; height: 10px; margin-top: -5px; min-width: 10px; border-radius: 5px; background: var(--amber); }
+.rg-z .c.once { border-radius: 0 5px 5px 0; background: linear-gradient(90deg, rgba(242, 179, 61, .15), var(--amber) 60%); }
+.rg-bot .rg-z .c { background: #7d838c; }
+.rg-z .c.once.uzak { background: linear-gradient(90deg, rgba(242, 179, 61, .15), var(--amber)); }
+.rg-bas .rg-z, .rg-bas .rg-m { padding-top: 9px; padding-bottom: 9px; font: 500 11px/1 var(--f-mono); color: var(--faint); }
+.rg-bas .rg-z { display: grid; grid-template-columns: repeat(7, 1fr); background: none; }
+.rg-bas .rg-z span { padding-left: 7px; }
+.rg-son .rg-m { font-size: 13px; color: var(--muted); }
+.rg-son .rg-z { min-height: 44px; }
+.rg-z .k { position: absolute; top: 12px; bottom: 12px; width: 2px; margin-left: -1px; border-radius: 1px; background: #5fbf94; }
+.rg-z .k.kotu { top: 6px; bottom: 6px; width: 4px; margin-left: -2px; background: var(--red); }
+.rg-bos { padding: 22px 18px; margin: 0; font-size: 14.5px; color: var(--muted); }
+
+.rp-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.rp-liste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.rp-liste li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
+.rp-liste li.bos { display: block; color: var(--muted); }
+.rp-liste time { font: 12.5px/1.75 var(--f-mono); color: var(--muted); }
+.rp-liste a { color: var(--text-hi); text-underline-offset: 3px; }
+.rp-liste small { display: block; font-size: 13px; color: var(--muted); }
+
+/* bütün haftalar */
+.rp-tablo { overflow-x: auto; border-radius: 12px; border: 1px solid #24262c; background: #111217; }
+.rp-tablo:focus-visible { outline-offset: 2px; }
+.rp-tablo table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rp-tablo th, .rp-tablo td { padding: 11px 18px; text-align: right; white-space: nowrap; }
+.rp-tablo thead th { font: 500 12px var(--f-body); color: var(--muted); border-bottom: 1px solid var(--line-2); }
+.rp-tablo :is(th, td):first-child { text-align: left; }
+.rp-tablo tbody tr + tr { border-top: 1px solid var(--line); }
+.rp-tablo tbody th { font-weight: 500; }
+.rp-tablo tbody tr:hover { background: rgba(255, 255, 255, .025); }
+.rp-tablo tr.sec { background: rgba(242, 179, 61, .06); }
+.rp-tablo th button { padding: 0; border: 0; background: none; color: var(--text-hi); font: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; cursor: pointer; }
+.rp-tablo th button:hover { text-decoration-color: var(--amber); }
+.rp-tablo td { color: var(--text-2); }
+.rp-tablo .yok { color: var(--faint); } .rp-tablo .sec .yok { color: var(--muted); }
+
+/* deney: kaç ölçüm yeter? */
+.rp-deney { margin-top: 56px; padding: 24px 26px 20px; border-radius: 14px; border: 1px solid var(--line-2); background: #0f1014; scroll-margin-top: 90px; }
+.od-h { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+.od-h > div:first-child { flex: 1 1 460px; max-width: 700px; }
+.od-h h2 { margin: 0; font: 700 28px/1.1 var(--f-display); color: var(--text-hi); }
+.od-h p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+.od-h p b { color: var(--text-hi); font-weight: 600; }
+.od-sec { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.od-sec > div { display: flex; gap: 6px; }
+.od-sec .btn { min-height: 34px; padding: 0 13px; }
+.od-sec [aria-pressed="true"] { border-color: var(--amber); color: var(--text-hi); background: rgba(242, 179, 61, .14); }
+.od-g { margin-top: 18px; }
+.od-g svg { width: 100%; height: auto; }
+.od-g .iz { stroke: rgba(255, 255, 255, .09); }
+.od-g .gercek { stroke: #6CB6FF; stroke-width: 1.5; stroke-dasharray: 5 5; }
+.od-g .cizgi { fill: none; stroke: var(--amber); stroke-width: 2; stroke-linejoin: round; }
+.od-g circle { fill: var(--amber); stroke: #0f1014; stroke-width: 2; }
+.od-g text { font: 12px var(--f-mono); fill: #a9aeb6; }
+.od-g .gz { fill: #9fcdff; }
+.od-s { min-height: 48px; margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.od-s b { color: var(--text-hi); font-weight: 600; }
+
+.rp-guncel { margin: 26px 0 0; font-size: 12px; color: var(--faint); }
+.rp-mesaj { margin: 22px 0 0; padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); font-size: 15px; line-height: 1.6; color: var(--muted); }
+
+@media (max-width: 1000px) {
+  .rp-kutular { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-iki, .rg-s { grid-template-columns: minmax(0, 1fr); }
+  .rg-z { min-height: 34px; }
+}
+@media (forced-colors: active) {
+  .rp-serit i, .rg-z .c, .rg-z .k, .od-g circle { forced-color-adjust: none; background: Highlight; }
+}
+/* yazdırınca tek sayfalık özet: seçili hafta, beyaz zemin */
+@media print {
+  .rp-is, .rp-hafta .icon-btn, .rp-serit, .rp-deney, .explain, .dersler, .rp-guncel, .rp-blok:has(#raporTablo) { display: none !important; }
+  .rp-hafta > div { text-align: left; }
+  .rp-kutu, .rp-gantt { background: none; }
+  .rp-kutular, .rp-gantt, .rp-liste, .rp-liste li, .rg-s + .rg-s { border-color: #bbb; background: none; }
+  .rp-kutu { min-height: 0; outline: 1px solid #ccc; }
+  .rp :is(h2, h3, p, a, b, small, time, li, span) { color: #111 !important; }
+  .rg-z { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

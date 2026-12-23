@@ -91,7 +91,7 @@
 
   // ------------------------------------------------------------------ biçim
   // Yüzde aşağı yuvarlanır: %99,96 “%100” görünmesin (yalnızca gerçekten hepsi iyiyse %100)
-  const pct = (x, d) => { if (x == null) return '—'; const f = Math.pow(10, d == null ? 1 : d); return '%' + (Math.floor(x * f * 100 + 1e-9) / f).toLocaleString(loc()); };
+  const pct = (x, d) => { if (x == null) return '—'; const f = Math.pow(10, d == null ? 1 : d), n = (Math.floor(x * f * 100 + 1e-9) / f).toLocaleString(loc()); return G.t('%' + n, n + '%'); };
   const num = (x, d) => Number(x).toLocaleString(loc(), { maximumFractionDigits: d == null ? 1 : d });
   const ADLAR = { iyi: ['hedefte', 'on target'], uyari: ['bütçe azaldı', 'budget low'], kotu: ['bütçe aşıldı', 'budget exceeded'], az: ['az veri', 'too little data'], yok: ['veri yok', 'no data'] };
   function butceMetin(r) {
@@ -135,7 +135,7 @@
     d += 'H' + x(t1).toFixed(1);
     const cls = kalan >= 0.25 ? 'iyi' : kalan >= 0 ? 'uyari' : 'kotu';
     const grid = [1, 0.5, 0].concat(yMin < 0 ? [yMin] : []).map((v) => '<line class="slo-izgara' + (v === 0 ? ' sifir' : '') + '" x1="' + L + '" x2="' + (L + w) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>' +
-      '<text class="slo-eks" x="' + (L - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">%' + Math.round(v * 100) + '</text>').join('');
+      '<text class="slo-eks" x="' + (L - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + G.t('%' + Math.round(v * 100), Math.round(v * 100) + '%') + '</text>').join('');
     const ideal = '<line class="slo-ideal" x1="' + x(t0).toFixed(1) + '" y1="' + y(1).toFixed(1) + '" x2="' + x(t1).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/>';
     const lbl = G.t('Hata bütçesi: Site açılıyor, son 30 gün. Kalan: ', 'Error budget: Site is up, last 30 days. Remaining: ') + butceMetin(r) + '. ' +
       G.t(r.kotu + ' kontrol takıldı, ' + r.n + ' kontrol yapıldı.', r.kotu + ' of ' + r.n + ' checks failed.');

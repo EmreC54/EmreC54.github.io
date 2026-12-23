@@ -94,12 +94,12 @@
 
   // =================================================================== SEYİR DEFTERİ: LİSTE
   const listEl = $('postList'), filterEl = $('tagFilter'), searchEl = $('postSearch'), countEl = $('postCount');
-  let activeTag = new URLSearchParams(location.search).get('tag'), query = '', enriched = null;
-  const loadEnriched = () => enriched || (enriched = G.blog.list().then((posts) => Promise.all(posts.map((p) =>
-    G.blog.source(p.slug).then((md) => Object.assign({ min: G.blog.minutes(md), body: md }, p)).catch(() => p)))));
+  let activeTag = new URLSearchParams(location.search).get('tag'), query = '', govde = null;
+  // Yazıların metni yalnız aramaya gidilince iner (okuma süresi listede hazır gelir): defter büyüdükçe sayfa ağırlaşmaz
+  const metinler = () => govde || (govde = G.blog.list().then((posts) => Promise.all(posts.map((p) => G.blog.source(p.slug).then((md) => { p.body = md; }).catch(() => {})))));
   function renderList() {
     if (!listEl || !G.blog) return;
-    loadEnriched().then((posts) => {
+    (query.trim() ? metinler() : Promise.resolve()).then(() => G.blog.list()).then((posts) => {
       listEl.classList.remove('is-loading');
       const tags = Array.from(new Set(posts.flatMap((p) => p.tags || []))).sort((a, b) => a.localeCompare(b, 'tr'));
       if (activeTag && !tags.includes(activeTag)) activeTag = null;
@@ -117,7 +117,7 @@
       const latestSlug = posts[0].slug;
       listEl.innerHTML = shown.map((p) =>
         '<a class="post-card' + (p.slug === latestSlug && !nq && !activeTag ? ' latest' : '') + '" href="' + G.postUrl(p.slug) + '">' +
-          '<span class="pc-meta mono"><span>' + G.blog.fmtDate(p.date) + '</span>' + (p.min ? '<span>· ' + p.min + ' ' + G.t('dk okuma', 'min read') + '</span>' : '') +
+          '<span class="pc-meta mono"><span>' + G.blog.fmtDate(p.date) + '</span>' + (p.dk ? '<span>· ' + p.dk + ' ' + G.t('dk okuma', 'min read') + '</span>' : '') +
           (p.slug === latestSlug ? '<span class="pc-new">' + G.t('son kayıt', 'latest') + '</span>' : '') + '</span>' +
           '<span class="pc-title">' + mark(p.title, nq) + '</span>' +
           (p.summary ? '<span class="pc-sum">' + mark(p.summary, nq) + '</span>' : '') +
@@ -133,6 +133,7 @@
       renderList();
     });
     let st = 0;
+    if (searchEl) searchEl.addEventListener('focus', metinler, { once: true });
     if (searchEl) searchEl.addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { query = searchEl.value; renderList(); }, 120); });
     listEl.addEventListener('click', (e) => {
       if (!e.target.closest('#clearFilters')) return;

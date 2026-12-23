@@ -79,6 +79,7 @@
     kontrol: 'kontrol-odasi.html', 'kontrol-odasi': 'kontrol-odasi.html', control: 'kontrol-odasi.html', metrics: 'kontrol-odasi.html',
     veri: 'veri-odasi.html', 'veri-odasi': 'veri-odasi.html', data: 'veri-odasi.html', db: 'veri-odasi.html',
     api: 'api.html', swagger: 'api.html', openapi: 'api.html',
+    ogren: 'ogren.html', learn: 'ogren.html', sozluk: 'sozluk.html', glossary: 'sozluk.html', durum: 'durum.html', status: 'durum.html', rapor: 'rapor.html', report: 'rapor.html',
     cv: 'cv.html', giris: 'index.html', intro: 'index.html'
   };
   const NAMES = () => ({ hakkimda: T('Hakkımda', 'About'), 'takim-cantasi': T('Takım Çantası', 'Toolbox'), 'seyir-defteri': T('Seyir Defteri', 'Logbook'), iletisim: T('İletişim', 'Contact'),
@@ -104,11 +105,12 @@
       print([
         T('<span class="m">Gezinme, bilgi, sistem ve veri komutları. Tab ile tamamla, ↑↓ ile geçmiş.</span>', '<span class="m">Navigation, info, system and data commands. Tab completes, ↑↓ history.</span>'), '',
         g(T('gezinme', 'navigate'), ['open &lt;sayfa|1-8&gt;', 'map', 'route', 'plan', 'xray', 'ls', 'palette']),
+        g(T('öğren', 'learn'), [T('ogren', 'learn'), T('sunum &lt;ders&gt;', 'slides &lt;lesson&gt;'), T('rapor', 'report')]),
         g(T('bilgi', 'info'), ['whoami', T('deneyim', 'experience'), T('egitim', 'education'), 'stack', T('iletisim', 'contact'), 'blog', 'cat &lt;dosya&gt;']),
         g(T('sistem', 'system'), ['curl &lt;yol&gt;', 'ping', 'top', 'logs [-f]', 'metrics', 'build', 'uptime', 'date']),
         g(T('veri', 'data'), ['redis-cli', 'sqlcmd', 'sql &lt;sorgu&gt;', 'mongosh']),
         g(T('boru', 'pipes'), ['| grep', '| jq', '| wc', '| head', '| tail', '| sort', '| uniq', '| cut']),
-        g(T('garaj', 'garage'), ['lights', 'phase &lt;sabah|gunduz|aksam|gece|auto&gt;', 'lang']),
+        g(T('garaj', 'garage'), ['lights', 'phase &lt;sabah|gunduz|aksam|gece|auto&gt;', T('kontrast', 'contrast'), 'lang']),
         g(T('diğer', 'other'), ['man &lt;komut&gt;', 'neofetch', 'history', 'echo', 'clear', 'exit']), '',
         T('<span class="m">Örnekler:</span>', '<span class="m">Try:</span>'),
         '  curl /api/stack.json | jq \'.drawers[].name\'',
@@ -177,6 +179,10 @@
     plan: { d: ['görsel kat planı', 'visual floor plan'], run() { close(); setTimeout(() => G.openPlan(), 80); } },
     xray: { d: ['röntgen: sayfayı yapan dosyalar', 'X-ray: the files behind the page'], run() { close(); setTimeout(() => G.xray(), 80); } },
     route: { d: ['rotalar', 'routes'], run(a) { route(a); } },
+    ogren: { d: ['öğren rotası: ilerleme ve sıradaki ders', 'learn route: progress and the next lesson'], run: ogren },
+    sunum: { d: ['bir dersi slayt olarak aç', 'open a lesson as slides'], run: sunum },
+    rapor: { d: ['haftalık rapor özeti', 'weekly report summary'], run: rapor },
+    kontrast: { d: ['yüksek kontrast aç/kapat', 'toggle high contrast'], run(a) { G.setKontrast(a[0] === 'on' ? true : a[0] === 'off' ? false : !G.kontrast()); text(G.kontrast() ? T('yüksek kontrast açık', 'high contrast on') : T('yüksek kontrast kapalı', 'high contrast off')); } },
     ping: { d: ['gerçek gecikme ölçümü', 'real latency'], run: ping },
     top: { d: ['canlı sistem bilgisi', 'live system info'], run: top },
     logs: { d: ['oturum logları', 'session logs'], run: logs },
@@ -195,6 +201,7 @@
     lights: { d: ['ışık aç/kapat', 'toggle lights'], run() {
       const sw = document.getElementById('lightSwitch');
       if (!sw) return text(T('lights: şalter sadece garajda. open garaj', 'lights: the switch is in the garage. open garage'), 'm');
+      if (G.kontrast()) return text(T('lights: yüksek kontrast görünümünde ışıklar hep açık.', 'lights: they stay on in high contrast.'), 'm');
       sw.click(); text(document.body.classList.contains('lights-off') ? T('ışıklar kapandı. fareyle fener tut.', 'lights off. your cursor is a flashlight.') : T('ışıklar açıldı.', 'lights on.'));
     } },
     phase: { d: ['gün dilimi', 'time of day'], run(a) {
@@ -227,7 +234,7 @@
     exit: { d: ['kapat', 'close'], run() { close(); } }
   };
   // Takma adlar
-  Object.assign(CMDS, { experience: CMDS.deneyim, education: CMDS.egitim, contact: CMDS.iletisim, cd: CMDS.open, get: CMDS.curl, GET: CMDS.curl, quit: CMDS.exit, zaman: CMDS.phase, theme: CMDS.phase, posts: CMDS.blog, cls: CMDS.clear, harita: CMDS.map, rota: CMDS.route });
+  Object.assign(CMDS, { experience: CMDS.deneyim, education: CMDS.egitim, contact: CMDS.iletisim, cd: CMDS.open, get: CMDS.curl, GET: CMDS.curl, quit: CMDS.exit, zaman: CMDS.phase, theme: CMDS.phase, posts: CMDS.blog, cls: CMDS.clear, harita: CMDS.map, rota: CMDS.route, learn: CMDS.ogren, slides: CMDS.sunum, report: CMDS.rapor, contrast: CMDS.kontrast });
   const EXTRA = () => G.commands || {};
 
   // =================================================================== curl (gerçek istekler)
@@ -516,6 +523,31 @@
     G.metrics.inc('garage_db_queries_total', { lang: 'mongo', status: errs ? 'error' : 'ok' });
   }
 
+  // =================================================================== öğren rotası, sunum, haftalık rapor
+  async function ogren(a) {
+    const l = await G.dersRota(); if (!l.length) return text(T('dersler okunamadı', 'could not read the lessons'), 'r');
+    const { o } = G.okuma(), n = l.filter((d) => o[d.id]).length, sira = G.siradakiDers(l), dolu = Math.round(n / l.length * 24);
+    if (/^(next|sonraki|devam)$/.test(a[0] || '') && sira) { text('→ ' + sira.href, 'm'); setTimeout(() => { location.href = ROOT() + sira.href; }, 220); return; }
+    print(['<span class="v">' + '█'.repeat(dolu) + '</span><span class="m">' + '░'.repeat(24 - dolu) + '</span> ' + n + '/' + l.length + T(' ders okundu', ' lessons read'),
+      sira ? T('sıradaki: ', 'next: ') + '<a href="' + ROOT() + esc(sira.href) + '">' + esc(T(sira.t[0], sira.t[1])) + '</a>' : T('bütün dersleri okudun', 'you’ve read every lesson'),
+      '<span class="m">' + T('git: ', 'go: ') + '</span>' + T('ogren devam', 'learn next') + '<span class="m"> · ' + T('bütün rota: ', 'the whole route: ') + '</span><a href="' + ROOT() + 'ogren.html">ogren.html</a>']);
+  }
+  async function sunum(a) {
+    const l = await G.dersRota(); if (!l.length) return text(T('dersler okunamadı', 'could not read the lessons'), 'r');
+    const k = String(a[0] || '').toLowerCase();
+    if (!k) return print([T('kullanım: sunum &lt;ders&gt;', 'usage: slides &lt;lesson&gt;'), '<span class="m">' + l.map((d) => esc(d.id)).join('  ') + '</span>']);
+    const d = l.find((x) => x.id === k) || l.find((x) => x.id.startsWith(k)) || l.find((x) => x.id.includes(k));
+    if (!d) return text(T('böyle bir ders yok: ', 'no such lesson: ') + k, 'r');
+    close(); setTimeout(() => G.openSunum(d.id), 240);
+  }
+  async function rapor() {
+    let j; try { const r = await fetch(ROOT() + 'api/haftalik.json', { cache: 'no-cache' }); j = r.ok ? await r.json() : null; } catch (e) { j = null; }
+    if (!j || !j.haftalar || !j.haftalar.length) return text(T('Rapor yayın sırasında üretilir; ilk yayından sonra okunabilir.', 'The report is built during deploys; it can be read after the first one.'), 'm');
+    const dk = (n) => (n == null ? '-' : n < 60 ? Math.round(n) + T(' dk', ' min') : n < 1440 ? Math.floor(n / 60) + T(' sa ', ' h ') + Math.round(n % 60) + T(' dk', ' min') : Math.floor(n / 1440) + T(' gün', ' d'));
+    print(table([T('hafta', 'week'), T('değişiklik', 'changes'), T('süre (ortanca)', 'lead time (median)'), T('kontrol', 'checks'), T('olay', 'incidents')],
+      j.haftalar.slice(0, 8).map((h) => [h.bas + (h.bitti ? '' : ' *'), h.degisiklik.length, dk(h.sure), h.kontrol.gecen + '/' + h.kontrol.n, h.olaylar.length]), { footer: false }).concat(['<span class="m">' + T('* hafta sürüyor · ayrıntı: ', '* in progress · details: ') + '</span><a href="' + ROOT() + 'rapor.html">rapor.html</a>']));
+  }
+
   // =================================================================== man
   const MAN = {
     curl: { syn: 'curl [-i] [-I] <path>', tr: 'Sitenin dosyalarına gerçek HTTP isteği atar. /api/*.json gerçek JSON uçlarıdır; /health, /metrics ve /build sayfanın içinde hesaplanır. -i başlıkları da gösterir, -I yalnız başlıkları ister (HEAD).', en: 'Sends a real HTTP request for the site’s files. /api/*.json are real JSON endpoints; /health, /metrics and /build are computed in the page. -i includes the headers, -I asks for the headers only (HEAD).', ex: ['curl /api/emre.json', 'curl -i /api/en/stack.json', 'curl -I /feed.xml', 'curl /health'] },
@@ -531,17 +563,19 @@
     logs: { syn: 'logs [info|warn|error] [-f]', tr: 'Bu oturumun yapılandırılmış logları; -f canlı izler (Ctrl+C durdurur).', en: 'This session’s structured logs; -f follows live (Ctrl+C stops).', ex: ['logs warn', 'logs -f', 'logs | grep -ic info'] },
     open: { syn: 'open <page|1-8>', tr: 'Bir odaya gider. Takma adlar: garaj, hakkimda, canta, defter, iletisim, sema, kontrol, veri, api, cv, giris; 1–8 garajdaki kapılar (5–8 alt kat).', en: 'Walks to a room. Aliases: garage, about, toolbox, logbook, contact, blueprint, control, data, api, cv, intro; 1–8 are the garage doors (5–8 downstairs).', ex: ['open veri', 'open 2'] },
     map: { syn: 'map · plan', tr: 'map garajın planını burada çizer (buradasın ve gezilen odalar işaretli); plan görsel planı açar (M tuşu).', en: 'map draws the garage plan right here (you-are-here and visited rooms marked); plan opens the visual plan (M key).', ex: ['map', 'plan'] },
-    route: { syn: 'route [tanis|kurcala|next]', tr: 'İki rota var. Tanış: Hakkımda → Takım Çantası → Seyir Defteri → İletişim. Kurcala: Şema → Kontrol Odası → Veri Odası → API. route next rotadaki sonraki durağa gider.', en: 'There are two routes. Meet: About → Toolbox → Logbook → Contact. Tinker: Blueprint → Control Room → Data Room → API. route next goes to the next stop.', ex: ['route', 'route kurcala', 'route next'] }
+    route: { syn: 'route [tanis|kurcala|ogren|next]', tr: 'Üç rota var. Tanış: Hakkımda → Takım Çantası → Seyir Defteri → İletişim. Kurcala: Şema → Kontrol Odası → Veri Odası → API. Öğren: sekiz durakta dersler. route next rotadaki sonraki durağa gider.', en: 'There are three routes. Meet: About → Toolbox → Logbook → Contact. Tinker: Blueprint → Control Room → Data Room → API. Learn: lessons in eight stops. route next goes to the next stop.', ex: ['route', 'route kurcala', 'route next'] },
+    ogren: { syn: ['ogren [devam]', 'learn [next]'], tr: 'Öğren rotasındaki ilerlemen (yalnız bu tarayıcıda) ve sıradaki ders; “ogren devam” o derse gider.', en: 'Your progress on the learn route (kept only in this browser) and the next lesson; “learn next” goes to it.', ex: ['ogren', 'ogren devam'], exEn: ['learn', 'learn next'] },
+    sunum: { syn: ['sunum <ders>', 'slides <lesson>'], tr: 'Dersi tam ekran slaytlara çevirir. Ders kimliğinin başını yazmak yeter; kimlikler için yalnız “sunum”.', en: 'Turns a lesson into full-screen slides. The start of the lesson’s ID is enough; run “slides” alone for the IDs.', ex: ['sunum izdiham', 'sunum dora'], exEn: ['slides izdiham', 'slides dora'] }
   };
-  Object.assign(MAN, { tail: MAN.head, uniq: MAN.sort, sql: MAN.sqlcmd, plan: MAN.map, rota: MAN.route });
+  Object.assign(MAN, { learn: MAN.ogren, slides: MAN.sunum, tail: MAN.head, uniq: MAN.sort, sql: MAN.sqlcmd, plan: MAN.map, rota: MAN.route });
   function manPage(name) {
     const k = String(name || '').toLowerCase();
     if (!k) return print(['<span class="c">' + T('Kılavuzu olan komutlar:', 'Commands with a manual:') + '</span>', '  ' + Object.keys(MAN).join('  '), '<span class="m">' + T('örn. ', 'e.g. ') + 'man curl</span>']);
     const m = MAN[k];
     if (!m) { if (CMDS[k]) return print('<span class="hl">' + esc(k) + '</span> — ' + esc(T(CMDS[k].d[0], CMDS[k].d[1]))); return text(T('man: ' + k + ' için kılavuz yok', 'No manual entry for ' + k), 'r'); }
     const H = (t) => '<span class="c">' + t + '</span>';
-    print([H(T('AD', 'NAME')), '    <span class="hl">' + esc(k) + '</span>' + (CMDS[k] ? ' — ' + esc(T(CMDS[k].d[0], CMDS[k].d[1])) : ''), H(T('KULLANIM', 'SYNOPSIS')), '    ' + esc(m.syn), H(T('AÇIKLAMA', 'DESCRIPTION')), '    ' + esc(T(m.tr, m.en)), H(T('ÖRNEKLER', 'EXAMPLES'))]
-      .concat(m.ex.map((x) => '    <span class="m">$</span> ' + esc(x))));
+    print([H(T('AD', 'NAME')), '    <span class="hl">' + esc(k) + '</span>' + (CMDS[k] ? ' — ' + esc(T(CMDS[k].d[0], CMDS[k].d[1])) : ''), H(T('KULLANIM', 'SYNOPSIS')), '    ' + esc(Array.isArray(m.syn) ? T(m.syn[0], m.syn[1]) : m.syn), H(T('AÇIKLAMA', 'DESCRIPTION')), '    ' + esc(T(m.tr, m.en)), H(T('ÖRNEKLER', 'EXAMPLES'))]
+      .concat((m.exEn ? T(m.ex, m.exEn) : m.ex).map((x) => '    <span class="m">$</span> ' + esc(x))));
   }
 
   // =================================================================== map (ASCII kat planı) ve route
@@ -579,7 +613,8 @@
       const r = R[id], n = r.stops.filter((p) => seen.has(p)).length;
       return '<span class="' + (id === 'tanis' ? 'c' : 'b') + '">' + esc(pad(G.tx(r.name), 9)) + '</span>' + r.stops.map((p) => (seen.has(p) ? '<span class="g">✓</span> ' : '<span class="m">·</span> ') + esc(N[p])).join(' <span class="m">→</span> ') + '  <span class="m">' + n + '/' + r.stops.length + '</span>';
     };
-    if (!k) return print([show('tanis'), show('kurcala'), '', '<span class="m">' + T('başlat: ', 'start: ') + '</span>route tanis<span class="m"> | </span>route kurcala<span class="m"> · ' + T('sıradaki durak: ', 'next stop: ') + '</span>route next']);
+    if (!k) return print([show('tanis'), show('kurcala'), '<span class="v">' + esc(pad(T('Öğren', 'Learn'), 9)) + '</span><a href="' + ROOT() + 'ogren.html">ogren.html</a>  <span class="m">' + Object.keys(G.okuma().o).length + T(' ders okundu · ayrıntı: ', ' lessons read · details: ') + '</span>' + T('ogren', 'learn'), '', '<span class="m">' + T('başlat: ', 'start: ') + '</span>route tanis<span class="m"> | </span>route kurcala<span class="m"> · ' + T('sıradaki durak: ', 'next stop: ') + '</span>route next']);
+    if (k === 'ogren' || k === 'learn') { text('→ ogren.html', 'm'); setTimeout(() => { location.href = ROOT() + 'ogren.html'; }, 220); return; }
     if (k === 'next' || k === 'sonraki') {
       const cur = G.routeOf(G.page());
       if (!cur) return text(T('Şu an bir rotada değilsin: route tanis ya da route kurcala.', 'You are not on a route: route meet or route tinker.'), 'm');
@@ -587,7 +622,7 @@
       text('→ ' + cur.next + '.html', 'm'); setTimeout(() => { location.href = cur.next + '.html'; }, 220); return;
     }
     const id = { tanis: 'tanis', meet: 'tanis', kurcala: 'kurcala', tinker: 'kurcala' }[k];
-    if (!id) return text(T('kullanım: route [tanis|kurcala|next]', 'usage: route [meet|tinker|next]'), 'r');
+    if (!id) return text(T('kullanım: route [tanis|kurcala|ogren|next]', 'usage: route [meet|tinker|learn|next]'), 'r');
     const first = R[id].stops.find((p) => !seen.has(p)) || R[id].stops[0];
     text('→ ' + first + '.html', 'm'); setTimeout(() => { location.href = first + '.html'; }, 220);
   }
@@ -772,7 +807,7 @@
   const ARG_HINTS = {
     open: Object.keys(TARGETS).concat(['1', '2', '3', '4']), cd: Object.keys(TARGETS),
     curl: ['/api/emre.json', '/api/stack.json', '/api/experience.json', '/api/posts.json', '/api/cv.json', '/api/health.json', '/api/index.json', '/api/openapi.json', '/api/en/emre.json', '/health', '/metrics', '/build.json', '/feed.xml', '-i', '-I'], get: ['/api/emre.json', '/health', '/metrics'],
-    man: [], route: ['tanis', 'kurcala', 'next'], mongosh: ['--eval'], sqlcmd: ['-Q'],
+    man: [], route: ['tanis', 'kurcala', 'ogren', 'next'], ogren: ['devam'], learn: ['next'], kontrast: ['on', 'off'], contrast: ['on', 'off'], mongosh: ['--eval'], sqlcmd: ['-Q'],
     phase: ['sabah', 'gunduz', 'aksam', 'gece', 'auto'], logs: ['-f', 'info', 'warn', 'error'], lang: ['tr', 'en'],
     cat: ['hakkimda.md', 'iletisim.txt', 'cv.pdf', 'api/emre.json'], 'redis-cli': REDIS_CMDS
   };

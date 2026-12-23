@@ -1,6 +1,6 @@
 // Garage — çekirdek (site.js). Her sayfada config.js'ten hemen sonra, <head> içinde yüklenir.
-// İçerik: depolama · dil (TR/EN) · Kocaeli saati ve gün döngüsü · ses · telemetri (metrik + log)
-//         · paylaşılan mini Redis · ikonlar · service worker kaydı · build bilgisi
+// İçerik: depolama · dil (TR/EN) · Kocaeli saati ve gün döngüsü · telemetri (metrik + log) · paylaşılan mini Redis
+//         · ikonlar · yüksek kontrast · service worker kaydı · build bilgisi · rotalar ve okunan dersler
 (function () {
   'use strict';
   const G = window.GARAGE;
@@ -226,6 +226,8 @@
     garage_sim_request_duration_seconds: ['histogram', 'Şema simülasyonu: istek süresi', 'Blueprint simulation: request duration'],
     garage_sim_breaker_open_total: ['counter', 'Şema simülasyonu: devre kesicinin açılma sayısı', 'Blueprint simulation: circuit breaker trips'],
     garage_lessons_opened_total: ['counter', 'Açılan ders (ders kartı ya da çekmece)', 'Lessons opened (card or drawer)'],
+    garage_lessons_read_total: ['counter', 'Okundu işaretlenen ders', 'Lessons marked as read'],
+    garage_slides_total: ['counter', 'Sunumda gösterilen slayt', 'Slides shown in presentation mode'],
     garage_lab_runs_total: ['counter', 'Laboratuvarda çalıştırılan deney', 'Lab experiments run']
   };
   let T = store.json(TKEY, true);
@@ -453,7 +455,9 @@
     steam: '<path d="M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4M16 3c-1 1.5 1 2.5 0 4"/><path d="M5 10h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M18 12h1a2 2 0 0 1 0 4h-1.5"/>',
     pin: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
     bug: '<path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/><path d="M12 20c-3.3 0-6-2.7-6-6v-2.5A4 4 0 0 1 10 7.5h4a4 4 0 0 1 4 4V14c0 3.3-2.7 6-6 6z"/><path d="M12 20v-8M6 13H2.5M21.5 13H18M6.5 17.6 3.5 20M17.5 17.6l3 2.4M6.4 9.6 3.5 7.5M17.6 9.6l2.9-2.1"/>',
-    pulse: '<path d="M2.5 12h4l2.5-6.5 4.5 13 2.5-6.5h5.5"/>'
+    pulse: '<path d="M2.5 12h4l2.5-6.5 4.5 13 2.5-6.5h5.5"/>',
+    slayt: '<path d="M3 4h18M4.5 4v11h15V4M12 15v3M8.5 20.5l3.5-2.5 3.5 2.5"/>',
+    kontrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'
   };
   G.icon = (name, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (I[name] || '') + '</svg>';
 
@@ -489,6 +493,29 @@
     });
   }
   G.renderControls = renderControls;
+
+  // ===================================================================== YÜKSEK KONTRAST
+  // <html class="kontrast">: siyah zemin, beyaz yazı, belirgin çizgiler; süs görselleri kalkar. İşletim sisteminin
+  // "daha fazla karşıtlık" (prefers-contrast: more) ya da kendi renklerini zorlama (Windows karşıtlık temaları) tercihine
+  // uyar; paletten ya da Kısayollar penceresinden elle de açılıp kapanır ve seçim hatırlanır. Renk değişkenleri base.css'te, ayrıntılar yalnız açıkken inen kontrast.css'te.
+  const KONTRAST = 'garage-kontrast', kontrastMQ = window.matchMedia('(prefers-contrast: more), (forced-colors: active)');
+  const kontrastCss = ((document.currentScript && document.currentScript.src) || '').replace('js/site.js', 'css/kontrast.css');
+  G.kontrast = () => document.documentElement.classList.contains('kontrast');
+  function kontrastUygula() {
+    const p = store.get(KONTRAST), on = p ? p === 'on' : kontrastMQ.matches;
+    if (on && kontrastCss && !document.getElementById('kontrastCss')) {
+      const l = document.createElement('link');
+      l.id = 'kontrastCss'; l.rel = 'stylesheet'; l.href = kontrastCss;
+      l.setAttribute('blocking', 'render');   // ilk boyamada hazır olsun: önce eski renkler görünüp değişmesin
+      document.head.appendChild(l);
+    }
+    if (on === G.kontrast()) return;
+    document.documentElement.classList.toggle('kontrast', on);
+    emit('kontrast', on);
+  }
+  G.setKontrast = (on) => { store.set(KONTRAST, on ? 'on' : 'off'); kontrastUygula(); };
+  if (kontrastMQ.addEventListener) kontrastMQ.addEventListener('change', kontrastUygula);
+  kontrastUygula();
 
   // ===================================================================== UYARLANIR KALİTE (hafif mod)
   // Kare hızı uzun süre düşükse (zayıf cihaz, pil tasarrufu) ağır efektler kapanır: <html class="lite">.
@@ -654,7 +681,7 @@
   });
 
   // ===================================================================== ROTALAR, ZİYARETLER, ANLATIM
-  // İki rota: seni tanımak isteyenler (Tanış) ve sistemi kurcalamak isteyenler (Kurcala)
+  // Oda rotaları: seni tanımak isteyenler (Tanış) ve sistemi kurcalamak isteyenler (Kurcala). Üçüncüsü Öğren: durakları oda değil ders (ogren.html)
   G.ROUTES = {
     tanis: { name: { tr: 'Tanış', en: 'Meet' }, color: 'amber', stops: ['hakkimda', 'takim-cantasi', 'seyir-defteri', 'iletisim'] },
     kurcala: { name: { tr: 'Kurcala', en: 'Tinker' }, color: 'blue', stops: ['sema', 'kontrol-odasi', 'veri-odasi', 'api'] }
@@ -674,6 +701,17 @@
     const v = G.visited(); if (v.has(page)) return;
     v.add(page); store.setJson(VKEY, Array.from(v), true); emit('visited', page);
   };
+  // Öğren rotası: hangi dersleri okudun? { o: { ders: zaman }, son: ders }. Yalnız bu tarayıcıda durur, hiçbir yere gönderilmez.
+  const OKUMA = 'garage-ders';
+  G.okuma = () => { const v = store.json(OKUMA) || {}; return { o: v.o && typeof v.o === 'object' ? v.o : {}, son: v.son || null }; };
+  G.okundu = function (id, evet) {
+    const v = G.okuma();
+    if (evet === false) { delete v.o[id]; if (v.son === id) v.son = Object.keys(v.o).sort((a, b) => v.o[b] - v.o[a])[0] || null; }   // geri alınınca kaldığın yer bir önceki derse döner
+    else { if (!v.o[id]) G.metrics.inc('garage_lessons_read_total', { ders: id }); v.o[id] = Date.now(); v.son = id; }
+    store.setJson(OKUMA, v); emit('okundu', id);
+  };
+  G.okumaSil = () => { safe(() => localStorage.removeItem(OKUMA)); emit('okundu', null); };
+  window.addEventListener('storage', (e) => { if (e.key === OKUMA) emit('okundu', null); });   // başka sekmede işaretlenince
   // Anlatım düzeyi: teknik (varsayılan) ya da basit. Teknik odalardaki açıklamalar buna göre değişir.
   const explainSaved = store.get('garage-explain');
   document.documentElement.dataset.explain = explainSaved === 'basit' ? 'basit' : 'teknik';

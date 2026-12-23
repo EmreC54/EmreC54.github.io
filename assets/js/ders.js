@@ -3,6 +3,7 @@
 // Panel başlıklarındaki "ders" düğmesi (data-ders="…") aynı dersi sağdan açılan çekmecede gösterir: içerik sayfadaki
 // karttan kopyalanır, yani tek kaynak. "Burada dene" düğmeleri (data-ders-hedef) ilgili paneli gösterip vurgular;
 // data-ders-olay="…" (+ data-ders-arg) taşıyanlar sayfaya garage:ders olayı gönderir (ör. Veri Odası sorguyu konsola koyar).
+// Kartın altındaki çubuk (.ders-rota) Öğren rotasıdır: önceki ders, "Okudum", sunum ve sıradaki ders (başka odada olabilir).
 // Terim etiketleri (a.terim) sözlüğe gider; üzerine gelince ya da odaklanınca kısa tanımı gösterir.
 (() => {
   'use strict';
@@ -127,6 +128,18 @@
       e.preventDefault();
       if (current === ac.dataset.ders && drawer && drawer.classList.contains('on')) close(true);
       else open(ac.dataset.ders, ac);
+      return;
+    }
+    // Rota çubuğu: "okudum, sıradaki" dersi okundu işaretler; ders bu sayfadaysa burada açılır, değilse bağlantı kendi odasına gider
+    const sira = e.target.closest('.ders-rota .dr-git');
+    if (sira) {
+      const kart = sira.closest('details.ders'), cek = !!sira.closest('.ders-cekmece'), id = sira.dataset.dersGit;
+      if (sira.classList.contains('dr-son')) G.okundu(cek ? current : kart.dataset.ders);
+      if (e.ctrlKey || e.metaKey || e.shiftKey || !id || !document.getElementById('ders-' + id)) return;
+      e.preventDefault();
+      if (cek) { open(id, opener); return; }
+      kart.open = false;
+      if (location.hash === '#ders-' + id) fromHash(); else location.hash = 'ders-' + id;
       return;
     }
     const git = e.target.closest('[data-ders-hedef], [data-ders-olay]');

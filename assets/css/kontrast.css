@@ -1,0 +1,91 @@
+/* =====================================================================
+   Garage — kontrast.css: yüksek kontrast görünümü (html.kontrast)
+   Yalnız açıkken iner (site.js). Renk değişkenlerinin karşılığı base.css'te:
+   siyah zemin, beyaz yazı, belirgin çizgi. Burada değişkenlerle değişmeyen
+   şeyler var: süs katmanları, geçişli zeminler, elle verilmiş soluk renkler.
+   Ölçüt: normal yazı en az 7:1, iri yazı 4,5:1 (WCAG AAA); bekçi her PR'da
+   bütün sayfaları bu görünümle de tarar. Baskıyı etkilemez.
+   ===================================================================== */
+@media screen {
+
+/* ---------- süs kalkar: arka plan, toz, ışık, gölge, yansıma, geçişli zemin ---------- */
+html.kontrast :is(.bg-scene, .dust, .flashlight, .cone, .pendants, .epoxy, .led-strip, .slat-band, .perde) { display: none !important; }
+/* Desen anlam taşıyorsa kalır: rota şeritleri, tehlike bandı, "az veri" ve "sürüyor" taramaları, haftanın günleri */
+html.kontrast body :not(.tape, .rt-stripe, .hazard, .slo-bar i, .slo-lejant i, .lab-z-arka i, .lab-i8 i, .lab-ic-b *, .lab-lej i, .rg-z, .rp-serit i) { background-image: none !important; }
+html.kontrast body :not(.rn-dots, .og-durak)::before, html.kontrast body *::after { background-image: none !important; }
+html.kontrast body *, html.kontrast body *::before, html.kontrast body *::after { box-shadow: none !important; text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.kontrast * { scrollbar-color: #c6cad0 #000; }
+
+/* ---------- üstte duran katmanlar: arkası görünmesin, kenarı belli olsun ---------- */
+html.kontrast :is(.site-header, .site-footer, .dock) { background: #000 !important; }
+html.kontrast .overlay { background: rgba(0, 0, 0, .88); }
+html.kontrast :is(.nav-menu, .panel, .term-window, .toast, .ts-tip, .terim-ipucu, .ders-cekmece, .xr-tag, .xr-banner) { background: #000 !important; border: 2px solid #c6cad0 !important; }
+html.kontrast :is(.glass, .card, .tile, .route-tape, .tool-card, .post-card, .callout-link, .explain, .ders, .og-dersler, .og-devam, .rp-gantt, .rp-tablo, .rp-deney, .rp-kutu, .api, .tm, .durum-ozet) { background-color: #000; border-color: var(--line-2); }
+
+/* ---------- düğmeler, bağlantılar, seçili ve odaklı hâller ---------- */
+html.kontrast :is(.btn-primary, .btn-amber, .cta, .skip-link, .enter-btn) { background: var(--amber) !important; color: #000 !important; border-color: var(--amber) !important; }
+html.kontrast :is(.btn-primary, .btn-amber, .cta) :is(span, .ico, kbd, .k-run) { color: #000; }
+html.kontrast :is(.btn-primary, .btn-amber) kbd { background: none; border-color: #000; }
+html.kontrast :is(main p, main li, main dd, main td) a:not(.btn, .terim, .ders-ac) { text-decoration: underline; }
+html.kontrast :is(button, a)[aria-pressed="true"]:not([data-okundu], .door, .icon-btn), html.kontrast [role="tab"][aria-selected="true"], html.kontrast [role="radio"][aria-checked="true"], html.kontrast .pal-item[aria-selected="true"], html.kontrast .nav-menu a[aria-current="page"] { outline: 2px solid var(--amber); outline-offset: -2px; }
+html.kontrast body :focus-visible { outline: 3px solid #fff !important; outline-offset: 3px !important; }
+html.kontrast :is(.ders.vurgu, .ders-hedef) { outline: 4px solid var(--amber); outline-offset: 3px; }
+html.kontrast .lang-btn .sep { opacity: 1; }
+
+/* ---------- elle verilmiş soluk renkler ---------- */
+html.kontrast :is(.lab-sc small, .lab-kosul, .lab-z-alt, .lab-t thead small, .lab-h100 figcaption *, .lab-y tbody th, .lab-v.yok, .lab-k li.yok span, .lab-k code, .lab summary .mono, .lab-tohum, .lab-tohum *, .lab [role="tab"] .mono, .prom .m, .prom .l) { color: #dfe2e6; opacity: 1; }
+html.kontrast :is(.lab-ax, .axis, .slo-eks, .bp-edge-label, .rp-deney text, #gChart text) { fill: #dfe2e6 !important; }
+html.kontrast :is(.tk-c, .db-code .c, code .c) { color: #b9c1cb; }
+html.kontrast .db-gutter .g-in span { color: #b4bac2; }
+html.kontrast .art-api .m { color: #9ED0FF; }
+html.kontrast .szl-harf span { color: #a7adb5; }
+html.kontrast .tool-tag small, html.kontrast .drawer-front small { opacity: 1; color: #fff; }
+html.kontrast :is(.dr-yer, .dr-git small, .xr-tag span) { color: #dfe2e6 !important; }
+html.kontrast .pl-hubname { opacity: 1; fill: #a7adb5 !important; }
+
+/* ---------- kenarlar: düğmeler belirgin, kutular ve satırlar seçilir ---------- */
+html.kontrast :is(button, input, select, textarea, .btn, .icon-btn, .ders-ac, .terim, .nav-kur, .try-btn, .key, .tool-tag, .intro-ui .btn):not(.btn-primary, .btn-amber) { border-color: #c6cad0 !important; }
+html.kontrast :is(.ders-no, .ders-soru, .seg, .floor-no, .elev-call, .ec-btn, .tc-art, .intercom, .bp, .bp-title, .bp-controls, .grp, .inspector, .lab-z-arka, .dp, .db, .op, .op-b, .tm-ornek, .chips li, code) { border-color: var(--line-2) !important; }
+html.kontrast .db-tabs button:not([aria-selected="true"]) { border-color: transparent !important; }   /* alt çizgi yalnız seçili sekmede */
+html.kontrast .rn-dots a { border-color: #c6cad0; }
+html.kontrast :is(.dash, .lab, .oas) :is(td, th, .num, .name, .slo-butce, .slo-grafik, .rum-foot, .log-list, .rs-row, .sc-props), html.kontrast .db-gutter { border-color: var(--line); }
+
+/* ---------- Öğren: harita ve satırlar ---------- */
+html.kontrast .og-hat-d i { border: 1px solid #8b9098; }
+html.kontrast .og-hat-d i.ok, html.kontrast .og-hat-d i.simdi, html.kontrast .og-no { border-color: var(--violet); }
+html.kontrast .og-hat-d i.simdi { border-width: 2px; }
+html.kontrast main .og-dersler li a { text-decoration: none; }
+html.kontrast .og-dersler a b { text-decoration: underline; }
+
+/* ---------- garaj kapıları: düz yüzey, beyaz kenar, yansıma yok ---------- */
+html.kontrast .garage { background: #000; border: 1px solid var(--line-2); }
+html.kontrast .bay-body { -webkit-box-reflect: initial !important; }
+html.kontrast .garage-stage .bays { padding-bottom: 30px; }
+html.kontrast .bay-frame { border-color: #c6cad0; }
+html.kontrast .bay .door { background-color: #101010; }
+html.kontrast .plate { background: #000; border-color: #fff; }
+html.kontrast .plate small { color: #fff; }
+html.kontrast .door-windows i, html.kontrast .door-glass i { background: #000; border-color: #8b9098; }
+html.kontrast .handle { background: #c6cad0; }
+html.kontrast .inside { background-color: #000; }
+html.kontrast .garage-hint { opacity: 1; color: #dfe2e6; }
+html.kontrast :is(.switch, .hint-isik) { display: none; }   /* ışıklar bu görünümde hep açık */
+
+/* ---------- giriş sahnesi: odanın üstündeki yazılar düz zeminde ---------- */
+html.kontrast .intro-ui :is(.skip, .icon-btn, .hint, .phase-chip) { background-color: #000 !important; border-color: #c6cad0 !important; color: #fff; }
+html.kontrast .intro-ui .brand { padding: 0 14px; border-radius: 8px; background: #000; }
+html.kontrast .intro-ui .brand span, html.kontrast .scr-boot span { color: #e1e4e8; }
+
+/* ---------- renkli zeminlerde yazı (çubuk ve göstergesi birlikte değişir) ---------- */
+html.kontrast .lab .db { background: #7CF0B0; color: #000; }
+html.kontrast .lab-ic-b .s1 { color: #000; }
+html.kontrast :is(.lab-ic-b .s2, .lab-lej i[style*="6F52A8"]) { background-color: #5A3F92 !important; }
+html.kontrast :is(.lab-ic-b .s3, .lab-lej i[style*="59606B"]) { background-color: #3a3f47 !important; }
+
+/* ---------- Windows karşıtlık temaları renkleri kendisi verir: simgeler de onlara uysun ---------- */
+@media (forced-colors: active) { html.kontrast :is(.btn-primary, .btn-amber, .cta) .ico { color: inherit; } }
+
+/* ---------- CV: kâğıt zaten açık renk; gri yazılar koyulaşır ---------- */
+html.kontrast .sheet { color: #000; }
+html.kontrast .sheet :is(.job-top span, .org, .skill-group small, .cv-foot, .cv-foot *, small) { color: #33373d; }
+}

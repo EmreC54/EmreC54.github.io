@@ -105,6 +105,7 @@ body.leaving main, body.leaving .site-footer { opacity: .25; transition: opacity
 .site-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-top: 20px; padding-bottom: 20px; font-size: 13px; color: var(--muted); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .site-footer a { text-decoration: none; }
+@media (max-width: 1400px) { .site-footer nav { column-gap: 15px; } }   /* bütün bağlantılar tek satırda kalsın */
 .foot-l { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }   /* telif üstte, sürüm bilgisi altında: bağlantılar sağda tek satırda kalır (sürüm yazısının uzunluğu satırı kaydırmaz) */
 .foot-satir { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }   /* şablon sitelerde: telif + şablon bağlantısı */
 .build-info { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--f-mono); color: var(--faint); }
@@ -904,8 +905,8 @@ main { overflow-x: hidden; overflow-x: clip; }
 .nav-drop .chev { width: 14px; height: 14px; transform: rotate(90deg); transition: transform .25s var(--ease-out); color: var(--faint); }
 .nav-drop[open] .chev { transform: rotate(-90deg); color: var(--blue); }
 .nav-menu {
-  position: absolute; z-index: 70; top: calc(100% + 4px); left: 50%; width: 330px; padding: 8px; transform: translateX(-50%);
-  border-radius: 14px; background: rgba(15, 17, 21, .98); border: 1px solid var(--line-2); box-shadow: var(--shadow-2), 0 0 0 1px rgba(108, 182, 255, .06);
+  position: absolute; z-index: 70; top: calc(100% + 4px); left: 50%; width: 640px; padding: 8px; transform: translateX(-50%);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; border-radius: 14px; background: rgba(15, 17, 21, .98); border: 1px solid var(--line-2); box-shadow: var(--shadow-2), 0 0 0 1px rgba(108, 182, 255, .06);
   white-space: normal; animation: menu-in .18s var(--ease-out);
 }
 @keyframes menu-in { from { opacity: 0; transform: translate(-50%, -6px); } }
@@ -916,6 +917,7 @@ main { overflow-x: hidden; overflow-x: clip; }
 .nav-menu a small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .nav-menu a:hover, .nav-menu a:focus-visible { background: rgba(108, 182, 255, .08); }
 .nav-menu a[aria-current="page"] { background: rgba(108, 182, 255, .12); box-shadow: inset 2px 0 0 var(--blue); }
+.nav-menu a + .nm-head { margin-top: 12px; }
 .nm-head { display: flex; align-items: center; gap: 8px; margin: 4px 8px 6px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 
 /* Rota şeritleri: .tape base.css'te (giriş sahnesi de kullanır) */
@@ -971,7 +973,7 @@ main { overflow-x: hidden; overflow-x: clip; }
 .explain code { font-size: .88em; color: #cfe0ff; }
 html[data-explain="basit"] .x-teknik, html[data-explain="teknik"] .x-basit { display: none; }
 
-/* Garaj: nereden başlamalı — iki rota şeridi */
+/* Garaj: nereden başlamalı — rota şeritleri */
 .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 6px 0 52px; }
 .route-tape {
   position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 18px 20px 18px 0;
@@ -992,8 +994,10 @@ html[data-explain="basit"] .x-teknik, html[data-explain="teknik"] .x-basit { dis
 .route-tape:hover .rt-go .ico { transform: translateX(4px); }
 @media (max-width: 760px) { .routes { grid-template-columns: 1fr; margin-bottom: 40px; } .rt-body b { font-size: 22px; } .rt-go .rt-prog { display: none; } }
 
-/* Garajını kur: rotaların altında, iki sütunu kaplayan yeşil şerit */
-.route-tape.kur { grid-column: 1 / -1; --c1: #4FD18B; --c2: #0c1a13; --acc: #4FD18B; background: linear-gradient(100deg, rgba(79, 209, 139, .10), rgba(17, 18, 21, .92) 46%); }
+/* Öğren rotası mor, "Garajını kur" yeşil: ikinci satırı paylaşırlar (şablonda sihirbaz yok, Öğren satırı kaplar) */
+.route-tape.ogren { --c1: #C9A2FF; --c2: #1d1429; --acc: #C9A2FF; }
+.route-tape.ogren:last-child { grid-column: 1 / -1; }
+.route-tape.kur { --c1: #4FD18B; --c2: #0c1a13; --acc: #4FD18B; background: linear-gradient(100deg, rgba(79, 209, 139, .10), rgba(17, 18, 21, .92) 46%); }
 
 /* Tezgâhın yeni kartları */
 .art-db { display: grid; grid-template-columns: 1fr 64px; gap: 10px; align-items: center; padding: 14px 16px; background: #0b0c12; font: 12px/1.6 var(--f-mono); color: var(--muted); }

@@ -32,6 +32,11 @@
     ['#deploys', ['assets/js/kontrol.js', '.github/workflows/deploy.yml'], ['GitHub Actions API', 'GitHub Actions API']],
     ['#db', ['assets/js/veri.js', 'assets/js/query.js'], ['SQL ve mongosh ayrıştırıcıları (eval yok)', 'SQL and mongosh parsers (no eval)']],
     ['#oas', ['assets/js/api.js', 'scripts/build.mjs'], ['OpenAPI belgesi derlemede üretilir', 'the OpenAPI document is generated at build time']],
+    ['.og-devam', ['assets/js/ogren.js', 'assets/js/site.js'], ['okuduğun dersler tarayıcında durur (localStorage)', 'the lessons you’ve read stay in your browser (localStorage)']],
+    ['.og-durak', ['ogren.html', 'assets/js/sunum.js'], ['sekiz durak · dersler · sunum', 'eight stops · lessons · slides']],
+    ['.rp-ust', ['assets/js/rapor.js', 'scripts/canli.mjs'], ['her yayında GitHub ve GoatCounter kayıtlarından üretilir', 'built on every deploy from GitHub and GoatCounter records']],
+    ['#olcumDeney', ['assets/js/rapor.js'], ['rastgele (log-normal) ölçümler · gerçek p75 sabit', 'random (log-normal) samples · the real p75 is fixed']],
+    ['#durumOzet', ['assets/js/durum.js', 'scripts/smoke.mjs'], ['duman testinin geçmişi · GitHub API', 'smoke-test history · GitHub API']],
     ['.about-top', ['hakkimda.html', 'config.js', 'assets/js/page.js'], ['profil kartı · deneyim config.js’ten', 'profile card · experience from config.js']],
     ['.about-main .api', ['assets/js/page.js', 'config.js'], ['canlı JSON görünümü', 'live JSON view']],
     ['#tezgah', ['hakkimda.html', 'config.js'], ['şu an tezgâhta', 'on the bench now']],
@@ -41,6 +46,7 @@
     ['.blog', ['posts/index.json', 'assets/js/blog.js'], ['yazı listesi · etiket süzgeci', 'post list · tag filter']],
     ['#post', ['assets/js/blog.js', 'posts/', 'scripts/build.mjs'], ['Markdown işleyici · sayfa yayında önceden çizilir (yazi/<slug>.html)', 'Markdown renderer · pre-rendered at deploy (yazi/<slug>.html)']],
     ['.sheet', ['cv.html', 'config.js', 'assets/js/qr.js'], ['tek sayfa CV · QR', 'one-page CV · QR']],
+    ['.dersler', ['assets/js/ders.js', 'assets/data/ogren.json'], ['ders kartları · çekmece · terim ipuçları', 'lesson cards · drawer · term tooltips']],
     ['.route-nav', ['assets/js/ui.js', 'assets/js/site.js'], ['rota çubuğu', 'route bar']],
     ['.site-footer', ['assets/js/site.js', 'scripts/build.mjs'], ['sürüm bilgisi (build.json)', 'build info (build.json)']],
     ['.dock', ['assets/js/ui.js'], ['mobil alt menü', 'mobile dock']],
@@ -69,7 +75,7 @@
       const x = Math.max(4, r.left), y = Math.max(4, r.top), w = Math.min(innerWidth - 8, r.right) - x, h = Math.min(innerHeight - 8, r.bottom) - y;
       // etiketler üst üste binmesin: çakışırsa aşağı kaydır
       let ty = y + 6;
-      for (let k = 0; k < 12 && placed.some((p) => Math.abs(p.x - (x + 6)) < 260 && Math.abs(p.y - ty) < 30); k++) ty += 30;
+      for (let k = 0; k < 24 && placed.some((p) => Math.abs(p.x - (x + 6)) < 440 && Math.abs(p.y - ty) < 46); k++) ty += 16;
       placed.push({ x: x + 6, y: ty });
       return '<div class="xr-box" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px"></div>' +
         '<div class="xr-tag" style="left:' + (x + 6) + 'px;top:' + ty + 'px">' +
