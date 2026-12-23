@@ -17,7 +17,7 @@ Bir API düşün. İstekler sırayla dört katmandan geçiyor: günlük, hata ya
 | Burak, Ayşe’nin siparişini açıyor | 403 | **200, Ayşe’nin siparişiyle** |
 | Günlükte Burak’ın satırı | 403 | 200 |
 
-Önbelleğin anahtarı yalnız adres olduğu için Ayşe’ye hazırlanan cevap Burak’a da gidiyor. Derleyici uyarmıyor, istisna fırlamıyor, günlükte başarılı bir istek duruyor. Microsoft’un belgesi de bu yüzden `UseOutputCache`’in `UseAuthentication` ve `UseAuthorization`’dan sonra gelmesini istiyor.
+Önbelleğin anahtarı yalnız adres olduğu için Ayşe’ye hazırlanan cevap Burak’a da gidiyor. Derleyici uyarmıyor, istisna fırlamıyor, günlükte başarılı bir istek duruyor. Microsoft’un belgesi de `UseOutputCache`’in `UseAuthentication` ve `UseAuthorization`’dan sonra gelmesini istiyor; yoksa önbellek, içeriği yanlış kullanıcıya verebiliyor.
 
 Bu deneyi [C# Laboratuvarı](csharp.html#lab-boru:sizinti)’nda kendin yapabilirsin: katmanları oklarla taşıyorsun, aynı üç istek yeniden gönderiliyor.
 
@@ -39,7 +39,7 @@ Bu yüzden deneyleri C# ile yazdım ve **Blazor WebAssembly** ile tarayıcıya t
 
 .NET’in bedeli indirme. İlk derlemede 40 dosya, sıkıştırılmış **2,71 MB** çıktı. Çalışma zamanını da kullanılmayan parçaları atarak yeniden derleyince (.NET’in `wasm-tools` iş yükü) **2,01 MB**’a indi. En büyük iki dosya temel kütüphane (647 KB) ve çalışma zamanı (501 KB); laboratuvarın kendi kodu 51 KB.
 
-Bu 2 MB sayfayla birlikte inmiyor. Sayfa açılırken .NET için tek bir istek yok; **Başlat** deyince iniyor. GitHub’ın test makinesinde, ağ gecikmesi olmadan, bir saniyeden kısa sürede açılıyor. Dosyaların klasörü adını içeriğinin özetinden alıyor; bu sayede ikinci açılışta .NET yeniden inmiyor, tarayıcı onu önbellekten okuyor ve açılış yarım saniyenin altına düşüyor.
+Bu 2 MB sayfayla birlikte inmiyor. Sayfa açılırken .NET için tek bir istek yok; **Başlat** deyince iniyor. GitHub’ın test makinesinde, ağ gecikmesi olmadan, bir saniyeden kısa sürede açılıyor. Dosyaların klasörü adını içeriğinin özetinden alıyor; bu sayede ikinci açılışta .NET yeniden inmiyor, tarayıcı onu önbellekten okuyor ve açılış yarım saniye dolayına iniyor.
 
 Site bir Blazor uygulamasına da dönüşmedi. Sayfalar hâlâ düz HTML; Blazor yalnız beş küçük bileşeni, sayfanın gösterdiği yere çiziyor:
 
@@ -59,7 +59,7 @@ Deneylerin çekirdeği ekrandan bağımsız düz C# olduğu için tarayıcı olm
 
 - **`global.json` çalıştığın klasöre göre aranıyor.** Dosya `csharp/` içindeydi, derleme komutu bir üst klasörden çalışıyordu; GitHub’ın makinesi .NET 10 yerine kurulu en yeni sürümü, .NET 11’i seçti.
 - **`Blazor.start()` bitince bileşenler hazır olmuyor.** Döndürdüğü `Promise`, çalışma zamanı açılınca tamamlanıyor; uygulamanın kendisi biraz sonra başlıyor. Doğru işaret, bileşenleri kaydederken verilen başlangıç işlevi.
-- **Bir dosya inmezse Blazor sessizce bekliyor.** Bağlantı koparsa ziyaretçi dönüp duran bir çubuk görmesin diye indirmeyi kendim izliyorum; bir dosya düşünce kart hangisinin inmediğini yazıyor ve yeniden deniyor.
+- **Bir dosya inmezse Blazor sessizce bekliyor.** Bağlantı koparsa ziyaretçi dönüp duran bir çubuk görmesin diye indirmeyi kendim izliyorum; bir dosya düşünce kart hangisinin inmediğini yazıyor ve “Yeniden dene” düğmesi çıkıyor.
 
 ## Öğrendiklerim
 
