@@ -1001,7 +1001,9 @@
       ['hakkimda', '/hakkimda.html', T('Hakkımda', 'About'), 'tanis'], ['takim-cantasi', '/takim-cantasi.html', T('Takım Çantası', 'Toolbox'), 'tanis'],
       ['seyir-defteri', '/seyir-defteri.html', T('Seyir Defteri', 'Logbook'), 'tanis'], ['yazi', '/yazi.html', T('Yazı', 'Post'), 'tanis'], ['iletisim', '/iletisim.html', T('İletişim', 'Contact'), 'tanis'],
       ['sema', '/sema.html', T('Şema', 'Blueprint'), 'kurcala'], ['kontrol-odasi', '/kontrol-odasi.html', T('Kontrol Odası', 'Control Room'), 'kurcala'],
-      ['veri-odasi', '/veri-odasi.html', T('Veri Odası', 'Data Room'), 'kurcala'], ['api', '/api.html', 'API', 'kurcala'], ['cv', '/cv.html', 'CV', null]
+      ['veri-odasi', '/veri-odasi.html', T('Veri Odası', 'Data Room'), 'kurcala'], ['api', '/api.html', 'API', 'kurcala'],
+      ['ogren', '/ogren.html', T('Öğren', 'Learn'), 'ogren'], ['sozluk', '/sozluk.html', T('Sözlük', 'Glossary'), 'ogren'],
+      ['durum', '/durum.html', T('Durum', 'Status'), null], ['rapor', '/rapor.html', T('Haftalık rapor', 'Weekly report'), null], ['cv', '/cv.html', 'CV', null]
     ];
     add('pages', 'content', T('Sitenin sayfaları ve rotaları', 'Site pages and routes'), [['page', 'varchar'], ['path', 'varchar'], ['title', 'nvarchar'], ['route', 'varchar']],
       PAGES.map(([page, path, title, route]) => ({ page, path, title, route })));

@@ -144,8 +144,8 @@
       cells += '<i class="sg-' + c + '" data-tip="' + esc(tip) + '"></i>';
     }
     const pct = tot ? Math.round(ok / tot * 1000) / 10 : null;
-    return '<div class="serit"><div class="s-ust"><span class="s-ad">' + esc(ad) + '</span><span class="s-pct">' + (pct == null ? '—' : '%' + pct.toLocaleString(loc())) + ' <small>' + esc(G.t(ok + '/' + tot + ' ' + birim + ' geçti', ok + '/' + tot + ' ' + birim + ' passed')) + '</small></span></div>' +
-      '<div class="s-gun" role="img" aria-label="' + esc(ad + ': ' + (pct == null ? G.t('kayıt yok', 'no data') : '%' + pct + ' ' + G.t('başarılı', 'passed'))) + '" tabindex="0">' + cells + '</div>' +
+    return '<div class="serit"><div class="s-ust"><span class="s-ad">' + esc(ad) + '</span><span class="s-pct">' + (pct == null ? '—' : G.t('%' + pct.toLocaleString(loc()), pct.toLocaleString(loc()) + '%')) + ' <small>' + esc(G.t(ok + '/' + tot + ' ' + birim + ' geçti', ok + '/' + tot + ' ' + birim + ' passed')) + '</small></span></div>' +
+      '<div class="s-gun" role="img" aria-label="' + esc(ad + ': ' + (pct == null ? G.t('kayıt yok', 'no data') : G.t('%' + pct.toLocaleString(loc()) + ' başarılı', pct + '% passed'))) + '" tabindex="0">' + cells + '</div>' +
       '<div class="s-alt"><span>' + esc(G.t(GUN + ' gün önce', GUN + ' days ago')) + '</span><span>' + esc(G.t('bugün', 'today')) + '</span></div>' + (ek || '') + '</div>';
   }
 

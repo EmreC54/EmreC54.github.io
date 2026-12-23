@@ -101,6 +101,27 @@
 .ders-ilgili { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .ders-ilgili > .mono { margin-right: 4px; font-size: 11px; letter-spacing: .06em; color: var(--faint); }
 
+/* rotadaki yeri: önceki ders, "okudum" ve sunum, sıradaki ders (mor: Öğren rotası) */
+.ders-rota { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.dr-git { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 12px; border-radius: 10px; text-decoration: none; color: var(--text) !important; transition: background .15s; }
+.dr-git:hover { background: rgba(201, 162, 255, .08); }
+.dr-git small { font-size: 11px; color: var(--muted); }
+.dr-git b { font: 600 14.5px/1.35 var(--f-body); overflow-wrap: anywhere; }
+.dr-son { align-items: flex-end; text-align: right; }
+.dr-son small, .dr-son:hover b { color: var(--violet); }
+.dr-orta { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.dr-yer { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted) !important; text-decoration: none; white-space: nowrap; }
+.dr-yer:hover { color: var(--text-hi) !important; }
+.dr-dugme { display: flex; gap: 8px; }
+.dr-dugme .btn { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+.dr-dugme .btn .ico { width: 15px; height: 15px; }
+[data-okundu][aria-pressed="false"] .ico { opacity: .45; }
+[data-okundu][aria-pressed="true"] { border-color: rgba(201, 162, 255, .6); color: var(--violet); background: rgba(201, 162, 255, .1); }
+.ders.okundu > summary .ders-no { color: var(--violet); background: rgba(201, 162, 255, .1); border-color: rgba(201, 162, 255, .4); }
+.ders.okundu > summary .ders-meta::before { content: "✓ "; color: var(--violet); }
+.dc-b .ders-rota { grid-template-columns: 1fr 1fr; }
+.dc-b .dr-orta { grid-column: 1 / -1; order: -1; }
+
 /* terim ipucu (fareyle ya da odakla) */
 .terim-ipucu {
   position: fixed; z-index: var(--z-toast); max-width: 320px; padding: 9px 12px; border-radius: 8px; pointer-events: none;
@@ -159,6 +180,6 @@
   .ders-cekmece { border-left: 2px solid CanvasText; }
 }
 @media print {
-  .ders-ac, .ders-cekmece, .terim-ipucu, .ders-git { display: none !important; }
+  .ders-ac, .ders-cekmece, .terim-ipucu, .ders-git, .ders-rota { display: none !important; }
   .ders { break-inside: avoid; }
 }

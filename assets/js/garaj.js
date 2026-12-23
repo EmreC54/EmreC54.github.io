@@ -268,6 +268,7 @@
   // =================================================================== IŞIK ŞALTERİ + EL FENERİ
   const sw = $('lightSwitch'), flash = document.querySelector('.flashlight');
   function setLights(on, quiet) {
+    if (!quiet && G.kontrast()) { G.toast(G.t('Yüksek kontrast görünümünde ışıklar hep açık', 'The lights stay on in high contrast'), 'bulb'); return; }
     document.body.classList.toggle('lights-off', !on);
     if (sw) sw.setAttribute('aria-checked', String(on));
     G.store.sset('garage-lights', on ? null : 'off');

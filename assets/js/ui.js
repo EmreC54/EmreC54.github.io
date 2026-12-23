@@ -150,17 +150,22 @@
     { id: 'kontrol-odasi', href: 'kontrol-odasi.html', icon: 'gauge', t: ['Kontrol Odası', 'Control Room'], s: ['Bu sitenin canlı metrikleri, logları ve kuyruk laboratuvarı', 'Live metrics and logs of this site, plus the queue lab'], k: 'metrics metrik grafana prometheus graylog log telemetri laboratuvar lab kuyruk queue rabbitmq kafka dlq outbox' },
     { id: 'veri-odasi', href: 'veri-odasi.html', icon: 'db', t: ['Veri Odası: SQL ve MongoDB', 'Data Room: SQL and MongoDB'], s: ['Sitenin verisini sorgula', 'Query the site’s data'], k: 'veri data sql mongo mongodb sorgu query veritabani database select join aggregate laboratuvar lab dizin index' },
     { id: 'api', href: 'api.html', icon: 'api', t: ['API: gerçek JSON uçları', 'API: real JSON endpoints'], s: ['Swagger tarzı belge ve dayanıklılık laboratuvarı', 'Swagger-style docs and the resilience lab'], k: 'api json swagger openapi rest curl endpoint uc laboratuvar lab dayaniklilik resilience polly retry timeout bulkhead' },
+    { id: 'ogren', href: 'ogren.html', icon: 'route', t: ['Öğren: backend dersleri', 'Learn: backend lessons'], s: ['HTTP’den kuyruklara kısa dersler, sırayla sekiz durakta', 'Short lessons from HTTP to queues, in eight stops'], k: 'ogren learn ders lesson rota route kurs course egitim durak kaldigin yer devam continue ilerleme progress' },
     { id: 'durum', href: 'durum.html', icon: 'pulse', t: ['Durum', 'Status'], s: ['Site çalışıyor mu? Son 30 günün kontrolleri ve olayları', 'Is the site up? The last 30 days of checks and incidents'], k: 'status durum uptime sağlık health olay incident kontrol smoke' },
+    { id: 'rapor', href: 'rapor.html', icon: 'chart', t: ['Haftalık rapor', 'Weekly report'], s: ['Bir haftada ne yayına çıktı, yayın hattı nasıl çalıştı', 'What shipped in a week and how the pipeline ran'], k: 'rapor report hafta week dora yayin deploy degisiklik change lead time istatistik' },
     { id: 'sozluk', href: 'sozluk.html', icon: 'kitap', t: ['Sözlük', 'Glossary'], s: ['Yazılım terimleri: Türkçesi, İngilizcesi, tanımı', 'Software terms: Turkish, English, definition'], k: 'sozluk glossary terim term sozcuk kelime word tanim definition ingilizce english' },
     { id: 'kur', href: 'kur.html', icon: 'garage', t: ['Garajını kur', 'Build your garage'], s: ['Bu siteyi kendi bilgilerinle kendi siten yap', 'Turn this site into your own'], k: 'kur build sablon template kopya copy kendi own site garaj yap olustur create' },
     { id: 'cv', href: 'cv.html', icon: 'file', t: ['CV', 'CV / Résumé'], s: ['Tek sayfa, yazdırılabilir', 'One page, printable'], k: 'ozgecmis resume pdf' },
     { id: 'giris', href: 'index.html', icon: 'eye', t: ['Giriş sahnesi', 'Intro scene'], s: ['Masadaki bilgisayar', 'The computer on the desk'], k: 'intro masa desk 3d' }
   ];
+  function kontrastDegis() { G.setKontrast(!G.kontrast()); G.toast(G.kontrast() ? G.t('Yüksek kontrast açık', 'High contrast on') : G.t('Yüksek kontrast kapalı', 'High contrast off'), 'kontrast'); }
   function actions() {
+    const okunan = Object.keys(G.okuma().o).length;
     const A = [
       { icon: 'map', t: ['Garaj planı', 'Garage plan'], s: ['Neredesin, nereye gidebilirsin', 'Where you are and where to go'], hint: 'M', k: 'plan harita map kat floor nerede where rota route', run: () => G.openPlan() },
       { icon: 'route', t: ['Tanış rotası: Emre’yi tanı', 'Meet route: get to know Emre'], s: ['Hakkımda → Takım Çantası → Seyir Defteri → İletişim', 'About → Toolbox → Logbook → Contact'], k: 'rota route tanis meet tur tour', run: () => { location.href = 'hakkimda.html'; } },
       { icon: 'route', t: ['Kurcala rotası: sistemi kurcala', 'Tinker route: tinker with the system'], s: ['Şema → Kontrol Odası → Veri Odası → API', 'Blueprint → Control Room → Data Room → API'], k: 'rota route kurcala tinker tur tour teknik', run: () => { location.href = 'sema.html'; } },
+      { icon: 'route', t: okunan ? ['Öğren rotası: kaldığın yerden devam et', 'Learn route: pick up where you left off'] : ['Öğren rotası: dersleri sırayla oku', 'Learn route: read the lessons in order'], s: ['HTTP → Veritabanı → Önbellek → Dayanıklılık → Kuyruk → …', 'HTTP → Database → Caching → Resilience → Queues → …'], k: 'rota route ogren learn ders lesson devam continue', run: () => { if (!okunan) { location.href = 'ogren.html'; return; } G.dersRota().then((l) => { const x = G.siradakiDers(l); location.href = x ? x.href : 'ogren.html'; }); } },
       { icon: 'terminal', t: ['Terminali aç', 'Open terminal'], s: ['Komut satırından gez', 'Browse from the command line'], hint: '"', k: 'terminal cli komut shell', run: () => G.openTerminal() },
       { icon: 'xray', t: ['Röntgen modu', 'X-ray mode'], s: ['Bölümleri, onları yapan dosyalarla etiketle', 'Label sections with the files that build them'], hint: 'X', k: 'rontgen xray kaynak source kod code github dosya file nasil yapildi', run: () => G.xray() },
       { icon: 'book', t: G.explain() === 'basit' ? ['Anlatım: teknik', 'Explanations: technical'] : ['Anlatım: basit', 'Explanations: simple'], s: ['Teknik odalardaki açıklamaların düzeyi', 'Level of the explanations in the technical rooms'], k: 'anlatim explain basit simple teknik technical aciklama', run: () => { G.setExplain(G.explain() === 'basit' ? 'teknik' : 'basit'); G.toast(G.explain() === 'basit' ? G.t('Anlatım: basit', 'Explanations: simple') : G.t('Anlatım: teknik', 'Explanations: technical'), 'book'); } },
@@ -172,9 +177,10 @@
       { icon: 'github', t: ['GitHub profilini aç', 'Open GitHub profile'], s: ['github.com/EmreC54', 'github.com/EmreC54'], k: 'github kod code', run: () => window.open(G.github, '_blank', 'noopener') },
       { icon: 'linkedin', t: ['LinkedIn profilini aç', 'Open LinkedIn profile'], s: ['linkedin.com/in/emre-çuhadar', 'linkedin.com/in/emre-çuhadar'], k: 'linkedin is job', run: () => window.open(G.linkedin, '_blank', 'noopener') },
       { icon: 'zap', t: G.lite() ? ['Efektleri aç (tam kalite)', 'Turn effects on (full quality)'] : ['Hafif mod: ağır efektleri kapat', 'Lite mode: turn off heavy effects'], s: G.lite() ? ['Toz, ışık animasyonları ve yansımalar geri gelir', 'Dust, light animations and reflections come back'] : ['Zayıf cihaz ya da pil tasarrufu için', 'For slower devices or to save battery'], k: 'hafif lite performans performance efekt effect pil battery kalite quality', run: () => { G.setLite(!G.lite(), true); G.toast(G.lite() ? G.t('Hafif mod açık', 'Lite mode on') : G.t('Tam kalite', 'Full quality'), 'zap'); } },
+      { icon: 'kontrast', t: G.kontrast() ? ['Yüksek kontrastı kapat', 'Turn high contrast off'] : ['Yüksek kontrast', 'High contrast'], s: G.kontrast() ? ['Garajın kendi renkleri geri gelir', 'The garage’s own colours come back'] : ['Siyah zemin, beyaz yazı, belirgin çizgiler', 'Black background, white text, clear lines'], k: 'kontrast contrast karsitlik erisilebilirlik accessibility a11y gorme okunur renk tema theme', run: kontrastDegis },
       { icon: 'keyboard', t: ['Klavye kısayolları', 'Keyboard shortcuts'], s: ['Tüm kısayolların listesi', 'List of all shortcuts'], hint: '?', k: 'kisayol shortcut keyboard help yardim', run: () => openKeys() }
     ];
-    if (document.getElementById('lightSwitch')) A.splice(3, 0, { icon: 'bulb', t: ['Işıkları aç / kapat', 'Toggle the lights'], s: ['Kapalıyken fare bir el feneri', 'With lights off, your cursor is a flashlight'], hint: 'L', k: 'isik light fener flashlight dark', run: () => document.getElementById('lightSwitch').click() });
+    if (document.getElementById('lightSwitch') && !G.kontrast()) A.splice(3, 0, { icon: 'bulb', t: ['Işıkları aç / kapat', 'Toggle the lights'], s: ['Kapalıyken fare bir el feneri', 'With lights off, your cursor is a flashlight'], hint: 'L', k: 'isik light fener flashlight dark', run: () => document.getElementById('lightSwitch').click() });
     const ph = { morning: 'sunrise', day: 'sun', evening: 'sunset', night: 'moon' };
     G.PHASES.forEach((p) => A.push({ icon: ph[p], t: [G.tx({ tr: 'Garaj zamanı: ', en: 'Garage time: ' }) + G.phaseName(p), G.tx({ tr: 'Garaj zamanı: ', en: 'Garage time: ' }) + G.phaseName(p)], s: ['Bu dilimi önizle', 'Preview this time of day'], k: 'zaman gun dilimi phase time sabah gunduz aksam gece morning day evening night tema theme ' + p, run: () => { G.setPhase(p); G.toast(G.t('Zaman: ', 'Time: ') + G.phaseName(p), ph[p]); } }));
     A.push({ icon: 'clock', t: ['Garaj zamanı: otomatik', 'Garage time: automatic'], s: ['Kocaeli saatine göre', 'Follows Kocaeli time'], k: 'zaman otomatik auto phase time kocaeli', run: () => { G.setPhase(null); G.toast(G.t('Zaman: Kocaeli saati', 'Time: Kocaeli clock'), 'clock'); } });
@@ -191,8 +197,11 @@
   function loadOgren() {
     if (ogrenCache) return Promise.resolve(ogrenCache);
     return fetch('assets/data/ogren.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((j) => (ogrenCache = j || { dersler: [], terimler: [] }));
+      .then((j) => (j ? (ogrenCache = j) : { rota: [], dersler: [], terimler: [] }));
   }
+  // Öğren rotasının dersleri sırayla (terminal de kullanır) ve sıradaki ders: en son okunanın ardından gelen ilk okunmamış
+  G.dersRota = () => loadOgren().then((j) => { const m = new Map(j.dersler.map((x) => [x.id, x])); return (j.rota || []).map((id) => m.get(id)); });
+  G.siradakiDers = (l) => { const { o, son } = G.okuma(), k = l.findIndex((x) => x.id === son); for (let i = 1; i <= l.length; i++) { const x = l[(k + i) % l.length]; if (!o[x.id]) return x; } return null; };
   const norm = (s) => String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   // Harf sırası eşleşmesi (kntrl → kontrol): eşleşen harfler birbirine ne kadar yakınsa puan o kadar yüksek
   const subseq = (s, q) => { let i = 0, gaps = 0, last = -1; for (let j = 0; j < s.length && i < q.length; j++) if (s[j] === q[i]) { if (last >= 0) gaps += j - last - 1; last = j; i++; } return i === q.length ? gaps : -1; };
@@ -314,7 +323,7 @@
       [['`'], G.t('Terminali aç (İngilizce klavye)', 'Open the terminal (US keyboard)')],
       [['M'], G.t('Garaj planı: neredesin, nereye gidebilirsin', 'Garage plan: where you are, where to go')],
       [['X'], G.t('Röntgen: bu sayfayı hangi dosyalar yapıyor', 'X-ray: which files build this page')],
-      [['1', '–', '4'], G.t('Garajda: o numaralı kapıyı aç', 'In the garage: open that door')],
+      [['1', '–', '8'], G.t('Garajda: o numaralı kapıyı aç', 'In the garage: open that door')],
       [['L'], G.t('Garajda: ışıkları aç / kapat', 'In the garage: toggle the lights')],
       [['R'], G.t('Şema’da: istek gönder', 'On the Blueprint: send a request')],
       [['B'], G.t('Şema’da: ×20 yük testi', 'On the Blueprint: ×20 load test')],
@@ -323,6 +332,14 @@
     ];
     keysEl.innerHTML = '<div class="panel"><div class="panel-title"><h2>' + G.t('Kısayollar', 'Shortcuts') + '</h2><button class="term-x" type="button" aria-label="' + G.t('Kapat', 'Close') + '">' + G.icon('x') + '</button></div><ul class="keys-list">' +
       rows.map(([ks, d]) => '<li><span>' + d + '</span><span class="k">' + ks.map((k) => (k === '–' ? '<span class="muted">–</span>' : '<kbd>' + esc(k) + '</kbd>')).join('') + '</span></li>').join('') + '</ul></div>';
+    // Görünüm: işletim sistemi tercihini izleyen iki ayar burada elle de değiştirilebilir
+    const gor = document.createElement('div');
+    gor.className = 'keys-gor';
+    const ayar = [['kontrast', G.t('Yüksek kontrast', 'High contrast'), G.t('Siyah zemin, beyaz yazı, belirgin çizgiler', 'Black background, white text, clear lines'), G.kontrast, (v) => G.setKontrast(v)],
+      ['zap', G.t('Hafif mod', 'Lite mode'), G.t('Toz, ışık animasyonları ve yansımalar kapalı', 'Dust, light animations and reflections off'), G.lite, (v) => G.setLite(v, true)]];
+    gor.innerHTML = '<h3>' + G.t('Görünüm', 'Display') + '</h3>' + ayar.map(([ic, ad, ne, oku], i) => '<button type="button" role="switch" aria-checked="' + oku() + '" data-i="' + i + '">' + G.icon(ic) + '<span><b>' + ad + '</b><small>' + ne + '</small></span><i aria-hidden="true"></i></button>').join('');
+    gor.addEventListener('click', (e) => { const b = e.target.closest('[role="switch"]'); if (!b) return; const a = ayar[+b.dataset.i], v = !a[3](); a[4](v); b.setAttribute('aria-checked', String(v)); });
+    keysEl.querySelector('.keys-list').after(gor);
     keysEl.querySelector('.term-x').addEventListener('click', () => closeLayer(keysEl));
     openLayer(keysEl);
   }
@@ -363,6 +380,11 @@
     const seen = G.visited();
     document.querySelectorAll('.rn-dots li[data-p]').forEach((li) => li.classList.toggle('visited', seen.has(li.dataset.p) && !li.classList.contains('cur')));
     document.querySelectorAll('[data-route-card]').forEach((card) => {
+      if (card.dataset.routeCard === 'ogren') {
+        const n = Object.keys(G.okuma().o).length, p = card.querySelector('.rt-prog'), t = card.dataset.toplam;
+        p.textContent = n ? n + '/' + t + G.t(' okundu', ' read') : t + G.t(' ders', ' lessons');
+        return;
+      }
       const r = G.ROUTES[card.dataset.routeCard]; if (!r) return;
       const n = r.stops.filter((p) => seen.has(p)).length, prog = card.querySelector('.rt-prog');
       if (prog && n) prog.textContent = n + '/' + r.stops.length + G.t(' gezildi', ' visited');
@@ -370,6 +392,30 @@
       if (first && n) card.setAttribute('href', first + '.html');
     });
   }
+  // Öğren rotası: "Okudum" düğmeleri (derslerin altında ve ogren.html'de) ve okunan ders kartları
+  function renderOkundu() {
+    const o = G.okuma().o;
+    document.querySelectorAll('[data-okundu]').forEach((b) => b.setAttribute('aria-pressed', String(!!o[b.dataset.okundu])));
+    document.querySelectorAll('details.ders').forEach((d) => d.classList.toggle('okundu', !!o[d.dataset.ders]));
+  }
+  document.addEventListener('garage:okundu', () => { renderOkundu(); renderRoutes(); });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-okundu]');
+    if (b) G.okundu(b.dataset.okundu, b.getAttribute('aria-pressed') !== 'true');
+  });
+  // Sunum modu (sunum.js ihtiyaç anında): ders kimliği, "durak-…" (bütün durak), "soru-…" (yalnız sorular) ya da hazır bir deste.
+  // Adres #sunum-<kimlik>[:slayt] ile de açılır; canlı denemeye gidip dönerken sekmede kaldığı yeri hatırlar (garage-sunum).
+  G.openSunum = (ne, slayt) => G.loadScript('sunum.js').then(() => window.GarageSunum.ac(ne, slayt)).catch(() => G.toast(G.t('Sunum açılamadı', 'Could not open the slides'), 'x'));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-sunum]');
+    if (b) { e.preventDefault(); G.openSunum(b.dataset.sunum); }
+  });
+  const sunumAdres = () => { const m = /^#sunum-([a-z0-9-]+)(?::(\d+))?$/.exec(location.hash); if (m) G.openSunum(m[1], m[2] ? +m[2] - 1 : 0); };
+  window.addEventListener('hashchange', sunumAdres);
+  G.whenActive(() => {
+    sunumAdres();
+    if (G.store.sget('garage-sunum')) G.loadScript('sunum.js').then(() => window.GarageSunum.donus()).catch(() => {});
+  });
   // Anlatım düğmeleri
   function renderExplain() { document.querySelectorAll('[data-explain-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.explainSet === G.explain()))); }
   document.addEventListener('garage:explain', renderExplain);
@@ -467,7 +513,7 @@
   G.fillIcons = fillIcons;
   function ready() {
     fillIcons();
-    renderMini(); renderRoutes(); renderExplain();
+    renderMini(); renderRoutes(); renderExplain(); renderOkundu(); G.whenActive(() => { renderOkundu(); renderRoutes(); });
     document.querySelectorAll('.pal-btn kbd').forEach((k) => { k.textContent = (isMac ? '⌘' : 'Ctrl') + ' K'; });
     // Mac'te görünen kısayol ⌘ K: erişilebilir ad da onu söylesin (görünen yazı adın içinde kalsın)
     if (isMac) document.querySelectorAll('.pal-btn').forEach((b) => ['aria-label', 'data-en-label', 'data-tr-label'].forEach((a) => { const v = b.getAttribute(a); if (v) b.setAttribute(a, v.replace('Ctrl K', '⌘ K')); }));

@@ -19,6 +19,10 @@
 // 5) Durum → _site/api/durum.json
 //    Son 30 günün duman testi ve yayın çalıştırmaları (GitHub Actions). Durum sayfası canlı olarak GitHub'dan okur;
 //    GitHub'a ulaşamazsa (ör. istek sınırı) bu anlık görüntüyü kullanır.
+// 6) Haftalık rapor → _site/api/haftalik.json
+//    Hafta hafta: yayına çıkan değişiklikler (ilk commit'ten canlıya kadar geçen süreyle), yayınlar, canlı kontroller, takılan
+//    işler ve düzelme süreleri, ziyaretçi ölçümleri, yazılar. Biten bir hafta bir kez hesaplanır; sonraki yayınlarda canlıdaki
+//    dosyadan olduğu gibi taşınır. Yani arşiv kendiliğinden büyür ve her yayında aynı geçmiş yeniden sorulmaz.
 //
 // Ağ yoksa, kota dolduysa ya da ayar kapalıysa yayını durdurmaz: dosya "veri yok" durumuyla yazılır.
 // Yerelde denemek için:  GITHUB_TOKEN=$(gh auth token) node scripts/canli.mjs .
@@ -104,9 +108,9 @@ function p75(buckets) {
   }
   return null;
 }
-// GoatCounter'ın herkese açık sayacı: bir yolun (olayın) son 30 gündeki sayısı. 404 = hiç sayılmamış.
-async function count(path) {
-  const r = await get('https://' + GC + '.goatcounter.com/counter/' + encodeURIComponent(path) + '.json?start=month');
+// GoatCounter'ın herkese açık sayacı: bir yolun (olayın) belli bir aralıktaki sayısı; aralık verilmezse son 30 gün. 404 = hiç sayılmamış.
+async function count(path, aralik = 'start=month') {
+  const r = await get('https://' + GC + '.goatcounter.com/counter/' + encodeURIComponent(path) + '.json?' + aralik);
   if (r.status === 404) return 0;
   if (r.status === 403) throw Object.assign(new Error('sayaç ayarı kapalı'), { off: true });
   if (!r.ok) throw new Error(path + ' ' + r.status);
@@ -248,8 +252,124 @@ async function durum() {
   }
 }
 
+// ------------------------------------------------------------------ 6) Haftalık rapor
+const HAFTA = { surum: 1, ilk: 8, enCok: 26 };   // hesap değişirse surum artar: eski haftalar da yeniden hesaplanır
+const DK = 60000, ts = (t) => new Date(t).getTime();
+// Haftanın pazartesisi (YYYY-AA-GG, sitenin saat diliminde) ve ISO hafta numarası
+const gunEkle = (g, n) => new Date(ts(g + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const pazartesi = (d) => { const g = day(d), hg = (new Date(g + 'T00:00:00Z').getUTCDay() + 6) % 7; return gunEkle(g, -hg); };
+function isoHafta(bas) {
+  const per = new Date(gunEkle(bas, 3) + 'T00:00:00Z'), yil = per.getUTCFullYear(), oc4 = new Date(Date.UTC(yil, 0, 4));
+  return { yil, no: 1 + Math.round((ts(bas + 'T00:00:00Z') - (oc4.getTime() - ((oc4.getUTCDay() + 6) % 7) * 864e5)) / (7 * 864e5)) };
+}
+const ortanca = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+async function haftalik() {
+  const base = { updated: NOW.toISOString(), repo: REPO || null, timeZone: TZ, surum: HAFTA.surum };
+  if (!REPO) { write('haftalik.json', { ...base, status: 'off', haftalar: [] }); return; }
+  try {
+    const bu = pazartesi(NOW);
+    // Canlıdaki rapor: biten ve eksiksiz haftalar olduğu gibi taşınır
+    const eski = new Map();
+    try {
+      const r = cfg.site ? await get(String(cfg.site).replace(/\/$/, '') + '/api/haftalik.json') : null;
+      const j = r && r.ok ? await r.json() : null;
+      if (j && j.surum === HAFTA.surum && j.repo === REPO) for (const h of j.haftalar || []) if (h.bitti && !h.eksik && h.bas < bu) eski.set(h.bas, h);
+    } catch (e) { /* ilk yayın ya da site kapalı: hepsi yeniden hesaplanır */ }
+    const yeni = [];
+    for (let i = 0; i < HAFTA.ilk; i++) { const b = gunEkle(bu, -7 * i); if (!eski.has(b)) yeni.push(b); }
+    const enEski = yeni[yeni.length - 1];
+
+    const sayfala = async (yol, ad) => {
+      const out = [];
+      for (let p = 1; p <= 6; p++) {
+        const r = await get('https://api.github.com/repos/' + REPO + yol + '&per_page=100&page=' + p, GH);
+        if (r.status === 404) return out;
+        if (!r.ok) throw new Error(ad + ' ' + r.status);
+        const j = await r.json(), l = Array.isArray(j) ? j : j.workflow_runs || [];
+        out.push(...l);
+        if (l.length < 100) break;
+      }
+      return out;
+    };
+    const calis = async (dosya) => (await sayfala('/actions/workflows/' + dosya + '/runs?created=' + encodeURIComponent('>=' + gunEkle(enEski, -1)), dosya))
+      .filter((x) => x.status === 'completed' && x.conclusion !== 'skipped')
+      .map((x) => ({ id: x.id, olay: x.event, sonuc: x.conclusion, sha: x.head_sha, baslik: x.display_title, url: x.html_url, t: ts(x.created_at),
+        // bitiş: updated_at; sonradan dokunulmuş bir kayıt (ör. silinen günlük) süreyi şişirmesin diye en çok 30 dk
+        son: Math.min(ts(x.updated_at), ts(x.run_started_at || x.created_at) + 30 * DK), sure: 0, bas: ts(x.run_started_at || x.created_at) }))
+      .map((x) => Object.assign(x, { sure: x.son - x.bas })).sort((a, b) => a.t - b.t);
+    const yayin = await calis('deploy.yml'), duman = await calis('smoke.yml');
+    const prs = new Map((await sayfala('/pulls?state=closed&sort=updated&direction=desc', 'pulls')).filter((p) => p.merged_at && p.merge_commit_sha).map((p) => [p.merge_commit_sha, p]));
+
+    // Değişiklik = ana dala giden her itme. Canlıya çıkışı: onu içeren ilk başarılı yayının bitişi (iptal olan ya da takılan
+    // yayının değişikliği bir sonrakiyle çıkar). Hata: yayını ya da hemen ardından gelen duman testi takıldıysa.
+    const degisiklik = [], gorulen = new Set();
+    for (const y of yayin) {
+      if ((y.olay !== 'push' && y.olay !== 'workflow_run') || gorulen.has(y.sha)) continue;
+      gorulen.add(y.sha);
+      const c = yayin.find((x) => x.sonuc === 'success' && x.t >= y.t);
+      if (!c) continue;
+      const hafta = pazartesi(c.son);
+      if (!yeni.includes(hafta)) continue;
+      const pr = prs.get(y.sha), test = duman.find((d) => d.t >= c.son - DK && d.t <= c.son + 15 * DK);
+      let ilk = y.t;
+      const cr = await get('https://api.github.com/repos/' + REPO + (pr ? '/pulls/' + pr.number + '/commits?per_page=100' : '/commits/' + y.sha), GH);
+      if (cr.ok) { const j = await cr.json(); ilk = Math.min(...(Array.isArray(j) ? j : [j]).map((k) => ts(k.commit.author.date)).filter((t) => t > 0), pr ? ts(pr.created_at) : y.t); }
+      degisiklik.push({ hafta, tur: pr ? 'pr' : 'commit', n: pr ? pr.number : y.sha.slice(0, 7), baslik: String(pr ? pr.title : y.baslik).slice(0, 160),
+        url: pr ? pr.html_url : 'https://github.com/' + REPO + '/commit/' + y.sha, bot: !!(pr && pr.user && (pr.user.type === 'Bot' || /\[bot\]$/.test(pr.user.login))),
+        ilk: new Date(ilk).toISOString(), canli: new Date(c.son).toISOString(), hat: Math.round(c.sure / 1000), hata: y.sonuc === 'failure' || !!(test && test.sonuc === 'failure') });
+    }
+    const olaylar = [];
+    for (const [tur, l] of [['yayin', yayin], ['kontrol', duman]]) {
+      l.forEach((x, i) => {
+        if (x.sonuc !== 'failure' && x.sonuc !== 'timed_out') return;
+        if (i && ['failure', 'timed_out'].includes(l[i - 1].sonuc)) return;   // art arda takılanlar tek olay
+        const d = l.slice(i + 1).find((z) => z.sonuc === 'success');
+        olaylar.push({ hafta: pazartesi(x.son), tur, tarih: new Date(x.son).toISOString(), duzeldi: d ? new Date(d.son).toISOString() : null, url: x.url });
+      });
+    }
+    let yazilar = [];
+    try { yazilar = (JSON.parse(readFileSync('posts/index.json', 'utf8')).posts || []).filter((p) => !p.draft); } catch (e) { /* yazı yok */ }
+
+    let gc = GC ? 'acik' : 'yok', gcSoru = 0;
+    const say = async (yol, bas) => { if (gcSoru++) await new Promise((r) => setTimeout(r, 120)); return count(yol, 'start=' + bas + '&end=' + gunEkle(bas, 7)); };
+    const hesap = async (bas) => {
+      const son = gunEkle(bas, 6), bitti = bas < bu;
+      const dg = degisiklik.filter((d) => d.hafta === bas).map(({ hafta, ...d }) => d).sort((a, b) => (a.canli < b.canli ? -1 : 1));
+      const yh = yayin.filter((x) => pazartesi(x.son) === bas), kh = duman.filter((x) => pazartesi(x.son) === bas && x.sonuc !== 'cancelled');
+      const h = { ...isoHafta(bas), bas, son, bitti, degisiklik: dg,
+        sure: ortanca(dg.map((d) => Math.round((ts(d.canli) - ts(d.ilk)) / DK))), hat: ortanca(dg.map((d) => d.hat)),
+        yayin: { degisiklik: yh.filter((x) => x.sonuc === 'success' && x.olay !== 'schedule').length, gunluk: yh.filter((x) => x.sonuc === 'success' && x.olay === 'schedule').length, hata: yh.filter((x) => x.sonuc === 'failure').length },
+        kontrol: { n: kh.length, gecen: kh.filter((x) => x.sonuc === 'success').length, anlar: kh.map((x) => [Math.round((x.son - ts(bas + 'T00:00:00Z')) / DK), x.sonuc === 'success' ? 1 : 0]) },
+        olaylar: olaylar.filter((o) => o.hafta === bas).map(({ hafta, ...o }) => o),
+        yazilar: yazilar.filter((p) => p.date >= bas && p.date <= son).map((p) => ({ slug: p.slug, title: p.title, date: p.date })), hiz: null, hatali: null };
+      if (gc === 'acik') {
+        try {
+          const kova = [];
+          for (let i = 0; i < KOVA.lcp.length; i++) kova.push({ from: KOVA.lcp[i], to: KOVA.lcp[i + 1] == null ? null : KOVA.lcp[i + 1], count: await say('hiz-lcp-' + KOVA.lcp[i], bas) });
+          h.hiz = { n: kova.reduce((a, b) => a + b.count, 0), p75: p75(kova) };
+          h.hatali = await say('hata-toplam', bas);
+        } catch (e) { h.hiz = null; h.hatali = null; gc = e.off ? 'kapali' : 'hata'; log('haftalik: ziyaretçi ölçümleri okunamadı (' + e.message + ')'); }
+      }
+      if (gc === 'hata') h.eksik = true;   // sayaç bu sefer cevap vermedi: hafta canlıdan taşınmaz, bir sonraki yayında yeniden denenir
+      return h;
+    };
+    const haftalar = [];
+    for (const b of yeni) haftalar.push(await hesap(b));
+    haftalar.push(...eski.values());
+    haftalar.sort((a, b) => (a.bas < b.bas ? 1 : -1));
+    // İlk yayından önceki haftalar yazılmaz
+    while (haftalar.length > 1) { const h = haftalar[haftalar.length - 1]; if (h.degisiklik.length || h.kontrol.n || h.olaylar.length || h.yayin.gunluk) break; haftalar.pop(); }
+    write('haftalik.json', { ...base, status: 'ok', haftalar: haftalar.slice(0, HAFTA.enCok) });
+    log('haftalik.json: ' + haftalar.length + ' hafta (' + yeni.length + ' hesaplandı, ' + eski.size + ' taşındı)');
+  } catch (e) {
+    write('haftalik.json', { ...base, status: 'error', haftalar: [] });
+    log('haftalik: ' + e.message);
+  }
+}
+
 await activity();
 await vitals();
 await hatalar();
 await gunluk();
 await durum();
+await haftalik();

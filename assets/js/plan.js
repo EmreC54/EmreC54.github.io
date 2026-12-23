@@ -82,7 +82,8 @@
     const route = G.routeOf(here);
     const where = route
       ? T('Buradasın: ', 'You are here: ') + tx(ROOMS.find((r) => r.id === here).name) + ' · ' + T('rota ', 'route ') + G.tx(route.route.name) + ' ' + (route.index + 1) + '/' + route.total
-      : T('Buradasın: ', 'You are here: ') + ({ garaj: T('Garaj', 'Garage'), giris: T('Giriş sahnesi', 'Intro scene'), cv: 'CV' }[here] || T('garaj', 'garage'));
+      : T('Buradasın: ', 'You are here: ') + ({ garaj: T('Garaj', 'Garage'), giris: T('Giriş sahnesi', 'Intro scene'), cv: 'CV', ogren: T('Öğren', 'Learn'), sozluk: T('Sözlük', 'Glossary'), durum: T('Durum', 'Status'),
+        rapor: T('Haftalık rapor', 'Weekly report'), kur: T('Garajını kur', 'Build your garage'), gizlilik: T('Gizlilik', 'Privacy') }[here] || T('garaj', 'garage'));
     el = G.makeOverlay('plan-overlay', T('Garaj planı', 'Garage plan'));
     el.innerHTML = '<div class="panel plan-panel">' +
       '<div class="panel-title"><div><h2>' + esc(T('Garaj planı', 'Garage plan')) + '</h2><p class="plan-where mono">' + esc(where) + '</p></div>' +
@@ -91,10 +92,12 @@
       '<div class="plan-foot">' +
         '<p class="plan-legend mono"><span><span class="tape tanis" aria-hidden="true"></span>' + esc(T('Tanış: seni tanımak isteyenler', 'Meet: for getting to know me')) + '</span>' +
         '<span><span class="tape kurcala" aria-hidden="true"></span>' + esc(T('Kurcala: sistemi incelemek isteyenler', 'Tinker: for exploring the system')) + '</span>' +
+        '<span><span class="tape ogren" aria-hidden="true"></span>' + esc(T('Öğren: dersleri sırayla okumak isteyenler', 'Learn: for reading the lessons in order')) + '</span>' +
         '<span class="pl-count">' + esc(T('Bu ziyarette ' + n + '/' + all.length + ' oda gezildi', n + '/' + all.length + ' rooms visited this visit')) + '</span></p>' +
         '<div class="plan-actions">' +
           '<a class="btn btn-sm" href="hakkimda.html">' + G.icon('route') + '<span>' + esc(T('Tanış rotası', 'Meet route')) + '</span></a>' +
           '<a class="btn btn-sm" href="sema.html">' + G.icon('route') + '<span>' + esc(T('Kurcala rotası', 'Tinker route')) + '</span></a>' +
+          '<a class="btn btn-sm" href="ogren.html">' + G.icon('route') + '<span>' + esc(T('Öğren rotası', 'Learn route')) + '</span></a>' +
           '<button class="btn btn-sm" type="button" data-act="search">' + G.icon('search') + '<span>' + esc(T('Ara', 'Search')) + '</span> <kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' +
           '<button class="btn btn-sm" type="button" data-act="term">' + G.icon('terminal') + '<span>Terminal</span></button>' +
         '</div></div></div>';

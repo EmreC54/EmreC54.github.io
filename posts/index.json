@@ -2,6 +2,18 @@
   "_not": "Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.",
   "posts": [
     {
+      "slug": "haftalik-rapor",
+      "title": "24 kontrolün 24’ü geçti. Bu ne kadar iyi haber?",
+      "date": "2026-12-23",
+      "summary": "Siteye haftalık rapor, sırayla okunan bir Öğren rotası, derslerden üretilen sunumlar ve yüksek kontrast görünümü ekledim. Rapordaki sayılar az olunca ortalama yanıltıyor, “hepsi geçti” sanıldığı kadar şey söylemiyor, beş ölçümle hız konuşulmuyor.",
+      "tags": [
+        "ci-cd",
+        "performans",
+        "erisilebilirlik"
+      ],
+      "dk": 4
+    },
+    {
       "slug": "kuyruk-laboratuvari",
       "title": "Kuyruk sorunu çözmez, erteler: kuyruk laboratuvarı",
       "date": "2026-12-22",
@@ -11,7 +23,8 @@
         "dayaniklilik",
         "simulasyon",
         "performans"
-      ]
+      ],
+      "dk": 5
     },
     {
       "slug": "dayaniklilik-laboratuvari",
@@ -23,7 +36,8 @@
         "dayaniklilik",
         "simulasyon",
         "performans"
-      ]
+      ],
+      "dk": 5
     },
     {
       "slug": "onbellek-laboratuvari",
@@ -35,7 +49,8 @@
         "onbellek",
         "simulasyon",
         "performans"
-      ]
+      ],
+      "dk": 5
     },
     {
       "slug": "veri-odasi-sqlite",
@@ -47,7 +62,8 @@
         "sqlite",
         "webassembly",
         "performans"
-      ]
+      ],
+      "dk": 5
     },
     {
       "slug": "bekci",
@@ -59,7 +75,8 @@
         "ci-cd",
         "erisilebilirlik",
         "performans"
-      ]
+      ],
+      "dk": 5
     },
     {
       "slug": "garaj-acildi",
@@ -71,7 +88,8 @@
         "css-3d",
         "performans",
         "github-pages"
-      ]
+      ],
+      "dk": 2
     }
   ]
 }

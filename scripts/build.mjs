@@ -105,7 +105,7 @@ posts.forEach((p) => {
 });
 const yeniOnce = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || saat[b.slug].localeCompare(saat[a.slug]);
 posts.sort(yeniOnce);
-const postsIndexJson = JSON.stringify({ _not: 'Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.', posts }, null, 2) + '\n';
+const postsIndex = () => JSON.stringify({ _not: 'Bu dosya scripts/build.mjs tarafından posts/*.md başlıklarından üretilir — elle değiştirme.', posts }, null, 2) + '\n';   // okuma süresi (dk) yazı sayfaları çizilirken eklenir
 const live = posts.filter((p) => !p.draft && p.slug && p.date);
 
 // ------------------------------------------------------------------ 2. İç bağlantılar
@@ -411,6 +411,7 @@ const postPages = {};
     md = postBodies[p.slug]; if (md == null) return;
     const url = `${SITE}/yazi/${encodeURIComponent(p.slug)}.html`, self = `yazi/${p.slug}.html`;
     const r = blog.render(md);
+    p.dk = blog.minutes(md);   // liste süreyi buradan okur: Seyir Defteri bütün yazıları indirmek zorunda kalmaz
     const desc = p.summary || (r.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 155));
     const toc = r.toc.length >= 3 ? '<nav class="toc mono" aria-label="İçindekiler"><span>içindekiler</span>' + r.toc.map((t) => '<a href="#' + t.id + '">' + t.text + '</a>').join('') + '</nav>' : '';
     const article =
@@ -460,7 +461,7 @@ console.log(`✓ ${posts.length} kayıt, ${pages.length} sayfa ve ${files.length
 if (flags.has('--check')) process.exit(0);
 
 if (flags.has('--write')) {
-  writeFileSync('feed.xml', feed); writeFileSync('sitemap.xml', sitemap); writeFileSync('robots.txt', robots); writeFileSync('posts/index.json', postsIndexJson);
+  writeFileSync('feed.xml', feed); writeFileSync('sitemap.xml', sitemap); writeFileSync('robots.txt', robots); writeFileSync('posts/index.json', postsIndex());
   const n = writeApi(ROOT, 'local');
   if (icerikJs) { mkdirSync('assets/js', { recursive: true }); writeFileSync('assets/js/icerik.js', icerikJs); }
   let changed = 0;
@@ -485,7 +486,7 @@ for (const f of files.sort()) {
 writeFileSync(join(OUT, 'feed.xml'), feed);
 writeFileSync(join(OUT, 'sitemap.xml'), sitemap);
 writeFileSync(join(OUT, 'robots.txt'), robots);
-mkdirSync(join(OUT, 'posts'), { recursive: true }); writeFileSync(join(OUT, 'posts/index.json'), postsIndexJson);
+mkdirSync(join(OUT, 'posts'), { recursive: true }); writeFileSync(join(OUT, 'posts/index.json'), postsIndex());
 writeFileSync(join(OUT, '.nojekyll'), '');
 if (icerikJs) { mkdirSync(join(OUT, 'assets/js'), { recursive: true }); writeFileSync(join(OUT, 'assets/js/icerik.js'), icerikJs); }
 for (const [f, h] of Object.entries(postPages)) { mkdirSync(dirname(join(OUT, f)), { recursive: true }); writeFileSync(join(OUT, f), h); }

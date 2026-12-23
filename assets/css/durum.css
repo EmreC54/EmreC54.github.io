@@ -6,12 +6,20 @@
 @keyframes d-nefes { 50% { opacity: .35; } }
 .d-metin { flex: 1; min-width: 0; }
 .d-metin h2 { margin: 0; font: 700 34px/1.05 var(--f-display); letter-spacing: .01em; color: var(--text-hi); }
-.d-metin p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.d-metin p { margin: 6px 0 0; min-height: 1.5em; font-size: 12.5px; color: var(--muted); }
 .durum-ozet .btn { flex: none; }
 
 .durum-blok { margin-top: 34px; }
 .d-h { margin: 0 0 12px; font: 600 12px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.d-bh { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.d-bag { font-size: 13px; line-height: 12px; color: var(--muted); text-decoration: none; }
+.d-bag:hover { color: var(--amber-hi); text-decoration: underline; }
 .d-bos { color: var(--muted); font-size: 14px; }
+
+/* Veri gelene kadar listelerin yeri ayrılır: dolunca altlarındakiler kaymasın */
+.durum-ozet[data-d="bekle"] ~ .durum-blok .bilesen { min-height: 320px; }
+.durum-ozet[data-d="bekle"] ~ .durum-blok .gunler { min-height: 294px; }
+.durum-ozet[data-d="bekle"] ~ .durum-blok .olaylar { min-height: 45px; }
 
 /* Bileşenler: ad · açıklama · durum rozeti */
 .bilesen { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; background: rgba(18, 20, 24, .55); }
