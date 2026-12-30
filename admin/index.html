@@ -6,24 +6,46 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Yönetim — Garage by Emre Çuhadar</title>
   <link rel="icon" href="/assets/img/icons/favicon.svg" type="image/svg+xml">
+  <style id="kapiStil">
+    @font-face { font-family: 'Inter'; src: url(/assets/fonts/Inter-Regular.woff2) format('woff2'); font-weight: 400; }
+    @font-face { font-family: 'Inter'; src: url(/assets/fonts/Inter-SemiBold.woff2) format('woff2'); font-weight: 600; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0c0d10; color: #ECEAE5; font: 16px/1.6 'Inter', system-ui, sans-serif; }
+    #kapi { max-width: 460px; padding: 24px; } #kapi h1 { margin: 0 0 8px; font-size: 26px; font-weight: 600; } #kapi p { margin: 0 0 22px; color: #BCC0C7; }
+    #kapi button { min-height: 46px; padding: 0 22px; border: 0; border-radius: 8px; background: #F2B33D; color: #15120a; font: 600 16px 'Inter', system-ui, sans-serif; cursor: pointer; } #kapi button:hover { background: #FFD27A; } #kapi button:focus-visible { outline: 2px solid #FFD27A; outline-offset: 3px; }
+  </style>
 </head>
 <body>
   <!-- Yönetim paneli: Sveltia CMS. Ayarlar aynı klasördeki config.yml'de.
        Giriş: "Sign In with Token" + GitHub kişisel erişim anahtarı (sadece bu depo, Contents: Read and write).
        Kaydettiğin her şey depoya commit olarak gider; GitHub Actions siteyi 1-2 dakikada yayınlar. -->
-  <!-- Sürüm sabit ve bütünlük özetli (integrity): paketin ileride kötü niyetli ya da bozuk bir sürümü yayınlansa bile
-       bu sayfa (anahtarını girdiğin yer) onu yüklemez. Güncellemek için sürüm numarası ve özet birlikte değişmeli. -->
+  <main id="kapi">
+    <h1>Yazı paneli</h1>
+    <p>Yazıları ve kişisel metinleri düzenlemek için. Program (Sveltia CMS) unpkg.com’dan yüklenir, GitHub anahtarıyla girilir.</p>
+    <button type="button" id="ac">Paneli aç</button>
+  </main>
+  <!-- Program ancak düğmeye basınca yüklenir: adresi merakla açan birinin tarayıcısı üçüncü bir siteye bağlanmasın. Bir kez basılan tarayıcıda
+       sonraki açılışlar doğrudan panele gider.
+       Sürüm sabit ve bütünlük özetli (integrity): paketin ileride kötü niyetli ya da bozuk bir sürümü yayınlansa bile bu sayfa (anahtarını
+       girdiğin yer) onu yüklemez. Güncellemek için sürüm numarası ve özet birlikte değişmeli. -->
   <script>
-    // unpkg'ye ulaşılamazsa aynı sürüm (aynı özetle) jsDelivr'dan denenir
-    var CMS = { v: '5.6.8', sri: 'sha384-8TYoun+1p2Fd25e+YuU9o0Ac7lpKqP2CFswo3R8edUvyhUCxdQWQIKvbg7mz1Bo4' };
-    function cmsYedek() {
-      var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@sveltia/cms@' + CMS.v + '/dist/sveltia-cms.js';
-      s.integrity = CMS.sri; s.crossOrigin = 'anonymous';
-      s.onerror = function () { document.body.insertAdjacentHTML('beforeend', '<p style="font:16px/1.5 system-ui;padding:24px;color:#333">Yönetim paneli yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</p>'); };
-      document.body.appendChild(s);
-    }
+    (function () {
+      var CMS = { v: '5.6.8', sri: 'sha384-8TYoun+1p2Fd25e+YuU9o0Ac7lpKqP2CFswo3R8edUvyhUCxdQWQIKvbg7mz1Bo4' }, KEY = 'garage-yonetim';
+      function yukle(kok, olmazsa) {
+        var s = document.createElement('script');
+        s.src = kok + '@sveltia/cms@' + CMS.v + '/dist/sveltia-cms.js';
+        s.integrity = CMS.sri; s.crossOrigin = 'anonymous'; s.onerror = olmazsa;
+        document.body.appendChild(s);
+      }
+      function ac() {
+        ['kapi', 'kapiStil'].forEach(function (id) { document.getElementById(id).remove(); });
+        try { localStorage.setItem(KEY, '1'); } catch (e) { /* saklanamazsa bir dahaki sefere yeniden sorulur */ }
+        yukle('https://unpkg.com/', function () {   // unpkg'ye ulaşılamazsa aynı sürüm (aynı özetle) jsDelivr'dan denenir
+          yukle('https://cdn.jsdelivr.net/npm/', function () { document.body.insertAdjacentHTML('beforeend', '<p style="font:16px/1.5 system-ui;padding:24px;color:#333">Yönetim paneli yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</p>'); });
+        });
+      }
+      var hazir = false; try { hazir = localStorage.getItem(KEY) === '1'; } catch (e) { /* düğme gösterilir */ }
+      if (hazir) ac(); else document.getElementById('ac').onclick = ac;
+    })();
   </script>
-  <script src="https://unpkg.com/@sveltia/cms@5.6.8/dist/sveltia-cms.js" integrity="sha384-8TYoun+1p2Fd25e+YuU9o0Ac7lpKqP2CFswo3R8edUvyhUCxdQWQIKvbg7mz1Bo4" crossorigin="anonymous" onerror="cmsYedek()"></script>
 </body>
 </html>

@@ -390,8 +390,3 @@ html.lite .pl-pin .pl-ping { animation: none; }
 .update-x:hover { background: rgba(255, 255, 255, .08); }
 @keyframes update-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 @media (prefers-reduced-motion: reduce) { .update-bar { animation: none; } }
-/* İlk girişte ziyaret kaydını haber veren satır (site.js) */
-.kayit-bilgi { position: fixed; left: 20px; bottom: 20px; z-index: var(--z-toast); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 40px); padding: 8px 8px 8px 16px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; background: #14161a; color: #e9e7e2; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); font-size: 13.5px; line-height: 1.45; }
-.kayit-bilgi p { margin: 0 6px 0 0; } .kayit-bilgi a { color: #FFD27A; text-decoration: underline; text-underline-offset: 3px; } .kayit-bilgi .btn { flex: none; }
-@media (max-width: 720px) { .kayit-bilgi { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; flex-wrap: wrap; } .kayit-bilgi p { flex: 1 0 100%; padding-top: 4px; } }
-@media print { .kayit-bilgi { display: none; } }

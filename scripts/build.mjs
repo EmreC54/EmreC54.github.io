@@ -359,22 +359,20 @@ if (cfg) {
     } }
   };
 }
-// Arka Ofis (panel/) adresleri ve kısa adları okunur ada bununla çevirir: hangi sayfa, hangi ders, hangi deney
-const ofisAdlari = () => {
-  const ad = (f) => (/<title[^>]*>([^<]*)/.exec(readFileSync(f, 'utf8')) || ['', f])[1].split(/ [—·] |: /)[0].trim(), tur = { g: ['index', 'garaj'], c: ['hakkimda', 'cv', 'takim-cantasi', 'iletisim'], o: ['seyir-defteri', 'ogren', 'sozluk'], l: ['veri-odasi', 'sema', 'api', 'kontrol-odasi', 'csharp'] }, elle = { index: 'Giriş', cv: 'CV', 404: 'Olmayan sayfa' };
-  const sayfalar = {}, deneyler = { 'sema:istek': 'Bir isteğin yolculuğu', 'api:istek': 'API konsolu', 'veri:sql': 'SQL konsolu', 'veri:dizin': 'Dizin laboratuvarı' }, lab = { csharp: 'C#', kuyruk: 'Kuyruk', onbellek: 'Önbellek', dayaniklilik: 'Dayanıklılık' };
-  for (const f of readdirSync(ROOT).filter((x) => x.endsWith('.html') && !/^(offline|yazi)\.html$/.test(x))) {
-    const k = f.slice(0, -5), h = readFileSync(f, 'utf8'); sayfalar[k === 'index' ? '/' : '/' + f] = [elle[k] || ad(f), Object.keys(tur).find((t) => tur[t].includes(k)) || 'd'];
-    for (const l of h.matchAll(/<section[^>]*\sdata-lab="([a-z]+)"[\s\S]*?<\/section>/g)) for (const m of l[0].matchAll(/data-deney="([a-z]+)"[^>]*>\s*<b[^>]*>([^<]+)/g)) deneyler[l[1] + ':' + m[1]] = (lab[l[1]] || l[1]) + ': ' + m[2].trim();
+// Arka Ofis'in (panel/) İçerik ekranı ve araması için: sitedeki sayfalar ve ders, deney, terim sayıları
+const icindekiler = () => {
+  const ELLE = { index: 'Giriş', cv: 'CV' }, ad = (f) => (/<title[^>]*>([^<]*)/.exec(readFileSync(f, 'utf8')) || ['', f])[1].split(/ [—·] |: /)[0].trim(), sayfalar = [], deney = new Set();
+  for (const f of readdirSync(ROOT).filter((x) => x.endsWith('.html') && !/^(offline|yazi|404)\.html$/.test(x))) {
+    const k = f.slice(0, -5); sayfalar.push([k === 'index' ? '/' : '/' + f, ELLE[k] || ad(f)]);
+    for (const m of readFileSync(f, 'utf8').matchAll(/<section[^>]*\sdata-lab="([a-z]+)"[\s\S]*?<\/section>/g)) for (const d of m[0].matchAll(/data-deney="([a-z]+)"/g)) deney.add(m[1] + ':' + d[1]);
   }
-  for (const p of live) sayfalar['/yazi/' + p.slug + '.html'] = [p.title, 'o', p.date];
-  const o = existsSync('assets/data/ogren.json') ? JSON.parse(readFileSync('assets/data/ogren.json', 'utf8')) : { dersler: [] };
-  return { sayfalar, dersler: Object.fromEntries(o.dersler.map((d) => [d.id, d.t[0]])), deneyler };
+  const o = existsSync('assets/data/ogren.json') ? JSON.parse(readFileSync('assets/data/ogren.json', 'utf8')) : { dersler: [], terimler: [] };
+  return { sayfalar: sayfalar.sort((x, y) => x[1].localeCompare(y[1], 'tr')), ders: o.dersler.length, deney: deney.size, terim: o.terimler.length };
 };
 const writeApi = (dir, version) => {
   const h = health(version);
   const all = Object.assign({}, api, { 'api/health.json': Object.assign(h, { _links: api['api/emre.json'] ? Object.assign({}, api['api/emre.json']._links, { self: SITE + '/api/health.json' }) : undefined }), 'api/en/health.json': Object.assign({}, h, { _links: api['api/en/emre.json'] ? Object.assign({}, api['api/en/emre.json']._links, { self: SITE + '/api/en/health.json' }) : undefined }) });
-  if (dir === OUT && existsSync('panel')) all['api/adlar.json'] = ofisAdlari();
+  if (dir === OUT && existsSync('panel')) all['api/icindekiler.json'] = icindekiler();
   for (const [f, body] of Object.entries(all)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), JSON.stringify(body, null, 2) + '\n'); }
   return Object.keys(all).length;
 };
@@ -524,20 +522,20 @@ const version = 'garage-' + hash.digest('hex').slice(0, 12);
 // Sürüm etiketi: CSS/JS adreslerine ?v=… eklenir; yeni yayında tarayıcı eski dosyayı önbellekten getiremez
 const vTag = version.slice(7);
 const stamp = (html) => html.replace(/(\s(?:href|src)=")((?:\.\.\/)?(?:assets\/(?:css|js)\/[\w.-]+\.(?:css|js)|config\.js))"/g, '$1$2?v=' + vTag + '"');
-// Güvenlik: her sayfaya içerik güvenlik politikası (CSP). Sayfa sadece kendi dosyalarını ve izin verilen birkaç hizmeti yükleyebilir;
-// satır içi betikler parmak iziyle (sha256) tek tek izinlidir. Yönetim paneli (admin/) kendi kurallarıyla çalışır, dokunulmaz.
-// Ziyaret kaydı açıksa (config.js → analytics.ofis) kayıt sunucusuna istek atılabilir ve Gizlilik sayfasının o hâle göre yazılmış metni yayınlanır
-const OFIS = String((cfg && cfg.analytics && cfg.analytics.ofis) || '').trim();
-if (OFIS && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(OFIS)) err("config.js: analytics.ofis yalnız adres olmalı, ör. 'https://garaj-ofis.adin.workers.dev' (sonunda / olmadan)");
-const ofisMetni = (html) => (OFIS ? html.replace(/<!-- ofis:yok -->[\s\S]*?<!-- \/ofis:yok -->/g, '').replace(/<!-- ofis:var\n([\s\S]*?)\n-->/g, '$1') : html.replace(/<!-- ofis:yok -->([\s\S]*?)<!-- \/ofis:yok -->/g, '$1').replace(/<!-- ofis:var\n[\s\S]*?\n-->/g, ''));
+// Güvenlik ve gizlilik: her sayfaya içerik güvenlik politikası (CSP). Kural sayfa sayfadır: bir sayfa kendi sitesinin dışına ancak
+// aşağıda adı yazan hizmetler için çıkabilir, gerisini tarayıcı engeller. Gizlilik sayfası bu listeyi anlatır; biri değişirse öbürü de değişmeli.
+//   giscus.app              ziyaretçi defteri ve yorumlar: yalnız düğmeye basınca (page.js)
+//   api.github.com          Kontrol Odası ve Durum: yayın ve kontrol geçmişi (slo.js, kontrol.js)
+//   geocoding…open-meteo    "Garajını kur": yalnız "Bul"a basınca (kur.js)
+// Satır içi betikler parmak iziyle (sha256) tek tek izinlidir. Yönetim paneli (admin/) kendi kurallarıyla çalışır, dokunulmaz.
 const CSP_BASE = {
   'default-src': ["'self'"],
-  'script-src': ["'self'", 'https://gc.zgo.at', 'https://giscus.app'],
+  'script-src': ["'self'"],
   'style-src': ["'self'", "'unsafe-inline'"],
-  'img-src': ["'self'", 'data:', 'blob:', 'https://*.goatcounter.com', 'https://gc.zgo.at', 'https://avatars.githubusercontent.com'],
+  'img-src': ["'self'", 'data:', 'blob:'],
   'font-src': ["'self'"],
-  'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://geocoding-api.open-meteo.com', 'https://api.github.com', 'https://*.goatcounter.com', ...(OFIS ? [OFIS] : [])],
-  'frame-src': ["'self'", 'https://giscus.app'],
+  'connect-src': ["'self'"],
+  'frame-src': ["'self'"],
   'worker-src': ["'self'"], 'manifest-src': ["'self'"], 'media-src': ["'self'"],
   'object-src': ["'none'"], 'base-uri': ["'self'"], 'form-action': ["'self'"]
 };
@@ -547,11 +545,15 @@ function secure(html, f) {
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)) hashes.push("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
   // WebAssembly çalıştıran iki sayfada 'wasm-unsafe-eval' (yalnız WebAssembly derlemesine izin verir; eval'e değil): C# Laboratuvarı
   // (.NET) ve Veri Odası. İkincisinde SQLite bir Web Worker'da derlenir; tarayıcı belgenin kuralını işçiye de uygularsa diye orada da var.
-  const extra = f === 'veri-odasi.html' || f === 'csharp.html' ? ["'wasm-unsafe-eval'"] : [];
-  const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + (k === 'script-src' ? v.concat(extra, hashes) : v).join(' ')).join('; ');
+  const ek = { 'script-src': f === 'veri-odasi.html' || f === 'csharp.html' ? ["'wasm-unsafe-eval'"] : [], 'style-src': [], 'connect-src': [], 'frame-src': [] };
+  if (html.includes('id="guestbook"')) for (const k of ['script-src', 'style-src', 'frame-src']) ek[k].push('https://giscus.app');
+  if (/assets\/js\/(slo|kontrol)\.js/.test(html)) ek['connect-src'].push('https://api.github.com');
+  if (/assets\/js\/kur\.js/.test(html)) ek['connect-src'].push('https://geocoding-api.open-meteo.com');
+  ek['script-src'].push(...hashes);
+  const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + v.concat(ek[k] || []).join(' ')).join('; ');
   return html.replace(/<meta charset="utf-8">(\s*<base [^>]*>)?/, (m0) => m0 + '\n  <meta http-equiv="Content-Security-Policy" content="' + pol + '">\n  <meta name="referrer" content="strict-origin-when-cross-origin">');
 }
-for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(csDamga(ofisMetni(applyContent(readFileSync(join(ROOT, f), 'utf8'), f)))), f));
+for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(csDamga(applyContent(readFileSync(join(ROOT, f), 'utf8'), f))), f));
 renderOgCards(OUT);
 const withOg = (h, f) => { const slug = f.replace(/^yazi\//, '').replace(/\.html$/, ''); const img = ogImages[slug]; if (!img) return h;
   return h.replace(/(<meta property="og:image" content=")[^"]*"/, '$1' + SITE + '/' + img + '"').replace(SITE + '/assets/img/og.jpg', SITE + '/' + img)

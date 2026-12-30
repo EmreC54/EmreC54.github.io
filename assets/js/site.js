@@ -33,7 +33,7 @@
   // ===================================================================== ÖNCEDEN HAZIRLANAN SAYFALAR (prerender)
   // Alt sayfalardaki kurallar (speculation rules) sayesinde Chrome ve Edge, imleç bir bağlantının üstünde biraz
   // durunca o sayfayı arkada hazırlar; tıklayınca bekleme olmadan açılır. Hazırlanırken ziyaretçi sayfayı henüz
-  // görmüyor: ziyaretle ilgili her şey (sayaç, 'gezildi' işareti, perde, ölçümler) sayfa gösterilince yapılır.
+  // görmüyor: ziyaretle ilgili her şey ('gezildi' işareti, perde, ölçümler) sayfa gösterilince yapılır.
   G.whenActive = (fn) => { if (document.prerendering) document.addEventListener('prerenderingchange', () => fn(), { once: true }); else fn(); };
   const navEntry = () => { try { return performance.getEntriesByType('navigation')[0] || null; } catch (e) { return null; } };
   G.activationStart = () => { const n = navEntry(); return (n && n.activationStart) || 0; };
@@ -199,8 +199,7 @@
   };
 
   // ===================================================================== TELEMETRİ
-  // Tamamen bu sekmede kalır (sessionStorage). Dışarı yalnız sayılı birkaç olay gider (ders okundu, deney çalıştı…), o da
-  // Arka Ofis açıksa: assets/js/iz.js, DINLE.
+  // Tamamen bu sekmede kalır (sessionStorage); hiçbir sunucuya gönderilmez.
   // Metrikler Prometheus'un metin biçiminde dışa verilebilir; loglar Graylog benzeri yapılandırılmış kayıtlardır.
   const TKEY = 'garage-telemetry-v1';
   const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
@@ -305,27 +304,16 @@
   G.logs = () => T.logs.slice();
   window.addEventListener('pagehide', () => { clearTimeout(saveTimer); store.setJson(TKEY, T, true); });
 
-  // Hatalar: yakala, say, logla (kendi siteni izlemenin en kolay yolu). Bu sitenin kendi hataları ayrıca ziyaret
-  // sonunda kimliksiz olarak sayılır (aşağıda ZİYARETÇİ HATALARI): ziyaretçide ne bozuk, buradan görülür.
-  const SAYILAN = new Map();   // tür → kısa mesaj (ziyaret başına tür başına bir kez)
-  const ownUrl = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch (err) { return false; } };
-  const cleanMsg = (m) => String(m == null ? '' : m).replace(/https?:\/\/[^\s)'"]+/g, (u) => { try { return new URL(u).pathname.split('/').pop() || '/'; } catch (err) { return '…'; } })
-    .replace(/\d{4,}/g, '#').replace(/\s+/g, ' ').trim().slice(0, 90);
-  const say = (tur, msg) => { if (!SAYILAN.has(tur)) SAYILAN.set(tur, cleanMsg(msg)); };
+  // Hatalar: yakala, say, logla (kendi siteni izlemenin en kolay yolu). Kayıt bu sekmede kalır, bir yere gönderilmez
   window.addEventListener('error', (e) => {
     G.metrics.inc('garage_js_errors_total', { page: G.page() });
     const src = e.filename || (e.target && (e.target.src || e.target.href)) || '';
     G.log('error', e.message || 'resource error', { source: src.split('/').pop(), line: e.lineno || 0 });
-    // Sadece bu sitenin dosyaları: tarayıcı eklentileri, başka siteler ve reklam engelleyicinin kestiği sayaç sayılmaz
-    if (e.target && e.target !== window && e.target.tagName) { if (src && ownUrl(src)) say('kaynak', e.target.tagName.toLowerCase() + ' yüklenemedi: ' + src.split('/').pop().split('?')[0]); }
-    else if (src && ownUrl(src) && e.message !== 'Script error.') say('kod', (e.message || 'hata') + ' · ' + src.split('/').pop().split('?')[0] + ':' + (e.lineno || 0));
   }, true);
   window.addEventListener('unhandledrejection', (e) => {
     G.metrics.inc('garage_js_errors_total', { page: G.page() });
-    const r = e.reason, msg = (r && r.message) || r;
-    G.log('error', 'unhandled rejection: ' + msg, {});
-    const st = (r && r.stack) || '';
-    if (!st || st.includes(location.origin)) say('soz', (r && r.name ? r.name + ': ' : '') + msg);
+    const r = e.reason;
+    G.log('error', 'unhandled rejection: ' + ((r && r.message) || r), {});
   });
 
   // Sayfa performansı: Navigation Timing + LCP + CLS (Web Vitals ile aynı kaynaklar)
@@ -613,76 +601,6 @@
     });
   }
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-reload]')) location.reload(); });
-
-  // ===================================================================== ZİYARET SAYACI (GoatCounter, çerezsiz; sadece yayında)
-  const NOTRACK = 'garage-notrack';
-  const canCount = () => !!(G.analytics && G.analytics.goatcounter) && /(^|\.)github\.io$/.test(location.hostname) && !G.store.get(NOTRACK) && window.self === window.top;   // önizleme çerçevesi sayılmaz
-  if (canCount()) window.addEventListener('load', () => G.whenActive(() => {   // önceden hazırlanıp açılmayan sayfa sayılmaz
-    const s = document.createElement('script');
-    s.async = true; s.src = 'https://gc.zgo.at/count.js';
-    s.dataset.goatcounter = 'https://' + G.analytics.goatcounter + '.goatcounter.com/count';
-    document.head.appendChild(s);
-  }));
-
-  // ===================================================================== ZİYARET KAYDI (Arka Ofis; panel/ klasörü)
-  // config.js → analytics.ofis boşsa hiçbir şey yüklenmez ve gönderilmez. Doluysa sayfa açıldıktan sonra iz.js iner.
-  const OFIS = (G.analytics && G.analytics.ofis) || '';
-  G.sayilan = SAYILAN;
-  if (OFIS && location.hash === '#beni-sayma') {   // paneldeki "Bu tarayıcı benim" düğmesi buraya getirir
-    G.store.set(NOTRACK, '1'); history.replaceState(history.state, '', location.pathname + location.search);
-    window.addEventListener('load', () => { if (G.toast) G.toast(G.t('Bu tarayıcıdaki ziyaretlerin artık sayılmıyor', 'Your visits in this browser are no longer counted')); });
-  }
-  if (OFIS) window.addEventListener('load', () => G.whenActive(() => {
-    if (G.store.get(NOTRACK) || window.self !== window.top || !(/(^|\.)github\.io$/.test(location.hostname) || /^http:\/\/localhost[:/]/.test(OFIS))) return;   // yerel denemede yalnız yerel sunucuya
-    G.loadScript('iz.js').catch(() => { /* engellendiyse site aynen çalışır */ });
-    bilgiSatiri();
-  }));
-  // İlk girişte bir kez: kaydın tutulduğunu söyler. Onay istemez, sayfayı örtmez; "Tamam" ya da "Beni sayma" deyince bir daha çıkmaz
-  function bilgiSatiri() {
-    const GORDU = 'garage-kayit-bilgi'; if (G.store.get(GORDU)) return;
-    const s = document.createElement('div'); s.className = 'kayit-bilgi'; s.setAttribute('role', 'region');
-    const yaz = () => { s.setAttribute('aria-label', G.t('Ziyaret kaydı bilgisi', 'Visit record notice')); s.innerHTML = '<p>' + G.t('Bu site ziyaretleri ölçer. Çerez yok, IP kaydedilmez.', 'This site measures visits. No cookies, no IP stored.') + ' <a href="' + (document.body.dataset.root || '') + 'gizlilik.html">' + G.t('Ayrıntı', 'Details') + '</a></p><button type="button" class="btn btn-sm" data-sayma>' + G.t('Beni sayma', 'Don’t count me') + '</button><button type="button" class="btn btn-sm" data-tamam>' + G.t('Tamam', 'OK') + '</button>'; };
-    yaz(); document.addEventListener('garage:lang', yaz); document.body.appendChild(s);
-    s.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return; G.store.set(GORDU, '1'); s.remove();
-      if ('sayma' in b.dataset) { G.store.set(NOTRACK, '1'); document.querySelectorAll('[data-notrack]').forEach(notrackLabel); if (G.toast) G.toast(G.t('Bu tarayıcıdaki ziyaretlerin artık sayılmıyor', 'Your visits in this browser are no longer counted')); }
-    });
-  }
-
-  // ===================================================================== GERÇEK HIZ ÖLÇÜMÜ (RUM)
-  // Ziyaretçinin gördüğü açılış süresi (LCP), tıklamalara tepki süresi (INP) ve giriş odasının ışıkları yanana
-  // kadar geçen süre kaba aralıklara (kovalara) bölünür ve sayfa kapanırken sayaca kimliksiz olay olarak gider
-  // (ör. 'hiz-lcp-250' = açılış 250–500 ms). Ayrıca alt sayfaya geçişin anında mı (önceden hazırlanmış) yoksa
-  // normal mi olduğu. Yayında scripts/canli.mjs bunları toplar → /api/vitals.json → Kontrol Odası.
-  const KOVA = { lcp: [0, 250, 500, 1000, 2500, 4000], inp: [0, 50, 100, 200, 500], oda: [0, 500, 1000, 2000, 4000] };
-  G.KOVA = KOVA;
-  G.kova = (m, v) => { let b = KOVA[m][0]; for (const x of KOVA[m]) if (v >= x) b = x; return b; };
-  let rumSent = false;
-  function rumSend() {
-    if (rumSent || document.prerendering || !canCount() || !window.goatcounter || !window.goatcounter.count) return;
-    rumSent = true;
-    const page = G.page(), v = G.vitals(), nt = G.navTimes(), ev = [];
-    if (page !== 'giris' && v.lcp) ev.push('lcp-' + G.kova('lcp', v.lcp));
-    if (v.inp) ev.push('inp-' + G.kova('inp', v.inp));
-    if (page === 'giris' && window.__oda && window.__oda.lit) ev.push('oda-' + G.kova('oda', window.__oda.lit));
-    if (page !== 'giris' && nt && (nt.type === 'navigate' || nt.type === 'prerender')) ev.push('gecis-' + (nt.pre ? 'anlik' : 'normal'));
-    ev.forEach((e) => { try { window.goatcounter.count({ path: 'hiz-' + e, title: G.t('Hız ölçümü', 'Speed measurement'), event: true }); } catch (err) { /* sayaç engellendiyse sorun değil */ } });
-    // ZİYARETÇİ HATALARI: bu ziyarette görülen hatalar, tür başına bir olay (hata-<sayfa>-<tür>) ve ziyaret başına bir
-    // "hata-toplam". Başlıkta kısaltılmış mesaj (adresler dosya adına indirgenir, uzun sayılar silinir). Yayında
-    // scripts/canli.mjs toplar → /api/hatalar.json → Kontrol Odası ve Durum sayfası.
-    SAYILAN.forEach((msg, tur) => { try { window.goatcounter.count({ path: 'hata-' + page + '-' + tur, title: msg || tur, event: true }); } catch (err) { /* sorun değil */ } });
-    if (SAYILAN.size) { try { window.goatcounter.count({ path: 'hata-toplam', title: G.t('Hatalı ziyaret', 'Visit with an error'), event: true }); } catch (err) { /* sorun değil */ } }
-  }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rumSend(); });
-  window.addEventListener('pagehide', rumSend);
-  function notrackLabel(btn) { btn.textContent = G.store.get(NOTRACK) ? G.t('Bu tarayıcıda sayma kapalı — aç', 'Counting is off in this browser — turn on') : G.t('Bu tarayıcıda saymayı kapat', 'Stop counting in this browser'); }
-  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-notrack]').forEach(notrackLabel));
-  document.addEventListener('garage:lang', () => document.querySelectorAll('[data-notrack]').forEach(notrackLabel));
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-notrack]'); if (!b) return;
-    if (G.store.get(NOTRACK)) G.store.set(NOTRACK, ''); else G.store.set(NOTRACK, '1');
-    document.querySelectorAll('[data-notrack]').forEach(notrackLabel);
-  });
 
   // ===================================================================== ROTALAR, ZİYARETLER, ANLATIM
   // Oda rotaları: seni tanımak isteyenler (Tanış) ve sistemi kurcalamak isteyenler (Kurcala). Üçüncüsü Öğren: durakları oda değil ders (ogren.html)

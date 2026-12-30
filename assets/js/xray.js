@@ -35,7 +35,7 @@
     ['#oas', ['assets/js/api.js', 'scripts/build.mjs'], ['OpenAPI belgesi derlemede üretilir', 'the OpenAPI document is generated at build time']],
     ['.og-devam', ['assets/js/ogren.js', 'assets/js/site.js'], ['okuduğun dersler tarayıcında durur (localStorage)', 'the lessons you’ve read stay in your browser (localStorage)']],
     ['.og-durak', ['ogren.html', 'assets/js/sunum.js'], ['dokuz durak · dersler · sunum', 'nine stops · lessons · slides']],
-    ['.rp-ust', ['assets/js/rapor.js', 'scripts/canli.mjs'], ['her yayında GitHub ve GoatCounter kayıtlarından üretilir', 'built on every deploy from GitHub and GoatCounter records']],
+    ['.rp-ust', ['assets/js/rapor.js', 'scripts/canli.mjs'], ['her yayında GitHub kayıtlarından üretilir', 'built on every deploy from GitHub’s records']],
     ['#olcumDeney', ['assets/js/rapor.js'], ['rastgele (log-normal) ölçümler · gerçek p75 sabit', 'random (log-normal) samples · the real p75 is fixed']],
     ['#durumOzet', ['assets/js/durum.js', 'scripts/smoke.mjs'], ['duman testinin geçmişi · GitHub API', 'smoke-test history · GitHub API']],
     ['.about-top', ['hakkimda.html', 'config.js', 'assets/js/page.js'], ['profil kartı · deneyim config.js’ten', 'profile card · experience from config.js']],

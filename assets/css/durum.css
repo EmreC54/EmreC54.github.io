@@ -17,7 +17,7 @@
 .d-bos { color: var(--muted); font-size: 14px; }
 
 /* Veri gelene kadar listelerin yeri ayrılır: dolunca altlarındakiler kaymasın */
-.durum-ozet[data-d="bekle"] ~ .durum-blok .bilesen { min-height: 320px; }
+.durum-ozet[data-d="bekle"] ~ .durum-blok .bilesen { min-height: 160px; }
 .durum-ozet[data-d="bekle"] ~ .durum-blok .gunler { min-height: 294px; }
 .durum-ozet[data-d="bekle"] ~ .durum-blok .olaylar { min-height: 45px; }
 

@@ -740,7 +740,14 @@ html:lang(en) .perde .tr, html.i18n-pending .perde .tr { display: none; }
 .gb-soon .muted { color: #6b655b; font-size: 13px; }
 .gb-soon a { color: #8a3b2e; }
 .gb-stamp { position: absolute; top: 14px; right: 18px; padding: 4px 10px; border: 2px solid #b8312a; border-radius: 3px; font: 13px var(--f-mono); letter-spacing: .2em; color: #b8312a; transform: rotate(6deg); }
-.post-comments .gb-paper { padding: 10px 14px; }
+.gb-paper:focus { outline: none; }
+.gb-kapali { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; min-height: 76px; }
+.gb-kapali p, .gb-hata { margin: 0; line-height: 1.55; color: var(--text); }
+.gb-kapali p span { display: block; font-size: 14px; color: var(--muted); }
+.gb-kapali .btn { flex: none; }
+.gb-hata { color: var(--muted); }
+@media (max-width: 720px) { .gb-kapali { flex-direction: column; align-items: flex-start; } }
+.post-comments .gb-paper { min-height: 0; padding: 14px 20px; }
 
 /* =========================================================== 9. BASKI */
 /* Lamba ışık konileri gibi dekoratif öğeler sayfayı yana kaydırmasın */

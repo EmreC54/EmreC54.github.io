@@ -11,16 +11,13 @@
   "assets": { "directory": "./public" },
   "durable_objects": { "bindings": [{ "name": "KASA", "class_name": "Kasa" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kasa"] }],
-  "ratelimits": [
-    { "name": "KAYIT_SINIRI", "namespace_id": "5401", "simple": { "limit": 120, "period": 60 } },
-    { "name": "GIRIS_SINIRI", "namespace_id": "5402", "simple": { "limit": 20, "period": 60 } }
-  ],
+  "ratelimits": [{ "name": "GIRIS_SINIRI", "namespace_id": "5402", "simple": { "limit": 20, "period": 60 } }],
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
     "SITE": "https://emrec54.github.io",
     "DEPO": "EmreC54/EmreC54.github.io",
     "SAAT_DILIMI": "Europe/Istanbul"
   },
-  // Cloudflare'in istek günlüğü kapalı: açık olsaydı ziyaretçilerin istek bilgileri orada birikirdi
+  // Cloudflare'in istek günlüğü kapalı: paneli açanın adres bilgisi orada birikmesin
   "observability": { "enabled": false }
 }

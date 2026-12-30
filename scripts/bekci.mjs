@@ -1,7 +1,8 @@
-// Garage — bekçi: bir değişikliği birleştirmeden önce üç şeye bakar.
+// Garage — bekçi: bir değişikliği birleştirmeden önce dört şeye bakar.
 //   1) Görünüm: her sayfanın tam boy ekran görüntüsünü ana dalınkiyle karşılaştırır, değişen bölgeyi önce/sonra olarak çıkarır.
 //   2) Bütçe: sayfa başına sıkıştırılmış boyut (toplam, JS, CSS), istek sayısı; ayrıca açılış (LCP) ve kayma (CLS) — scripts/butce.json.
 //   3) Erişilebilirlik: axe-core taraması (WCAG 2.1 A/AA); ana dalda olmayan ciddi bir sorun PR'ı kırmızı yapar.
+//   4) Gizlilik: sayfa kendiliğinden başka bir siteye istek atıyor mu? DISARI listesinde yoksa PR kırmızı olur (gizlilik.html'in sözü).
 //
 //   node scripts/bekci.mjs                          → _site'ı ölçer, rapor .bekci/ altında
 //   node scripts/bekci.mjs --ana _ana/_site         → ayrıca ana dalın derlemesiyle karşılaştırır
@@ -9,12 +10,12 @@
 //   --sayfa garaj.html,cv.html   yalnızca bu sayfalar                       --pr _site      ölçülecek derleme
 //
 // Çıktı: <cikti>/rapor.md (PR yorumu; resimler {{IMG}}/ad.jpg), rapor.json, img/*.jpg (değişen bölgeler), ss/ (tam görüntüler).
-// Çıkış kodu 1: bütçe aşıldı ya da yeni ciddi erişilebilirlik sorunu var. Görsel fark tek başına kırmızı yapmaz: değişiklik
+// Çıkış kodu 1: bütçe aşıldı, yeni ciddi erişilebilirlik sorunu var ya da bir sayfa izinsiz dışarı bağlanıyor. Görsel fark tek başına kırmızı yapmaz: değişiklik
 // çoğu zaman bilerek yapılır; amaç birleştirmeden önce görmek.
 //
 // Ölçümler sabit koşullarda yapılır ki iki derleme arasındaki fark sadece kodun farkı olsun: her sayfa temiz bir tarayıcı
 // profilinde, 1440×900, hareket azaltılmış, saat 15 Haziran 12:00 (İstanbul), rastgele sayılar sabit tohumlu, dış ağ kapalı
-// (hava durumu, sayaç gibi dış istekler hiç gitmez), canlı değerler (ölçülen süreler, sayaçlar) gizli.
+// (dışarı atılan istek yerine ulaşmaz, yalnız kaydedilir), canlı değerler (ölçülen süreler, sayaçlar) gizli.
 // Bağımlılık yok: Chrome'u DevTools protokolüyle yönetir (Node 22'deki yerleşik WebSocket), PNG'yi kendisi çözer ve yazar.
 import { spawn, execSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -47,12 +48,14 @@ const GIZLE = {
   'garaj.html': ['#benchGrid', '.bench-v', '#wxText', '.wx'],
   'kontrol-odasi.html': ['.dgrid.stats', '.dp-b:has(#resBody)', '#stLoad', '#stLoadSub', '#stLcp', '#stLcpSub', '#stInp', '#stInpSub', '#stCls', '#stClsSub', '#stNet', '#stNetSub', '#stFps', '#stFpsSub',
     '#fpsChart', '#loadsChart', '#wfChart', '#wfNote', '#wfView', '#resBody', '#counters', '#alerts', '#alertsInfo', '#logHist', '#logInfo', '#logChip', '#logList', '#ghRuns', '#ghFoot',
-    '#env', '#prom', '#sessAge', '#rumGrid', '#rumFoot', '#rumInfo', '#hataGrid', '#hataFoot'],
+    '#env', '#prom', '#sessAge'],
   'sema.html': ['.node-stat', '.node-badge', '#gAgo', '#gChart', '#gErr', '#gHit', '#gReq', '#glList', '#redisList', '#traceMeta'],
   'rapor.html': ['#odGrafik', '#odSonuc', '#rpGuncel'],
   'durum.html': ['#durumOzet', '#durumBilesen', '#durumGun', '#durumOlay', '#durumGuncel'],
   'csharp.html': ['#csDurum'],
 };
+// Gizlilik: ziyaretçi hiçbir şeye basmadan sayfanın bağlanabileceği adresler. Buraya eklenen her satır gizlilik.html'e de yazılmalı.
+const DISARI = { 'kontrol-odasi.html': ['api.github.com'], 'durum.html': ['api.github.com'] };
 // Boyu ölçüme göre değişen kutular (ör. o anki oturumun kayıt listesi): sabit yükseklikte tutulur ki alttakiler kaymasın
 const SABIT = {
   'kontrol-odasi.html': '#wfWrap{height:420px!important;overflow:hidden!important}#logList{height:120px!important;overflow:hidden!important}#ghRuns{height:160px!important;overflow:hidden!important}#env{height:160px!important;overflow:hidden!important}',
@@ -81,7 +84,7 @@ function pages(root, other) {
   // olup ötekinde olmayanlar da eklenir (yeni yazı "yeni", silinen yazı "kaldırıldı" görünsün).
   const mine = postsOf(root), theirs = other ? new Set(postsOf(other)) : null;
   const posts = (theirs ? mine.filter((p) => theirs.has(p)) : mine).slice(0, 1).concat(theirs ? mine.filter((p) => !theirs.has(p)) : []);
-  const all = [...top, ...posts];
+  const all = [...top, ...posts, ...(existsSync(join(root, 'admin/index.html')) ? ['admin/index.html'] : [])];   // yazı paneli de: programı düğmeye basılmadan inmemeli
   return ONLY ? all.filter((p) => ONLY.includes(p)) : all;
 }
 
@@ -226,7 +229,7 @@ const INIT = `(() => {
   window.Date = D;
   let s = 0x2f6b6e1;
   Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  try { localStorage.setItem('garage-lang', 'tr'); localStorage.setItem('garage-notrack', '1'); } catch (e) {}
+  try { localStorage.setItem('garage-lang', 'tr'); } catch (e) {}
   // Çekimden hemen önce sayfanın zamanlayıcıları durdurulabilsin (__bekciDur): durum değiştiren periyodik işler (ör. Şema'daki
   // kazıma) tam çekim anına denk gelip farklı bir kare göstermesin. Bekçinin kendisi asıl requestAnimationFrame'i kullanır.
   const _st = window.setTimeout, _si = window.setInterval, _raf = window.requestAnimationFrame;
@@ -235,7 +238,8 @@ const INIT = `(() => {
   window.setTimeout = function (f, ...a) { return _st.call(window, wrap(f), ...a); };
   window.setInterval = function (f, ...a) { return _si.call(window, wrap(f), ...a); };
   window.requestAnimationFrame = function (f) { return _raf.call(window, wrap(f)); };
-  const B = window.__bekci = { lcp: 0, cls: 0, lt: 0, errors: [] };
+  const B = window.__bekci = { lcp: 0, cls: 0, lt: 0, errors: [], disari: [] };
+  addEventListener('securitypolicyviolation', (e) => { if (/^https?:/.test(e.blockedURI)) B.disari.push(e.blockedURI); });   // CSP'nin kestiği istek de bir denemedir
   try { new PerformanceObserver((l) => { const e = l.getEntries(); if (e.length) B.lcp = e[e.length - 1].startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
   try { new PerformanceObserver((l) => { l.getEntries().forEach((x) => { if (!x.hadRecentInput) B.cls += x.value; }); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
   try { new PerformanceObserver((l) => { l.getEntries().forEach((x) => { B.lt += Math.max(0, x.duration - 50); }); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
@@ -249,10 +253,12 @@ async function measure(base, st, page, root) {
   const { browserContextId } = await send('Target.createBrowserContext', { disposeOnDetach: true });
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId: S } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const disari = new Set(), dinle = (m) => { if (m.sessionId === S && m.method === 'Network.requestWillBeSent') { const u = m.params.request.url; if (/^(https?|wss?):/.test(u) && !u.startsWith(base)) disari.add(new URL(u).hostname); } };
   const ev = (expression, ms = 20000) => Promise.race([send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, S).then((r) => r.result && r.result.value), sleep(ms).then(() => undefined)]);
   try {
     await send('Page.enable', {}, S);
     await send('Runtime.enable', {}, S);
+    listeners.push(dinle); await send('Network.enable', {}, S);
     await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false }, S);
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }] }, S);
     await send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Istanbul' }, S);
@@ -350,12 +356,14 @@ async function measure(base, st, page, root) {
     const lm = await send('Page.getLayoutMetrics', {}, S);
     const fullH = Math.min(MAXH, Math.ceil((lm.cssContentSize || lm.contentSize).height));
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(H, fullH), scale: 1 } }, S);
+    for (const u of await ev('__bekci.disari') || []) if (!u.startsWith(base)) disari.add(new URL(u).hostname);
     const sum = (k) => acilis.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.gz, 0);
     const istege = tembelVar && tembel.inen ? st.reqs.slice(acilis.length).filter((r) => r.path.startsWith(tembel.inen)).reduce((a, r) => a + r.gz, 0) : 0;
-    return { page, loadMs, istege, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y,
+    return { page, loadMs, istege, lcp: m ? m.lcp : 0, cls: m ? m.cls : 0, lt: m ? m.lt : 0, errors: m ? m.errors : [], a11y, disari: [...disari].sort(),
       bytes: { toplam: sum(), js: sum('js'), css: sum('css'), font: sum('font'), img: sum('img'), html: sum('html') }, istek: acilis.length,
       png: Buffer.from(shot.data, 'base64') };
   } finally {
+    listeners.splice(listeners.indexOf(dinle) >>> 0, 1);
     try { await send('Target.closeTarget', { targetId }); } catch (e) {}
     try { await send('Target.disposeBrowserContext', { browserContextId }); } catch (e) {}
   }
@@ -417,7 +425,7 @@ try {
     const cutA = Math.min(yA, y0 + lim), cutB = Math.min(yB, y0 + lim);
     const eq = cmp.botA === cmp.botB && a.h === b.h;
     const left = crop(a, y0, cutA), right = highlight(crop(b, y0, cutB), crop(a, y0, cutB <= a.h ? cutB : cutA), eq && cutA === cutB);
-    const pct = cmp.changed / (b.w * b.h) * 100;
+    const pct = cmp.changed / (b.w * Math.max(a.h, b.h)) * 100;   // sayfa kısaldıysa eski boyuna göre: %100'ü aşmasın
     const note = (eq ? 'Kırmızı: değişen pikseller. ' : 'Sayfa boyu değişti (' + a.h + ' → ' + b.h + ' px). ') + 'Bölge: ' + cmp.top + '–' + Math.max(cmp.botA, cmp.botB) + ' px' + ((yA > cutA || yB > cutB) ? ' (ilk ' + lim + ' px gösteriliyor)' : '');
     r.gorsel = { durum: 'değişti', yuzde: +pct.toFixed(2), bolge: [cmp.top, Math.max(cmp.botA, cmp.botB)], boy: [a.h, b.h] };
     r.gorsel.img = await composite(stmp.base, join(OUT, 'tmp'), r.page.replace(/\W/g, '_'), left, right, note);
@@ -454,6 +462,10 @@ try {
   }
   if (yeniA11y.length) exit = 1;
 
+  // ---- gizlilik: izinli olmayan dış adresler
+  const izinsiz = res.filter((r) => r.pr).map((r) => ({ page: r.page, l: r.pr.disari.filter((h) => !(DISARI[r.page] || []).includes(h)) })).filter((x) => x.l.length);
+  if (izinsiz.length) exit = 1;
+
   // ---- rapor
   const degisen = res.filter((r) => r.gorsel && ['değişti', 'yeni', 'kaldırıldı'].includes(r.gorsel.durum));
   const jsErr = res.filter((r) => r.pr && r.pr.errors && r.pr.errors.length);
@@ -466,6 +478,7 @@ try {
   L.push('| **Görünüm** | ' + (!ANA ? 'karşılaştırma yok (ana dal derlemesi verilmedi)' : degisen.length ? degisen.length + ' sayfada değişiklik var, ' + (res.length - degisen.length) + ' sayfa aynı' : 'hiçbir sayfada görünür değişiklik yok ✓') + ' |');
   L.push('| **Bütçe** | ' + (asim.length ? '✗ ' + asim.length + ' sınır aşıldı' : '✓ hepsi sınırın altında') + (uyari.length ? ' · ' + uyari.length + ' uyarı' : '') + ' |');
   L.push('| **Erişilebilirlik** | ' + (!axeSrc ? 'taranmadı' : yeniA11y.length ? '✗ ' + yeniA11y.length + ' yeni ciddi sorun' : '✓ yeni ciddi sorun yok') + (axeSrc && tumA11y.length ? ' · toplam ' + tumA11y.length + ' bulgu' : '') + ' |');
+  L.push('| **Gizlilik** | ' + (izinsiz.length ? '✗ ' + izinsiz.length + ' sayfa kendiliğinden dışarı bağlanıyor' : '✓ hiçbir sayfa izinsiz dışarı bağlanmıyor') + ' |');
   L.push('| **Betik hataları** | ' + (jsErr.length ? '✗ ' + jsErr.map((r) => r.page).join(', ') : '✓ yok') + ' |');
   L.push('');
   if (asim.length || uyari.length) {
@@ -476,6 +489,11 @@ try {
   if (yeniA11y.length) {
     L.push('### Yeni erişilebilirlik sorunları');
     for (const v of yeniA11y) L.push('- `' + v.page + '` **' + v.id + '** (' + v.impact + ', ' + v.n + ' öğe): ' + v.help + ' — örnek: `' + (v.targets[0] || '') + '` · [açıklama](' + v.url + ')');
+    L.push('');
+  }
+  if (izinsiz.length) {
+    L.push('### İzinsiz dış bağlantılar');
+    for (const x of izinsiz) L.push('- ✗ `' + x.page + '`: ' + x.l.map((h) => '`' + h + '`').join(', ') + ' (ziyaretçi bir şeye basmadan)');
     L.push('');
   }
   if (jsErr.length) {
@@ -494,7 +512,7 @@ try {
   }
   L.push('');
   for (const r of res) if (r.pr && r.pr.istege) { L.push('`' + r.page + '`: “Başlat” deyince ayrıca **' + kb(r.pr.istege) + ' KB** .NET iner (sınır ' + butceOf(r.page).dotnet_kb + ' KB); yukarıdaki toplama dahil değil.'); L.push(''); }
-  L.push('*LCP bu makinede ölçülür (ekran kartı yok); karşılaştırma için bilgi amaçlı. Giriş odasının 3B sahnesi burada işlemcide çizildiği için orada ölçülmez (—). Gerçek ziyaretçi değerleri Kontrol Odası’nda.');
+  L.push('*LCP bu makinede ölçülür (ekran kartı yok); karşılaştırma için bilgi amaçlı. Giriş odasının 3B sahnesi burada işlemcide çizildiği için orada ölçülmez (—).');
   L.push('</details>');
   L.push('');
   if (ANA && degisen.length) {
@@ -515,9 +533,9 @@ try {
     L.push('</details>');
     L.push('');
   }
-  L.push('<sub>Bekçi: 1440×900, hareket azaltılmış, saat sabit, dış ağ kapalı. Görsel fark PR’ı kırmızı yapmaz; bütçe ve yeni ciddi erişilebilirlik sorunu yapar. Sınırlar: <code>scripts/butce.json</code>.</sub>');
+  L.push('<sub>Bekçi: 1440×900, hareket azaltılmış, saat sabit, dış ağ kapalı. Görsel fark PR’ı kırmızı yapmaz; bütçe, yeni ciddi erişilebilirlik sorunu ve izinsiz dış bağlantı yapar. Sınırlar: <code>scripts/butce.json</code>.</sub>');
   writeFileSync(join(OUT, 'rapor.md'), L.join('\n') + '\n');
-  writeFileSync(join(OUT, 'rapor.json'), JSON.stringify({ ana: !!ANA, asim, uyari, yeniA11y, sayfalar: res.map((r) => ({ page: r.page, gorsel: r.gorsel, pr: r.pr && { ...r.pr, png: undefined }, ana: r.ana && r.ana.bytes ? { bytes: r.ana.bytes, istek: r.ana.istek, lcp: r.ana.lcp, cls: r.ana.cls } : null })) }, null, 1));
+  writeFileSync(join(OUT, 'rapor.json'), JSON.stringify({ ana: !!ANA, asim, uyari, yeniA11y, izinsiz, sayfalar: res.map((r) => ({ page: r.page, gorsel: r.gorsel, pr: r.pr && { ...r.pr, png: undefined }, ana: r.ana && r.ana.bytes ? { bytes: r.ana.bytes, istek: r.ana.istek, lcp: r.ana.lcp, cls: r.ana.cls } : null })) }, null, 1));
   if (process.env.GITHUB_STEP_SUMMARY) { try { writeFileSync(process.env.GITHUB_STEP_SUMMARY, L.join('\n').replace(/\{\{IMG\}\}\/\S+\)/g, ')') + '\n', { flag: 'a' }); } catch (e) {} }
   rmSync(join(OUT, 'tmp'), { recursive: true, force: true });
   log((exit ? '✗' : '✓') + ' bekçi: ' + res.length + ' sayfa · görünüm ' + (ANA ? degisen.length + ' değişti' : '—') + ' · bütçe ' + (asim.length ? asim.length + ' aşım' : 'tamam') + ' · erişilebilirlik ' + (axeSrc ? (yeniA11y.length ? yeniA11y.length + ' yeni sorun' : 'tamam') : 'atlandı') + ' → ' + relative(process.cwd(), join(OUT, 'rapor.md')));

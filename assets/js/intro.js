@@ -1230,9 +1230,8 @@ void main(){
     // ışıklar yanar: tuval belirir, lambalar sırayla titreyerek yanar, monitör uyanır
     body.classList.remove('booting');
     introT = now();
-    // Ziyaretçinin gözünden "oda hazır" süresi (gezinmenin başından): gerçek hız ölçümüne gider (site.js, RUM)
+    // Gezinmenin başından odanın hazır olmasına kadar geçen süre (bekçi ve hata ayıklama için, window.__oda.lit)
     const lit = Math.round(introT - (G.activationStart ? G.activationStart() : 0));
-    G.store.sset('garage-oda-ms', String(lit));
     const order = [['pend1', 120], ['pend0', 330], ['pend2', 470], ['desk', 640], ['neon', 760], ['door', 300], ['fluo', 200]];
     for (const [id, d] of order) if (LBY[id].on) LBY[id].flick = RM ? 0 : introT + d;
     setTimeout(() => { body.classList.add('lit'); scrOn = 1; zoneTarget(); startSlides(RM ? 0 : 1100); }, RM ? 0 : 520);

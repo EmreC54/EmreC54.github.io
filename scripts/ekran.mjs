@@ -82,7 +82,7 @@ try {
   for (const lang of ['tr', 'en']) {
     await go(BASE + 'offline.html');
     // tek seferlik ipuçları/tanıtımlar kapalı, dil sabit; ziyaret sayacı localhost'ta zaten çalışmaz
-    await evalJs(`localStorage.setItem('garage-lang', '${lang}'); localStorage.setItem('garage-notrack', '1'); true`);
+    await evalJs(`localStorage.setItem('garage-lang', '${lang}'); true`);
     for (let i = 1; i <= 4; i++) {
       await go(BASE + 'garaj.html?ekran=' + i + '#bay-0' + i);
       await evalJs('document.fonts.ready.then(() => true)');

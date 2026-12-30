@@ -8,7 +8,7 @@
   const T = (tr, en) => G.t(tr, en), esc = G.esc;
   const kok = $('#rapor');
   if (!kok) return;
-  const EN = () => G.lang() === 'en', AZ = 20;   // bu kadar ölçümün altında hız yorumlanmaz
+  const EN = () => G.lang() === 'en';
   let V = null, S = 0;                           // veri, seçili haftanın sırası (0 = en yeni)
 
   // ------------------------------------------------------------------ biçimler
@@ -45,9 +45,7 @@
       Hat: h.hat == null ? { v: '—', a: '' } : { v: saniye(h.hat), a: T('birleştirmeden canlıya', 'from merge to live') },
       Hata: !dg.length ? { v: '—', a: '' } : { v: yuzde(hatali / dg.length), a: T(dg.length + ' değişiklikten ' + hatali, hatali + ' of ' + dg.length + ' changes'), kotu: hatali > 0 },
       Donus: !h.olaylar.length ? { v: T('olay yok', 'no incidents'), a: T('takılan yayın ya da kontrol olmadı', 'no deploy or check broke'), az: true } : { v: dus.length ? sure(dus.reduce((a, b) => a + b, 0) / dus.length) : T('sürüyor', 'ongoing'), a: T(h.olaylar.length + ' olay', h.olaylar.length + cogul(h.olaylar.length, ' incident', ' incidents')) + (dus.length && dus.length < h.olaylar.length ? T(', ' + (h.olaylar.length - dus.length) + ' tanesi sürüyor', ', ' + (h.olaylar.length - dus.length) + ' still open') : '') },
-      Kontrol: !k.n ? { v: '—', a: T('bu hafta kontrol yok', 'no checks this week') } : { v: k.gecen + '<small>/' + k.n + '</small>', a: T('duman testi geçti', 'smoke tests passed'), kotu: k.gecen < k.n },
-      Hiz: !h.hiz ? { v: '—', a: T('ölçüm yok', 'not measured') } : h.hiz.n < AZ ? { v: T('az veri', 'too little data'), a: T(h.hiz.n + ' ölçüm; ' + AZ + '’nin altında yorum yok', h.hiz.n + cogul(h.hiz.n, ' measurement', ' measurements') + '; none read below ' + AZ), az: true } : { v: sayi(h.hiz.p75) + '<small> ms</small>', a: T(h.hiz.n + ' ölçüm', h.hiz.n + ' measurements') },
-      Ziyaret: h.hatali == null ? { v: '—', a: T('ölçüm yok', 'not measured') } : { v: sayi(h.hatali), a: T('sitenin kendi kodunda hata görülen', 'where the site’s own code failed'), kotu: h.hatali > 0 }
+      Kontrol: !k.n ? { v: '—', a: T('bu hafta kontrol yok', 'no checks this week') } : { v: k.gecen + '<small>/' + k.n + '</small>', a: T('duman testi geçti', 'smoke tests passed'), kotu: k.gecen < k.n }
     };
     // Cümle: yalnız kayıtlardan çıkan şeyler, yorum yok
     const c = [];
@@ -59,7 +57,7 @@
     return { X, cumle: c.join(' ') };
   }
   const AD = { Deg: ['Yayına çıkan değişiklik', 'Changes shipped'], Sure: ['Değişiklik süresi (ortanca)', 'Change lead time (median)'], Hat: ['Yayın hattı (ortanca)', 'Pipeline (median)'], Hata: ['Değişiklik hata oranı', 'Change fail rate'],
-    Donus: ['Takılınca düzelme süresi', 'Time to recover'], Kontrol: ['Canlı kontroller', 'Live checks'], Hiz: ['Açılış hızı (LCP, p75)', 'Loading speed (LCP, p75)'], Ziyaret: ['Hatalı ziyaret', 'Visits with an error'] };
+    Donus: ['Takılınca düzelme süresi', 'Time to recover'], Kontrol: ['Canlı kontroller', 'Live checks'] };
   const kimlik = (h) => h.yil + '-' + h.no;
   const adres = (h) => (G.site || location.origin) + '/rapor.html#' + kimlik(h);
   const duz = (s) => s.replace(/<[^>]+>/g, '');
@@ -91,12 +89,11 @@
     kutu.innerHTML = s;
   }
   function tablo() {
-    const bas = [T('Hafta', 'Week'), T('Değişiklik', 'Changes'), T('Değişiklik süresi', 'Lead time'), T('Hatalı', 'Failed'), T('Kontrol', 'Checks'), T('Olay', 'Incidents'), T('LCP p75 (ölçüm)', 'LCP p75 (n)')];
+    const bas = [T('Hafta', 'Week'), T('Değişiklik', 'Changes'), T('Değişiklik süresi', 'Lead time'), T('Hatalı', 'Failed'), T('Kontrol', 'Checks'), T('Olay', 'Incidents')];
     const yok = '<span class="yok">—</span>';
     $('#raporTablo').innerHTML = '<thead><tr>' + bas.map((b) => '<th scope="col">' + b + '</th>').join('') + '</tr></thead><tbody>' + V.haftalar.map((h, i) => {
-      const hz = h.hiz ? (h.hiz.n >= AZ ? sayi(h.hiz.p75) + ' ms' : T('az veri', 'too little')) + ' (' + h.hiz.n + ')' : yok;
       return '<tr class="' + (i === S ? 'sec' : '') + '"><th scope="row"><button type="button" data-i="' + i + '">' + aralik(h) + '</button>' + (h.bitti ? '' : ' <span class="yok">' + T('sürüyor', 'in progress') + '</span>') + '</th><td>' + h.degisiklik.length + '</td><td>' + (h.sure == null ? yok : sure(h.sure)) + '</td><td>' +
-        (h.degisiklik.length ? h.degisiklik.filter((d) => d.hata).length : yok) + '</td><td>' + (h.kontrol.n ? h.kontrol.gecen + '/' + h.kontrol.n : yok) + '</td><td>' + h.olaylar.length + '</td><td>' + hz + '</td></tr>';
+        (h.degisiklik.length ? h.degisiklik.filter((d) => d.hata).length : yok) + '</td><td>' + (h.kontrol.n ? h.kontrol.gecen + '/' + h.kontrol.n : yok) + '</td><td>' + h.olaylar.length + '</td></tr>';
     }).join('') + '</tbody>';
   }
   function ciz() {
@@ -121,7 +118,7 @@
   }
   function hepsi() {
     serit(); tablo(); ciz();
-    $('#rpGuncel').textContent = T('Üretildi: ', 'Generated: ') + G.ago(V.updated) + ' · ' + T('kaynak: GitHub Actions, pull request’ler, GoatCounter · ', 'source: GitHub Actions, pull requests, GoatCounter · ') + 'api/haftalik.json';
+    $('#rpGuncel').textContent = T('Üretildi: ', 'Generated: ') + G.ago(V.updated) + ' · ' + T('kaynak: GitHub Actions ve pull request’ler · ', 'source: GitHub Actions and pull requests · ') + 'api/haftalik.json';
   }
   function sec(i, adresle) {
     if (!V || !V.haftalar[i]) return;

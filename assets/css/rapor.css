@@ -34,7 +34,7 @@
 .rp-ozet b { color: var(--text-hi); font-weight: 600; }
 
 /* kutular */
-.rp-kutular { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 22px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2); background: var(--line); }
+.rp-kutular { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 22px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2); background: var(--line); }
 .rp-kutu { min-height: 136px; padding: 16px 18px 14px; background: #101116; }
 .rp-kutu h3 { margin: 0; font: 500 13px/1.35 var(--f-body); color: var(--muted); }
 .rp-d { margin: 10px 0 0; font: 700 38px/1 var(--f-display); letter-spacing: .01em; color: var(--text-hi); white-space: nowrap; }
