@@ -22,10 +22,12 @@ Cloudflare ekranlarındaki adlar zaman zaman değişiyor. Bir düğmenin adı bu
 | Build command | boş |
 | Deploy command | `npx wrangler deploy` |
 | Path ya da Root directory (**Advanced settings** altında olabilir) | `panel` |
-| Builds for non-production branches ya da Preview branches | kapalı |
+| Enable Preview builds | kapalı |
+| Protect with Cloudflare Access | kapalı (açılırsa site kayıt gönderemez) |
 
 4. **Deploy** (ya da **Save and Deploy**). Bitince Cloudflare sana `https://garaj-ofis.….workers.dev` biçiminde bir adres verir.
-5. Adresin ortasındaki hesap adını beğenmezsen şimdi değiştir: **Workers & Pages** → **Your subdomain** → **Change**. Parmak izi kaydı adrese bağlıdır; adres sonradan değişirse cihazlarını yeniden tanıtman gerekir.
+5. Adres kapalıysa (**Overview**'da "No URLs enabled" yazar): **Domains** sekmesinde **Production** satırının anahtarını aç, **Preview** kapalı kalsın.
+6. Adresin ortasındaki hesap adını beğenmezsen şimdi değiştir: **Workers & Pages** → **Your subdomain** → **Change**. Parmak izi kaydı adrese bağlıdır; adres sonradan değişirse cihazlarını yeniden tanıtman gerekir.
 
 Bundan sonra `main` dalına giren her değişiklikte panel kendiliğinden yeniden yayınlanır. Yalnız panel değişince yayınlansın istersen: **Settings** → **Build** → **Build watch paths** → `panel/*`.
 

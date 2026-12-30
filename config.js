@@ -24,7 +24,7 @@ window.GARAGE = {
   // Sadece yayındaki sitede sayar (yerelde değil). Kapatmak için goatcounter: '' yap.
   // ofis: ziyaret kayıtlarının gittiği kendi sunucun (Arka Ofis, panel/ klasörü). Kurunca adresini buraya yaz, ör. 'https://garaj-ofis.adin.workers.dev'.
   // Boşken kayıt gönderilmez ve Gizlilik sayfası buna göre yazılır.
-  analytics: { goatcounter: 'emrec54', ofis: '' },
+  analytics: { goatcounter: 'emrec54', ofis: 'https://garaj-ofis.cuhadaremre54.workers.dev' },
 
   // Gün döngüsü sınırları (Kocaeli saatiyle)
   phases: { morning: 6, day: 10, evening: 17, night: 20 },
