@@ -10,7 +10,7 @@ const s0 = (n) => Math.round(n).toLocaleString('tr-TR'), yuzde = (o) => '%' + (M
 const trh = (t, o) => new Date(t).toLocaleDateString('tr-TR', o || { day: 'numeric', month: 'long' });
 const saat = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const gunBas = (t, ek) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (ek || 0)); return d.getTime(); };
-const once = (t) => { const f = Date.now() - t; return f < 9e4 ? 'şimdi' : f < SA ? Math.round(f / DK) + ' dakika önce' : f < GUN ? Math.round(f / SA) + ' saat önce' : f < 2 * GUN ? 'dün' : Math.floor(f / GUN) + ' gün önce'; };
+const once = (t) => { const f = Date.now() - t; return f < 9e4 ? 'şimdi' : f < 59.5 * DK ? Math.round(f / DK) + ' dakika önce' : f < 23.5 * SA ? Math.round(f / SA) + ' saat önce' : f < 2 * GUN ? 'dün' : Math.floor(f / GUN) + ' gün önce'; };
 const ortanca = (l) => { if (!l.length) return 0; const a = [...l].sort((x, y) => x - y); return a[a.length >> 1]; };
 const duz = (s) => String(s || '').replace(/[İIı]/g, 'i').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 const sureYaz = (dk) => { dk = Math.round(dk); return dk < 60 ? dk + ' dk' : dk < 1440 ? Math.floor(dk / 60) + ' sa' + (dk % 60 ? ' ' + dk % 60 + ' dk' : '') : Math.round(dk / 1440) + ' gün'; };
