@@ -199,7 +199,8 @@
   };
 
   // ===================================================================== TELEMETRİ
-  // Tamamen bu sekmede kalır (sessionStorage); hiçbir sunucuya gönderilmez.
+  // Tamamen bu sekmede kalır (sessionStorage). Dışarı yalnız sayılı birkaç olay gider (ders okundu, deney çalıştı…), o da
+  // Arka Ofis açıksa: assets/js/iz.js, DINLE.
   // Metrikler Prometheus'un metin biçiminde dışa verilebilir; loglar Graylog benzeri yapılandırılmış kayıtlardır.
   const TKEY = 'garage-telemetry-v1';
   const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
@@ -623,6 +624,15 @@
     document.head.appendChild(s);
   }));
 
+  // ===================================================================== ZİYARET KAYDI (Arka Ofis; panel/ klasörü)
+  // config.js → analytics.ofis boşsa hiçbir şey yüklenmez ve gönderilmez. Doluysa sayfa açıldıktan sonra iz.js iner.
+  const OFIS = (G.analytics && G.analytics.ofis) || '';
+  G.sayilan = SAYILAN;
+  if (OFIS) window.addEventListener('load', () => G.whenActive(() => {
+    if (G.store.get(NOTRACK) || window.self !== window.top || !(/(^|\.)github\.io$/.test(location.hostname) || /^http:\/\/localhost[:/]/.test(OFIS))) return;   // yerel denemede yalnız yerel sunucuya
+    G.loadScript('iz.js').catch(() => { /* engellendiyse site aynen çalışır */ });
+  }));
+
   // ===================================================================== GERÇEK HIZ ÖLÇÜMÜ (RUM)
   // Ziyaretçinin gördüğü açılış süresi (LCP), tıklamalara tepki süresi (INP) ve giriş odasının ışıkları yanana
   // kadar geçen süre kaba aralıklara (kovalara) bölünür ve sayfa kapanırken sayaca kimliksiz olay olarak gider
@@ -655,7 +665,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-notrack]'); if (!b) return;
     if (G.store.get(NOTRACK)) G.store.set(NOTRACK, ''); else G.store.set(NOTRACK, '1');
-    notrackLabel(b);
+    document.querySelectorAll('[data-notrack]').forEach(notrackLabel);
   });
 
   // ===================================================================== ROTALAR, ZİYARETLER, ANLATIM
@@ -679,7 +689,7 @@
     const v = G.visited(); if (v.has(page)) return;
     v.add(page); store.setJson(VKEY, Array.from(v), true); emit('visited', page);
   };
-  // Öğren rotası: hangi dersleri okudun? { o: { ders: zaman }, son: ders }. Yalnız bu tarayıcıda durur, hiçbir yere gönderilmez.
+  // Öğren rotası: hangi dersleri okudun? { o: { ders: zaman }, son: ders }. Bu liste yalnız bu tarayıcıda durur.
   const OKUMA = 'garage-ders';
   G.okuma = () => { const v = store.json(OKUMA) || {}; return { o: v.o && typeof v.o === 'object' ? v.o : {}, son: v.son || null }; };
   G.okundu = function (id, evet) {

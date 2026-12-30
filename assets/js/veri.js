@@ -983,6 +983,7 @@
         return;
       }
       const b = e.target.closest('[data-lab], [data-ix]');
+      if (b) G.metrics.inc('garage_lab_runs_total', { lab: 'veri', deney: 'dizin' });
       if (b) modul().then((M) => M.lab.is(b)).catch(() => G.toast(T('SQLite yüklenemedi', 'SQLite failed to load'), 'zap'));
     });
     const sc = labEl.querySelector('.dlab-sc');

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arka Ofis</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div id="kepenk">
+  <div class="levha">
+    <h1>Arka Ofis</h1>
+    <p>Garajın yalnız sahibine açılan bölümü.</p>
+    <div id="kapi" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="ofis" inert>
+  <nav id="ray" aria-label="Bölümler"></nav>
+  <div id="sag">
+    <header id="ust">
+      <h1 id="baslik"></h1>
+      <div id="suzgec" aria-label="Süzgeçler"></div>
+      <div id="donem" role="group" aria-label="Dönem"></div>
+      <button type="button" id="araAc" class="arabtn"></button>
+      <button type="button" id="canliBtn" class="canlibtn"></button>
+    </header>
+    <main id="ekran" tabindex="-1"></main>
+  </div>
+</div>
+
+<aside id="cekmece" aria-label="Ziyaret ayrıntısı" hidden></aside>
+<div id="ipucu" role="tooltip" hidden></div>
+<dialog id="ara" aria-label="Ara"><input id="araGir" type="text" placeholder="Bölüm, il, sayfa, kurum ya da ziyaret numarası" autocomplete="off" spellcheck="false" aria-label="Ara"><div id="araSonuc" role="listbox"></div></dialog>
+<dialog id="onay" aria-labelledby="onayB"><form method="dialog"><h2 id="onayB"></h2><p id="onayM"></p><div id="onayE"></div><div class="onay-d"><button type="button" class="btn" id="onayV">Vazgeç</button><button value="evet" class="ana" id="onayT"></button></div></form></dialog>
+<div id="tost" role="status" aria-live="polite"></div>
+<noscript><p class="js-yok">Arka Ofis JavaScript ile çalışır.</p></noscript>
+
+<script src="harita.js" defer></script>
+<script src="panel.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Arka Ofis'e (panel/) ya da siteden ona giden kayda dokunan PR'larda çalışır:
+#   1) sunucu testleri (giriş kilidi, kayıt, uyarılar)  2) paketin Cloudflare'e gönderilmeye hazır olduğu
+#   3) gerçek site + Cloudflare'in çalışma ortamı + tarayıcı ile uçtan uca deneme (panel/deneme/tarayici.mjs).
+# Yayınlamaz: paneli Cloudflare, main dalına girince kendisi yayınlar (panel/KURULUM.md).
+name: Arka Ofis
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['panel/**', 'assets/js/iz.js', 'assets/js/site.js', 'gizlilik.html', 'scripts/build.mjs', '.github/workflows/ofis.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Sunucu testleri
+        working-directory: panel
+        run: node --test
+      - name: Siteyi, kaydı açık biçimde derle
+        run: |
+          sed -i "s|ofis: '[^']*'|ofis: 'http://localhost:8787'|" config.js
+          OG=0 node scripts/build.mjs
+      - name: Yerel sunucuyla uçtan uca dene
+        run: node panel/deneme/tarayici.mjs --resim "$RUNNER_TEMP/ofis/yerel"
+      - name: Cloudflare'in araçlarını indir (wrangler)
+        working-directory: panel
+        run: npm install --no-audit --no-fund
+      - name: Gönderilmeye hazır mı?
+        working-directory: panel
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/ofis/paket"
+      - name: Cloudflare'in çalışma ortamında uçtan uca dene
+        working-directory: panel
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          sed -i "s|https://emrec54.github.io|http://localhost:8788|" public/_headers   # panel, sayfa adlarını denenen siteden okusun
+          npx wrangler dev --port 8787 --test-scheduled --var SITE:http://localhost:8788 --var KURULUM_KODU:deneme-kodu > "$RUNNER_TEMP/ofis/wrangler.log" 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:8787/api/durum && break; sleep 1; done; echo
+          node deneme/tarayici.mjs --panel http://localhost:8787 --resim "$RUNNER_TEMP/ofis/cloudflare" || { tail -80 "$RUNNER_TEMP/ofis/wrangler.log"; exit 1; }
+          if grep -iE "uncaught|exception|\[ERROR\]" "$RUNNER_TEMP/ofis/wrangler.log"; then echo "::error::Çalışma ortamının günlüğünde hata var"; exit 1; fi
+      - name: Ekran görüntüleri ve günlük
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arka-ofis
+          path: ${{ runner.temp }}/ofis
+          retention-days: 14
+          if-no-files-found: ignore

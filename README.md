@@ -17,6 +17,7 @@ Kişisel site: https://emrec54.github.io — framework yok; düz HTML, CSS ve Ja
 - `icerik.json` **kişisel metinlerin hepsi**: hakkımda, garaj selamı, deneyim, eğitim, diller, takım çantası, CV — sayfalar, API ve terminal buradan beslenir
 - `config.js` ayarlar: bağlantılar, atölye saatleri, hava durumu, gün döngüsü, giscus, terminal komutları
 - `posts/` Seyir Defteri yazıları (nasıl yazı ekleneceği: `docs/yazi-ekleme.md`) · `admin/` yönetim paneli
+- `panel/` **Arka Ofis**: ziyaret kayıtlarını tutan ve yalnız sahibine gösteren panel (Cloudflare'de çalışır; `panel/KURULUM.md`)
 - `assets/` CSS, JS, fontlar, görseller · `sw.js` + `manifest.webmanifest` çevrimdışı çalışma
 - `assets/js/query.js` elle yazılmış SQL (GarageSQL, salt okunur T-SQL alt kümesi) ve mongosh ayrıştırıcıları; `eval` yok. Terminalin `sqlcmd`/`mongosh`'u, Veri Odası'nın MongoDB tarafı ve SQLite yüklenemezse SQL'in yedeği
 - `assets/js/veri-sqlite.js` + `assets/js/veri-isci.js` Veri Odası'nın SQLite tarafı: sayfa açılışında indirilmez, konsola ya da laboratuvara yönelince yüklenir; sorgular bir Web Worker'da çalışır (sayfa donmaz; 10 saniyeyi aşan sorgu işçi durdurularak kesilir). Sentetik erişim kaydı satır numarasından hesaplanır, her açılışta aynıdır
@@ -52,6 +53,13 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 
 - Ayarlar: `admin/config.yml`. Panel arama motorlarına kapalı (`robots.txt`).
 - Yazı dosyaları `posts/*.md`: en üstte başlık bölümü (title, date, summary, tags), altında metin. `posts/index.json` bunlardan üretilir. Elle yazmak için: `docs/yazi-ekleme.md`.
+
+## Arka Ofis (ziyaret kayıtları)
+`panel/` klasörü: siteye kim, nereden, hangi sayfadan geldi, ne kadar kaldı; canlı dünya, başvuru bağlantıları, hız ve hatalar, yayın düğmeleri, uyarılar. Siteyle değil, kendi Cloudflare hesabında ayrı bir adreste yayınlanır ve yalnız tanıtılmış cihazlar parmak iziyle girer. Kurulum adım adım: `panel/KURULUM.md`.
+
+- **Açma kapama:** `config.js` → `analytics.ofis`. Boşken site kayıt göndermez ve Gizlilik sayfası eski hâliyle yayınlanır; adres yazılınca kayıt başlar, Gizlilik sayfasının kayıtları anlatan metni görünür (`gizlilik.html` içindeki `ofis:yok` ve `ofis:var` bölümleri).
+- **Siteden ne gider:** `assets/js/iz.js`. IP adresi kaydedilmez, çerez yoktur, yazılan metin gönderilmez. Gizlilik sayfasındaki düğme sayacı da kaydı da kapatır.
+- **Denetim:** panele dokunan PR'larda `Arka Ofis` iş akışı (`.github/workflows/ofis.yml`) testleri ve gerçek tarayıcıyla uçtan uca denemeyi çalıştırır.
 
 ## Güvenlik, gizlilik, lisans
 - **İçerik güvenlik politikası (CSP):** yayında her sayfaya eklenir. Sayfa sadece kendi dosyalarını ve izinli birkaç hizmeti (GoatCounter, giscus, Open-Meteo, GitHub API) yükleyebilir; satır içi betikler parmak iziyle tek tek izinlidir. Yeni bir dış hizmet eklersen `scripts/build.mjs` → `CSP_BASE`'e ekle. Yalnız `veri-odasi.html` ve `csharp.html`'de `'wasm-unsafe-eval'` var: SQLite'ın ve .NET'in WebAssembly'si derlenebilsin diye (JavaScript `eval`'ine izin vermez).

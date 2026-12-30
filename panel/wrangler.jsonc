@@ -1,0 +1,26 @@
+// Arka Ofis'in Cloudflare ayarları. Burada gizli ya da kişisel bir şey yok; KURULUM_KODU ve isteğe bağlı öbür değerler
+// (GITHUB_JETON, TELEGRAM_JETON, RESEND_JETON, EPOSTA) Cloudflare'de "Variables and Secrets" bölümüne eklenir. Adım adım: panel/KURULUM.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "garaj-ofis",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,   // Cloudflare'de elle eklenen değişkenler yeni yayında silinmesin
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "KASA", "class_name": "Kasa" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kasa"] }],
+  "ratelimits": [
+    { "name": "KAYIT_SINIRI", "namespace_id": "5401", "simple": { "limit": 120, "period": 60 } },
+    { "name": "GIRIS_SINIRI", "namespace_id": "5402", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": {
+    "SITE": "https://emrec54.github.io",
+    "DEPO": "EmreC54/EmreC54.github.io",
+    "SAAT_DILIMI": "Europe/Istanbul"
+  },
+  // Cloudflare'in istek günlüğü kapalı: açık olsaydı ziyaretçilerin istek bilgileri orada birikirdi
+  "observability": { "enabled": false }
+}
