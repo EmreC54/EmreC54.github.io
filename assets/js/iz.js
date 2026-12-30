@@ -7,7 +7,7 @@
   const yeniK = () => { let s = ''; crypto.getRandomValues(new Uint8Array(16)).forEach((b) => { s += (b % 36).toString(36); }); return s; };
   const BEKLE = 12e4;   // bu kadar süre dokunulmayan sayfa okunmuyor sayılır
   let k = yeniK(), ilk = true, sn = 0, son = performance.now(), hareket = son, acik = document.visibilityState === 'visible', en = 0, sira = [], giden = '', kur = 0;
-  const kod = (/^[a-z0-9]{4,12}$/.exec(soru.get('b') || '') || [''])[0], oldu = new Set(), hatalar = new Set();
+  const oldu = new Set(), hatalar = new Set();
   const nereden = () => { const u = soru.get('utm_source'); if (u) return u.slice(0, 80); const m = /^(?:https?|android-app):\/\/([^/:]+)/.exec(document.referrer || ''); return m && m[1] !== location.hostname ? m[1] : ''; };
   const sure = () => { const n = performance.now(); if (acik) sn += Math.max(0, Math.min(n, hareket + BEKLE) - son); son = n; };
   const derinlik = () => { const d = document.documentElement; en = Math.max(en, Math.min(100, Math.round((scrollY + innerHeight) / Math.max(1, d.scrollHeight) * 100))); };
@@ -17,7 +17,7 @@
     sure(); derinlik(); if (G.sayilan) G.sayilan.forEach((m, t) => { if (!hatalar.has(t)) { hatalar.add(t); sira.push([Math.round(sn / 1e3), 'hata', m || t]); } });
     if (sayfa === 'yazi' && en >= 92 && sn > 2e4) olay('son', '');
     const v = G.vitals(), oda = window.__oda && window.__oda.lit, m = { k, y: yol, s: Math.round(sn / 1e3), o: en, l: Math.round(sayfa === 'giris' ? oda || 0 : v.lcp || 0), i: Math.round(v.inp || 0), c: cikis ? 1 : 0 };
-    if (ilk) Object.assign(m, { r: nereden(), b: kod, e: screen.width + '×' + screen.height, d: navigator.language || '', t: matchMedia('(prefers-color-scheme: light)').matches ? 'açık' : 'koyu', m: navigator.maxTouchPoints > 1 ? 1 : 0, n: navigator.webdriver ? 1 : 0 });
+    if (ilk) Object.assign(m, { r: nereden(), e: screen.width + '×' + screen.height, d: navigator.language || '', t: matchMedia('(prefers-color-scheme: light)').matches ? 'açık' : 'koyu', m: navigator.maxTouchPoints > 1 ? 1 : 0, n: navigator.webdriver ? 1 : 0 });
     const ozet = m.s + '|' + m.o + '|' + m.c; if (!sira.length && !ilk && ozet === giden) return; giden = ozet; if (sira.length) m.x = sira.splice(0, 12);
     const g = JSON.stringify(m); ilk = false;
     if (cikis && navigator.sendBeacon) navigator.sendBeacon(U, g); else fetch(U, { method: 'POST', body: g, mode: 'no-cors', credentials: 'omit', keepalive: true }).catch(() => { /* çevrimdışı ya da engellendi: site bundan etkilenmez */ });
@@ -39,6 +39,5 @@
   document.addEventListener('visibilitychange', () => { sure(); acik = document.visibilityState === 'visible'; if (acik) hareket = performance.now(); else yolla(1); });
   addEventListener('pagehide', () => { sure(); acik = false; yolla(1); });
   addEventListener('pageshow', (e) => { if (!e.persisted) return; k = yeniK(); ilk = true; sn = 0; en = 0; son = hareket = performance.now(); acik = true; giden = ''; oldu.clear(); yolla(0); });   // geri tuşuyla dönülen sayfa yeni bir açılıştır
-  if (kod) { soru.delete('b'); const q = soru.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); }   // adres paylaşılırsa kod başkasına gitmesin
   yolla(0); setTimeout(() => yolla(0), 6e3); setInterval(() => { if (acik) yolla(0); }, 15e3);
 })();

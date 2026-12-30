@@ -628,6 +628,10 @@
   // config.js → analytics.ofis boşsa hiçbir şey yüklenmez ve gönderilmez. Doluysa sayfa açıldıktan sonra iz.js iner.
   const OFIS = (G.analytics && G.analytics.ofis) || '';
   G.sayilan = SAYILAN;
+  if (OFIS && location.hash === '#beni-sayma') {   // paneldeki "Bu tarayıcı benim" düğmesi buraya getirir
+    G.store.set(NOTRACK, '1'); history.replaceState(history.state, '', location.pathname + location.search);
+    window.addEventListener('load', () => { if (G.toast) G.toast(G.t('Bu tarayıcıdaki ziyaretlerin artık sayılmıyor', 'Your visits in this browser are no longer counted')); });
+  }
   if (OFIS) window.addEventListener('load', () => G.whenActive(() => {
     if (G.store.get(NOTRACK) || window.self !== window.top || !(/(^|\.)github\.io$/.test(location.hostname) || /^http:\/\/localhost[:/]/.test(OFIS))) return;   // yerel denemede yalnız yerel sunucuya
     G.loadScript('iz.js').catch(() => { /* engellendiyse site aynen çalışır */ });

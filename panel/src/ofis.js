@@ -7,13 +7,14 @@ import { tani, ipKok } from './tani.js';
 import { b64, rastgele, ozet, esit, kayitDogrula, girisDogrula, meydanUret, meydanGecerli } from './gecis.js';
 import { vapidUret, it, ucUygun } from './itme.js';
 import { ILLER } from './iller.js';
-import { kaynakAdi, gelis, agBilgi, sehirAdi, disSehir, ulkeAdi, sureYaz } from '../public/ortak.js';
+import { kaynakAdi, gelis, agBilgi, agSakla, sehirAdi, disSehir, ulkeAdi, sureYaz, eskiYaz, birlestir } from '../public/ortak.js';
 
 const DK = 6e4, SA = 36e5, GUN = 864e5;
 const ARA = 30 * DK;              // bu kadar sessizlikten sonra gelen istek yeni ziyarettir
 const YAZIM_SINIRI = 60000;       // günde en çok bu kadar satır yazılır (ücretsiz sınır 100.000); gerisi panelin kendisine kalsın
 const OTURUM = 12 * SA, TAZE = 5 * DK;
-export const VARSAYILAN = { uyari: { cv: 1, bag: 1, hata: 1, site: 1, artis: 0, ozet: 0 }, kanal: { push: 0, telegram: 0, eposta: 0 }, sakla: 0, kendi: 1, bot: 1 };
+export const VARSAYILAN = { uyari: { cv: 1, hata: 1, site: 1, artis: 0, ozet: 0 }, kanal: { push: 0, telegram: 0, eposta: 0 }, bot: 1 };
+const SAKLA = 30;   // tek tek ziyaretler bu kadar gün durur, sonra yalnız kimliksiz toplamı kalır. Değişirse gizlilik.html de değişmeli
 
 const SEMA = `
 CREATE TABLE IF NOT EXISTS ayar(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
@@ -25,14 +26,13 @@ CREATE INDEX IF NOT EXISTS adim_z ON adim(z);
 CREATE UNIQUE INDEX IF NOT EXISTS adim_k ON adim(k);
 CREATE TABLE IF NOT EXISTS olay(id INTEGER PRIMARY KEY, a INTEGER NOT NULL, s INTEGER NOT NULL, tur TEXT NOT NULL, deger TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS olay_a ON olay(a);
-CREATE TABLE IF NOT EXISTS bag(kod TEXT PRIMARY KEY, ad TEXT NOT NULL, p TEXT NOT NULL, t INTEGER NOT NULL, ilk INTEGER) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS gunluk(g TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS hata(m TEXT PRIMARY KEY, son INTEGER NOT NULL, cozuldu INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS cihaz(id TEXT PRIMARY KEY, ad TEXT NOT NULL, anahtar TEXT NOT NULL, sayac INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, son INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS oturum(h TEXT PRIMARY KEY, cihaz TEXT NOT NULL, biter INTEGER NOT NULL, taze INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS kullanilan(m TEXT PRIMARY KEY, t INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS giris(id INTEGER PRIMARY KEY, t INTEGER NOT NULL, ok INTEGER NOT NULL, ne TEXT NOT NULL, cihaz TEXT NOT NULL, yer TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS abone(uc TEXT PRIMARY KEY, p256 TEXT NOT NULL, auth TEXT NOT NULL, ad TEXT NOT NULL, t INTEGER NOT NULL) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS ben(h TEXT PRIMARY KEY, t INTEGER NOT NULL) WITHOUT ROWID;
 `;
 
 const SATIR = `SELECT z.id AS id, json_array(z.id,z.t,z.son,z.cikis,z.uk,z.il,z.sehir,z.b,z.l,z.ag,z.ref,z.bag,z.cihaz,z.sis,z.tar,z.ekran,z.dil,z.tema,z.bot,z.ben,
@@ -48,7 +48,12 @@ export const yolu = (y) => { let p = typeof y === 'string' ? y.replace(/\/index(
 export class Ofis {
   constructor({ db, env, yayinla, dinleyen, kapat, arka, getir }) {
     this.db = db; this.env = env || {}; this.yayinla = yayinla || (() => {}); this.dinleyen = dinleyen || (() => 0); this.kapat = kapat || (() => {}); this.arka = arka || (() => {}); this.getir = getir || ((...a) => fetch(...a));
-    db.betik(SEMA); this.onbellek = new Map(); this.yazim = null;
+    db.betik(SEMA); this.onbellek = new Map(); this.yazim = null; this.yukselt();
+  }
+  yukselt() {   // 2: şirket adları, kişiye özel bağlantı kodları ve "bu benim cihazım" izleri kayıttan çıkarıldı
+    if (this.al('surum', 1) >= 2) return;
+    this.db.islem(() => { for (const { ag } of this.db.hepsi('SELECT DISTINCT ag FROM ziyaret')) { const y = agSakla(ag); if (y !== ag) this.db.calistir('UPDATE ziyaret SET ag=? WHERE ag=?', y, ag); } this.db.calistir("UPDATE ziyaret SET asn=NULL, bag='', ben=0"); this.db.betik('DROP TABLE IF EXISTS bag'); this.db.betik('DROP TABLE IF EXISTS ben'); this.db.calistir("DELETE FROM ayar WHERE k='benTuz'"); });
+    this.koy('surum', 2);
   }
   site() { return String(this.env.SITE || '').replace(/\/+$/, ''); }
 
@@ -68,21 +73,19 @@ export class Ofis {
   async topla({ g, ua, ip, cf }) {
     const n = Date.now(); if (!g || typeof g !== 'object') return 'biçim';
     const k = uy(g.k, /^[a-z0-9]{10,24}$/), p = yolu(g.y); if (!k || !p) return 'biçim'; if (this.doldu(n)) return 'sınır';
-    const kok = ipKok(ip), t = tani(ua, !!g.m, !!g.n), iz = onalti((await ozet(this.tuz(n) + '|' + kok + '|' + ua)).slice(0, 12)), benH = onalti((await ozet(this.gizli('benTuz') + '|' + kok + '|' + ua)).slice(0, 16));
-    const olan = []; let z, yeniSayfa = false, yeniZiyaret = false, bag = null, yazilan = 2, gec = false;   // gec: çıkış haberinden sonra ulaşan eski mesaj, kişiyi yeniden içeride göstermesin
+    const kok = ipKok(ip), t = tani(ua, !!g.m, !!g.n), iz = onalti((await ozet(this.tuz(n) + '|' + kok + '|' + ua)).slice(0, 12));
+    const olan = []; let z, yeniSayfa = false, yeniZiyaret = false, yazilan = 2, gec = false;   // gec: çıkış haberinden sonra ulaşan eski mesaj, kişiyi yeniden içeride göstermesin
     this.db.islem(() => {   // buradan sonra bekleme yok: iki istek birbirinin arasına giremez
       let a = this.db.hepsi('SELECT id,z,d,o,inp FROM adim WHERE k=?', k)[0];
-      if (a) { z = this.db.hepsi('SELECT id,t,bag,bot,ben,uk,il,sehir,ag,ref,tar,cikis FROM ziyaret WHERE id=?', a.z)[0]; gec = !g.c && z.cikis > 0 && say(g.s, 86400) <= a.d; }
+      if (a) { z = this.db.hepsi('SELECT id,t,bot,uk,il,sehir,ag,ref,tar,cikis FROM ziyaret WHERE id=?', a.z)[0]; gec = !g.c && z.cikis > 0 && say(g.s, 86400) <= a.d; }
       else {
-        z = this.db.hepsi('SELECT id,t,bag,bot,ben,uk,il,sehir,ag,ref,tar FROM ziyaret WHERE iz=? AND son>? ORDER BY son DESC LIMIT 1', iz, n - ARA)[0];
-        const kod = uy(g.b, /^[a-z0-9]{4,12}$/), bg = kod ? this.db.hepsi('SELECT kod,ad,ilk FROM bag WHERE kod=?', kod)[0] : null;
+        z = this.db.hepsi('SELECT id,t,bot,uk,il,sehir,ag,ref,tar FROM ziyaret WHERE iz=? AND son>? ORDER BY son DESC LIMIT 1', iz, n - ARA)[0];
         if (!z) {
           const c = cf || {}, tr = c.country === 'TR', il = tr ? uy(String(c.regionCode || '').padStart(2, '0'), /^\d{2}$/) : '';
           const ref = uy(String(g.r || '').toLowerCase().replace(/^www\./, ''), /^[a-z0-9._-]{1,80}$/);
-          const y = { t: n, son: n, iz, uk: uy(c.country, /^[A-Z0-9]{2}$/), il: ILLER[il] ? il : '', sehir: temiz(c.city, 60), b: Math.round((+c.latitude || 0) * 10) / 10, l: Math.round((+c.longitude || 0) * 10) / 10, asn: say(c.asn, 4294967295), ag: temiz(c.asOrganization, 90), ref, bag: bg ? bg.kod : '', cihaz: t.cihaz, sis: t.sis, tar: t.tar, ekran: uy(g.e, /^\d{2,5}×\d{2,5}$/), dil: uy(String(g.d || '').slice(0, 2).toLowerCase(), /^[a-z]{2}$/), tema: g.t === 'açık' ? 'açık' : 'koyu', bot: t.bot, ben: this.db.hepsi('SELECT 1 AS v FROM ben WHERE h=? AND t>?', benH, n - 60 * GUN).length ? 1 : 0 };
+          const y = { t: n, son: n, iz, uk: uy(c.country, /^[A-Z0-9]{2}$/), il: ILLER[il] ? il : '', sehir: temiz(c.city, 60), b: Math.round((+c.latitude || 0) * 10) / 10, l: Math.round((+c.longitude || 0) * 10) / 10, ag: agSakla(temiz(c.asOrganization, 90)), ref, bag: '', cihaz: t.cihaz, sis: t.sis, tar: t.tar, ekran: uy(g.e, /^\d{2,5}×\d{2,5}$/), dil: uy(String(g.d || '').slice(0, 2).toLowerCase(), /^[a-z]{2}$/), tema: g.t === 'açık' ? 'açık' : 'koyu', bot: t.bot, ben: 0 };
           const s = Object.keys(y); z = { ...y, id: this.db.calistir('INSERT INTO ziyaret(' + s + ') VALUES(' + s.map(() => '?') + ')', ...Object.values(y)) }; yeniZiyaret = true; yazilan += 2;
-        } else if (bg && !z.bag) { this.db.calistir('UPDATE ziyaret SET bag=? WHERE id=?', bg.kod, z.id); z.bag = bg.kod; }
-        if (bg && !z.bot && !z.ben) { bag = bg; if (!bg.ilk) this.db.calistir('UPDATE bag SET ilk=? WHERE kod=?', n, bg.kod); }
+        }
         if (this.db.hepsi('SELECT count(*) AS n FROM adim WHERE z=?', z.id)[0].n >= 200) { z = null; return; }
         a = { id: this.db.calistir('INSERT INTO adim(z,k,p,s) VALUES(?,?,?,?)', z.id, k, p, Math.max(0, Math.round((n - z.t) / 1e3))), d: 0, o: 0, inp: 0 }; yeniSayfa = true; yazilan += 3;
       }
@@ -96,7 +99,7 @@ export class Ofis {
     });
     this.doldu(n, yazilan); if (!z) return 'çok sayfa';
     if (this.dinleyen()) this.yayinla('{"tip":"z","z":[' + this.satirlar('WHERE z.id=?', z.id) + ']}');
-    if (!z.bot && !z.ben) this.arka(this.uyarilar(z, { p, yeniSayfa, bag, olan, n }));
+    if (!z.bot) this.arka(this.uyarilar(z, { p, yeniSayfa, olan, n }));
     return 'tamam';
   }
   satirlar(kosul, ...b) { return this.db.hepsi(SATIR + kosul, ...b).map((r) => r.j).join(','); }
@@ -105,10 +108,9 @@ export class Ofis {
 
   // ---------------------------------------------------------------- uyarılar
   yer(z) { return (z.uk === 'TR' ? sehirAdi(z.sehir, z.il, ILLER) : disSehir(z.sehir)) || ulkeAdi(z.uk); }
-  async uyarilar(z, { p, yeniSayfa, bag, olan, n }) {
+  async uyarilar(z, { p, yeniSayfa, olan, n }) {
     const u = this.tercih().uyari, ag = agBilgi(z.ag), y = this.yer(z), ulke = ulkeAdi(z.uk), kim = y + (z.uk === 'TR' || y === ulke ? '' : ', ' + ulke) + ' · ' + ag.ad;
-    if (bag && !bag.ilk && u.bag) await this.bildir('Başvuru bağlantın açıldı', bag.ad + '\n' + kim, '#baglantilar');
-    else if (yeniSayfa && p === '/cv.html' && u.cv && this.db.hepsi("SELECT count(*) AS n FROM adim WHERE z=? AND p='/cv.html'", z.id)[0].n === 1) await this.bildir('CV’n açıldı', kim + '\n' + gelis(kaynakAdi(z.ref, z.tar)), '#ziyaretler');
+    if (yeniSayfa && p === '/cv.html' && u.cv && this.db.hepsi("SELECT count(*) AS n FROM adim WHERE z=? AND p='/cv.html'", z.id)[0].n === 1) await this.bildir('CV’n açıldı', kim + '\n' + gelis(kaynakAdi(z.ref, z.tar)), '#ziyaretler');
     for (const [tur, m] of olan) {
       if (tur !== 'hata' || !m) continue; const h = this.db.hepsi('SELECT son,cozuldu FROM hata WHERE m=?', m)[0];
       this.db.calistir('INSERT INTO hata(m,son) VALUES(?,?) ON CONFLICT(m) DO UPDATE SET son=excluded.son, cozuldu=0', m, n);
@@ -137,12 +139,13 @@ export class Ofis {
   async zaman(simdi) {
     const n = simdi || Date.now(), y = this.yerel(n), t = this.tercih(), ilk = y.dk < 15;
     if (t.uyari.site) await this.siteBak(n);
-    if (ilk && t.uyari.artis) { const s = this.db.hepsi('SELECT count(*) AS n FROM ziyaret WHERE t>? AND bot=0 AND ben=0', n - SA)[0].n, o = this.db.hepsi('SELECT count(*) AS n FROM ziyaret WHERE t>? AND t<=? AND bot=0 AND ben=0', n - 14 * GUN, n - SA)[0].n / (14 * 24); if (s >= 12 && s > 3 * o && n - (this.al('artis') || 0) > 6 * SA) { this.koy('artis', n); await this.bildir('Ziyaret birden arttı', 'Son bir saatte ' + s + ' ziyaret geldi. Alışılmış ortalama saatte ' + o.toFixed(1).replace('.', ',') + '.', '#canli'); } }
+    if (ilk && t.uyari.artis) { const s = this.db.hepsi('SELECT count(*) AS n FROM ziyaret WHERE t>? AND bot=0', n - SA)[0].n, o = this.db.hepsi('SELECT count(*) AS n FROM ziyaret WHERE t>? AND t<=? AND bot=0', n - 14 * GUN, n - SA)[0].n / (14 * 24); if (s >= 12 && s > 3 * o && n - (this.al('artis') || 0) > 6 * SA) { this.koy('artis', n); await this.bildir('Ziyaret birden arttı', 'Son bir saatte ' + s + ' ziyaret geldi. Alışılmış ortalama saatte ' + o.toFixed(1).replace('.', ',') + '.', '#canli'); } }
     if (ilk && y.saat === 21 && t.uyari.ozet && this.al('ozet') !== y.gun) { this.koy('ozet', y.gun); const m = this.gunOzeti(n, y); await this.bildir('Bugünün özeti', m, '#genel'); }
-    if (ilk && y.saat === 4) this.bakim(n, t);
+    if (ilk && y.saat === 4) this.bakim(n);
+    this.eskit(n, y);
   }
   gunOzeti(n, y) {
-    const b = n - (y.saat * SA + y.dk * DK) - (n % DK), l = this.db.hepsi('SELECT z.id,z.ref,z.tar,(SELECT count(*) FROM adim a WHERE a.z=z.id) AS a,(SELECT sum(d) FROM adim a WHERE a.z=z.id) AS d,(SELECT count(*) FROM adim a WHERE a.z=z.id AND a.p=\'/cv.html\') AS c FROM ziyaret z WHERE z.t>=? AND z.bot=0 AND z.ben=0', b);
+    const b = n - (y.saat * SA + y.dk * DK) - (n % DK), l = this.db.hepsi('SELECT z.id,z.ref,z.tar,(SELECT count(*) FROM adim a WHERE a.z=z.id) AS a,(SELECT sum(d) FROM adim a WHERE a.z=z.id) AS d,(SELECT count(*) FROM adim a WHERE a.z=z.id AND a.p=\'/cv.html\') AS c FROM ziyaret z WHERE z.t>=? AND z.bot=0', b);
     if (!l.length) return 'Bugün ziyaret olmadı.'; const k = {}; for (const z of l) { const a = kaynakAdi(z.ref, z.tar); k[a] = (k[a] || 0) + 1; } const en = Object.entries(k).sort((a, c) => c[1] - a[1])[0];
     return l.length + ' ziyaret, ' + l.reduce((s, z) => s + z.a, 0) + ' sayfa. Ortalama süre ' + sureYaz(l.reduce((s, z) => s + (z.d || 0), 0) / l.length) + '.\nCV’ye bakan: ' + l.filter((z) => z.c).length + '. En çok gelinen yer: ' + en[0] + ' (' + en[1] + ').';
   }
@@ -152,11 +155,17 @@ export class Ofis {
     if (h && kac === 2) await this.bildir('Site açılmıyor', this.site() + ' iki denemedir açılmıyor (' + h + ').', '#yayin'); if (!h && s.kac >= 2) await this.bildir('Site yeniden açıldı', 'Yaklaşık ' + (s.kac * 15) + ' dakika kapalı kaldı.', '#yayin');
     if (kac !== s.kac) this.koy('siteDurum', { ok: h ? 0 : 1, kac, t: n });
   }
-  bakim(n, t) {
-    this.tuz(n); this.db.calistir('DELETE FROM oturum WHERE biter<?', n); this.db.calistir('DELETE FROM kullanilan WHERE t<?', n - GUN); this.db.calistir('DELETE FROM giris WHERE id<=(SELECT max(id)-300 FROM giris)'); this.db.calistir('DELETE FROM ben WHERE t<?', n - 60 * GUN);
-    if (t.sakla > 0) this.sil('t<?', n - t.sakla * GUN);
+  eskit(n, y) {   // günde bir: 30 günü dolan günler toplanır ve ziyaretler silinir (ikisi tek işlemde)
+    if (this.al('eskidi') === y.gun) return; const b = n - (y.saat * SA + y.dk * DK) - (n % DK) - (SAKLA - 1) * GUN, gun = {};
+    for (const r of JSON.parse('[' + this.satirlar('WHERE z.t<? AND z.bot=0 ORDER BY z.id', b) + ']')) if (r[20].length) (gun[this.yerel(r[1]).gun] ||= []).push({ yol: r[20].map((a) => a[0]), sure: r[20].reduce((s, a) => s + a[2], 0), ders: r[20].some((a) => a[6].some((e) => e[1] === 'ders' || e[1] === 'lab')), kaynak: kaynakAdi(r[10], r[14]), yer: r[5] ? 'TR-' + r[5] : r[4], cihaz: r[12] });
+    this.db.islem(() => { for (const [g, o] of Object.entries(gun).flatMap(([g, l]) => eskiYaz(g, l))) { const e = this.db.hepsi('SELECT v FROM gunluk WHERE g=?', g)[0]; this.db.calistir('INSERT INTO gunluk(g,v) VALUES(?,?) ON CONFLICT(g) DO UPDATE SET v=excluded.v', g, JSON.stringify(e ? Object.fromEntries(Object.entries(birlestir([JSON.parse(e.v), o])).filter(([k]) => k in o)) : o)); } this.silIc('t<?', b); this.db.calistir('DELETE FROM hata WHERE son<?', b); });
+    this.koy('eskidi', y.gun);
   }
-  sil(kosul, ...b) { this.db.islem(() => { const s = 'SELECT id FROM ziyaret WHERE ' + kosul; this.db.calistir('DELETE FROM olay WHERE a IN (SELECT id FROM adim WHERE z IN (' + s + '))', ...b); this.db.calistir('DELETE FROM adim WHERE z IN (' + s + ')', ...b); this.db.calistir('DELETE FROM ziyaret WHERE ' + kosul, ...b); }); }
+  bakim(n) {
+    this.tuz(n); this.db.calistir('DELETE FROM oturum WHERE biter<?', n); this.db.calistir('DELETE FROM kullanilan WHERE t<?', n - GUN); this.db.calistir('DELETE FROM giris WHERE id<=(SELECT max(id)-300 FROM giris)');
+  }
+  sil(kosul, ...b) { this.db.islem(() => this.silIc(kosul, ...b)); }
+  silIc(kosul, ...b) { const s = 'SELECT id FROM ziyaret WHERE ' + kosul; this.db.calistir('DELETE FROM olay WHERE a IN (SELECT id FROM adim WHERE z IN (' + s + '))', ...b); this.db.calistir('DELETE FROM adim WHERE z IN (' + s + ')', ...b); this.db.calistir('DELETE FROM ziyaret WHERE ' + kosul, ...b); }
 
   // ---------------------------------------------------------------- giriş
   async oturum(cerez) { const m = /(?:^|;\s*)__Host-ofis=([\w-]{43})(?:;|$)/.exec(cerez || ''); if (!m) return null; const h = onalti(await ozet(m[1])), o = this.db.hepsi('SELECT h,cihaz,biter,taze FROM oturum WHERE h=?', h)[0]; return o && o.biter > Date.now() ? o : null; }
@@ -174,13 +183,13 @@ export class Ofis {
     const y = i.yol, yaz = i.yontem === 'POST'; if (yaz && i.kaynak !== i.kok) return hata('Bu istek panelin kendisinden gelmedi.', 403); let g = {}; if (yaz) { try { g = JSON.parse(i.govde || '{}'); } catch (e) { return hata('Biçim yanlış.'); } if (!g || typeof g !== 'object') return hata('Biçim yanlış.'); }
     const alan = new URL(i.kok).hostname, dog = { alan, kok: i.kok, meydan: (m) => this.meydan(m) }, ot = await this.oturum(i.cerez), cihazN = () => this.db.hepsi('SELECT count(*) AS n FROM cihaz')[0].n;
 
-    if (y === 'durum') { const kurulu = cihazN() > 0, kh = this.env.KURULUM_KODU ? onalti(await ozet(this.env.KURULUM_KODU)) : ''; if (ot) this.arka(this.benim(i)); return c({ girdi: !!ot, kurulu, kod: this.kodAcik(kh), kodYok: !this.env.KURULUM_KODU, kisa: !!this.env.KURULUM_KODU && String(this.env.KURULUM_KODU).length < 8 }); }
+    if (y === 'durum') { const kurulu = cihazN() > 0, kh = this.env.KURULUM_KODU ? onalti(await ozet(this.env.KURULUM_KODU)) : ''; return c({ girdi: !!ot, kurulu, kod: this.kodAcik(kh), kodYok: !this.env.KURULUM_KODU, kisa: !!this.env.KURULUM_KODU && String(this.env.KURULUM_KODU).length < 8 }); }
     if (yaz && y === 'giris/basla') return c({ challenge: await meydanUret(this.gizli('mac')), rpId: alan });
     if (yaz && y === 'giris/bitir') {
       const k = this.db.hepsi('SELECT id,anahtar,sayac FROM cihaz WHERE id=?', uy(g.id, /^[\w-]{10,700}$/))[0];
       try { if (!k) throw new Error('tanınmayan cihaz'); const s = await girisDogrula(g, { ...dog, jwk: JSON.parse(k.anahtar), sayac: k.sayac }); this.db.calistir('UPDATE cihaz SET sayac=?, son=? WHERE id=?', s, Date.now(), k.id); }
       catch (e) { this.deneme(0, k ? 'doğrulanamadı' : 'tanınmayan cihaz', i); return hata(k ? 'Doğrulama tutmadı. Yeniden dene.' : 'Bu cihaz tanınmıyor.', 401); }
-      if (ot) this.db.calistir('DELETE FROM oturum WHERE h=?', ot.h); this.deneme(1, 'girdi', i); await this.benim(i); return c({ tamam: 1 }, 200, { 'Set-Cookie': await this.oturumAc(k.id) });
+      if (ot) this.db.calistir('DELETE FROM oturum WHERE h=?', ot.h); this.deneme(1, 'girdi', i); return c({ tamam: 1 }, 200, { 'Set-Cookie': await this.oturumAc(k.id) });
     }
     if (yaz && (y === 'cihaz/basla' || y === 'cihaz/bitir')) {   // yeni cihaz: ya kurulum koduyla ya da az önce parmak iziyle girmiş oturumla
       const kodla = !ot && await this.kodDogru(g.kod); if (!kodla && !ot) { if (this.db.hepsi("SELECT count(*) AS n FROM giris WHERE ok=0 AND ne='yanlış kod' AND t>?", Date.now() - SA)[0].n >= 8) return hata('Çok fazla deneme oldu. Bir saat sonra yeniden dene.', 429); this.deneme(0, 'yanlış kod', i); return hata('Kod doğru değil ya da daha önce kullanılmış.', 401); } if (ot && ot.taze < Date.now()) return hata('tazele', 401);
@@ -188,23 +197,21 @@ export class Ofis {
       let k; try { k = await kayitDogrula(g, dog); } catch (e) { this.deneme(0, 'doğrulanamadı', i); return hata('Cihaz tanıtılamadı. Yeniden dene.', 401); }
       if (this.db.hepsi('SELECT 1 AS v FROM cihaz WHERE id=?', k.id).length) return hata('Bu cihaz zaten tanıtılmış.');
       const t = tani(i.ua), n = Date.now(); this.db.calistir('INSERT INTO cihaz(id,ad,anahtar,sayac,t,son) VALUES(?,?,?,?,?,?)', k.id, temiz(g.ad, 40) || t.cihaz + ' (' + t.sis + ')', JSON.stringify(k.jwk), k.sayac, n, n);
-      if (kodla) this.koy('sonKod', onalti(await ozet(this.env.KURULUM_KODU))); this.deneme(1, 'cihaz tanıtıldı', i); if (ot) return c({ tamam: 1 }); await this.benim(i); return c({ tamam: 1 }, 200, { 'Set-Cookie': await this.oturumAc(k.id) });
+      if (kodla) this.koy('sonKod', onalti(await ozet(this.env.KURULUM_KODU))); this.deneme(1, 'cihaz tanıtıldı', i); if (ot) return c({ tamam: 1 }); return c({ tamam: 1 }, 200, { 'Set-Cookie': await this.oturumAc(k.id) });
     }
     if (!ot) return hata('giris', 401);
 
     // ---- buradan sonrası yalnız içeride
     const taze = () => ot.taze > Date.now();
     if (y === 'veri') return c(this.veri({ den: say(i.sorgu.den, 1e15), kadar: say(i.sorgu.kadar, 1e15), sonra: say(i.sorgu.sonra, 1e12), adet: say(i.sorgu.adet, 1000) }));
-    if (y === 'ayar' && !yaz) return c({ tercih: this.tercih(), bag: this.db.hepsi('SELECT kod,ad,p,t FROM bag ORDER BY t DESC'), cozuldu: this.db.hepsi('SELECT m FROM hata WHERE cozuldu=1').map((x) => x.m), var: { github: !!this.env.GITHUB_JETON, telegram: !!this.env.TELEGRAM_JETON, sohbet: !!this.al('sohbet'), eposta: !!(this.env.RESEND_JETON && this.env.EPOSTA) }, site: this.site(), depo: this.env.DEPO || '', durum: this.al('siteDurum', null) });
-    if (y === 'ayar') { const t = this.tercih(), y2 = { ...t, uyari: { ...t.uyari }, kanal: { ...t.kanal } }; for (const k of Object.keys(VARSAYILAN.uyari)) if (g.uyari && k in g.uyari) y2.uyari[k] = g.uyari[k] ? 1 : 0; for (const k of Object.keys(VARSAYILAN.kanal)) if (g.kanal && k in g.kanal) y2.kanal[k] = g.kanal[k] ? 1 : 0; if ('kendi' in g) y2.kendi = g.kendi ? 1 : 0; if ('bot' in g) y2.bot = g.bot ? 1 : 0; if ([0, 30, 90, 365].includes(g.sakla)) { if (g.sakla && !taze()) return hata('tazele', 401); y2.sakla = g.sakla; } this.koy('tercih', y2); return c({ tercih: y2 }); }
-    if (yaz && y === 'baglanti') { const ad = temiz(g.ad, 60), p = yolu(g.p); if (!ad || !p) return hata('Ad ve sayfa gerekli.'); if (this.db.hepsi('SELECT count(*) AS n FROM bag')[0].n >= 500) return hata('En çok 500 bağlantı olabilir.'); const h = 'abcdefghjkmnpqrstuvwxyz23456789'; let kod; do { kod = [...rastgele(5)].map((x) => h[x % h.length]).join(''); } while (this.db.hepsi('SELECT 1 AS v FROM bag WHERE kod=?', kod).length); const b = { kod, ad, p, t: Date.now() }; this.db.calistir('INSERT INTO bag(kod,ad,p,t) VALUES(?,?,?,?)', kod, ad, p, b.t); return c({ bag: b }); }
-    if (yaz && y === 'baglanti/sil') { this.db.calistir('DELETE FROM bag WHERE kod=?', uy(g.kod, /^[a-z0-9]{4,12}$/)); return c({ tamam: 1 }); }
+    if (y === 'ayar' && !yaz) return c({ tercih: this.tercih(), toplam: this.db.hepsi('SELECT g,v FROM gunluk ORDER BY g').map((x) => [x.g, JSON.parse(x.v)]), cozuldu: this.db.hepsi('SELECT m FROM hata WHERE cozuldu=1').map((x) => x.m), var: { github: !!this.env.GITHUB_JETON, telegram: !!this.env.TELEGRAM_JETON, sohbet: !!this.al('sohbet'), eposta: !!(this.env.RESEND_JETON && this.env.EPOSTA) }, site: this.site(), depo: this.env.DEPO || '', durum: this.al('siteDurum', null) });
+    if (y === 'ayar') { const t = this.tercih(), y2 = { ...t, uyari: { ...t.uyari }, kanal: { ...t.kanal } }; for (const k of Object.keys(VARSAYILAN.uyari)) if (g.uyari && k in g.uyari) y2.uyari[k] = g.uyari[k] ? 1 : 0; for (const k of Object.keys(VARSAYILAN.kanal)) if (g.kanal && k in g.kanal) y2.kanal[k] = g.kanal[k] ? 1 : 0; if ('bot' in g) y2.bot = g.bot ? 1 : 0; this.koy('tercih', y2); return c({ tercih: y2 }); }
     if (yaz && y === 'hata') { const m = temiz(g.m, 140); if (!m) return hata('Hata adı gerekli.'); this.db.calistir('INSERT INTO hata(m,son,cozuldu) VALUES(?,?,?) ON CONFLICT(m) DO UPDATE SET cozuldu=excluded.cozuldu', m, Date.now(), g.cozuldu ? 1 : 0); return c({ tamam: 1 }); }
     if (y === 'guvenlik') return c({ cihazlar: this.db.hepsi('SELECT id,ad,t,son FROM cihaz ORDER BY t').map((x) => ({ ...x, bu: x.id === ot.cihaz })), oturum: this.db.hepsi('SELECT count(*) AS n FROM oturum WHERE biter>?', Date.now())[0].n, denemeler: this.db.hepsi('SELECT t,ok,ne,cihaz,yer FROM giris ORDER BY id DESC LIMIT 12'), biter: ot.biter });
     if (yaz && y === 'cihaz/sil') { if (!taze()) return hata('tazele', 401); if (cihazN() < 2) return hata('Son cihazı kaldıramazsın, yoksa sen de giremezsin.'); this.db.calistir('DELETE FROM cihaz WHERE id=?', String(g.id || '')); this.db.calistir('DELETE FROM oturum WHERE cihaz=? AND h<>?', String(g.id || ''), ot.h); return c({ tamam: 1 }); }
     if (yaz && y === 'cikis') { this.db.calistir(g.hepsi ? 'DELETE FROM oturum' : 'DELETE FROM oturum WHERE h=?', ...(g.hepsi ? [] : [ot.h])); this.kapat(g.hepsi ? '' : ot.h); return c({ tamam: 1 }, 200, { 'Set-Cookie': '__Host-ofis=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0' }); }
     if (yaz && y === 'ziyaret/sil') { if (!taze()) return hata('tazele', 401); const id = say(g.id, 1e12); if (!id) return hata('Hangi ziyaret?'); this.sil('id=?', id); return c({ tamam: 1 }); }
-    if (yaz && y === 'sil') { if (!taze()) return hata('tazele', 401); if (g.hepsi !== 'evet') return hata('Onay gerekli.'); this.sil('1=1'); this.db.calistir('DELETE FROM hata'); return c({ tamam: 1 }); }
+    if (yaz && y === 'sil') { if (!taze()) return hata('tazele', 401); if (g.hepsi !== 'evet') return hata('Onay gerekli.'); this.sil('1=1'); this.db.calistir('DELETE FROM hata'); this.db.calistir('DELETE FROM gunluk'); return c({ tamam: 1 }); }
     if (y === 'push/anahtar') return c({ anahtar: (await this.vapid()).acik });
     if (yaz && y === 'push/abone') { const a = g.abone || {}, k = a.keys || {}; if (!ucUygun(a.endpoint) || !uy(k.p256dh, /^[\w-]{80,90}$/) || !uy(k.auth, /^[\w-]{20,26}$/)) return hata('Bu tarayıcının bildirim adresi tanınmadı.'); const t = tani(i.ua); this.db.calistir('INSERT INTO abone(uc,p256,auth,ad,t) VALUES(?,?,?,?,?) ON CONFLICT(uc) DO UPDATE SET p256=excluded.p256, auth=excluded.auth', a.endpoint, k.p256dh, k.auth, t.tar + ', ' + t.sis, Date.now()); const tr = this.tercih(); tr.kanal.push = 1; this.koy('tercih', tr); return c({ tercih: tr }); }
     if (yaz && y === 'push/birak') { this.db.calistir('DELETE FROM abone WHERE uc=?', String(g.uc || '')); const tr = this.tercih(); if (!this.db.hepsi('SELECT 1 AS v FROM abone LIMIT 1').length) { tr.kanal.push = 0; this.koy('tercih', tr); } return c({ tercih: tr }); }
@@ -213,7 +220,6 @@ export class Ofis {
     if (yaz && y === 'yayin') return this.calistir(g, c, hata, taze);
     return hata('Böyle bir adres yok.', 404);
   }
-  async benim(i) { const h = onalti((await ozet(this.gizli('benTuz') + '|' + ipKok(i.ip) + '|' + i.ua)).slice(0, 16)), n = Date.now(), o = this.db.hepsi('SELECT t FROM ben WHERE h=?', h)[0]; if (!o || n - o.t > GUN) this.db.calistir('INSERT INTO ben(h,t) VALUES(?,?) ON CONFLICT(h) DO UPDATE SET t=excluded.t', h, n); }   // paneli açtığın cihaz: sitedeki ziyaretleri sayılmasın
 
   // GitHub'daki işleri başlatır. Anahtar (yalnız bu depo, yalnız Actions izni) Cloudflare'de gizli değişken; panele hiç gönderilmez
   async calistir(g, c, hata, taze) {
