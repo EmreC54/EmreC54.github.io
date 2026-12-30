@@ -25,6 +25,7 @@ Cloudflare ekranlarındaki adlar zaman zaman değişiyor. Bir düğmenin adı bu
 | Builds for non-production branches ya da Preview branches | kapalı |
 
 4. **Deploy** (ya da **Save and Deploy**). Bitince Cloudflare sana `https://garaj-ofis.….workers.dev` biçiminde bir adres verir.
+5. Adresin ortasındaki hesap adını beğenmezsen şimdi değiştir: **Workers & Pages** → **Your subdomain** → **Change**. Parmak izi kaydı adrese bağlıdır; adres sonradan değişirse cihazlarını yeniden tanıtman gerekir.
 
 Bundan sonra `main` dalına giren her değişiklikte panel kendiliğinden yeniden yayınlanır. Yalnız panel değişince yayınlansın istersen: **Settings** → **Build** → **Build watch paths** → `panel/*`.
 
@@ -38,7 +39,7 @@ Kodu kimseyle paylaşma, depoya da yazma. Kod yalnız bir cihazı tanıtmaya yar
 
 ## 4. Kapıyı aç
 
-1. `https://garaj-ofis.….workers.dev` adresini aç, kurulum kodunu yaz, **Bu cihazı tanıt**'a bas.
+1. `https://garaj-ofis.….workers.dev` adresini aç, kurulum kodunu yaz, **Bu cihazı tanıt**'a bas. Adres gizli değildir (sitenin kodunda da görünür); kapıyı adres değil, tanıttığın cihaz açar.
 2. Windows Hello (parmak izi, yüz ya da PIN) sorar. Onaylayınca kepenk açılır ve o cihaz kapının anahtarı olur.
 3. Telefonunu da ekle: **Güvenlik ve gizlilik** → **Cihaz ekle** → açılan pencerede "telefon veya tablet" seçeneği. Bilgisayarını değiştirirsen telefonunla girebilirsin.
 
