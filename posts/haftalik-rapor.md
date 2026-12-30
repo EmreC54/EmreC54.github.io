@@ -48,6 +48,8 @@ Rapor açılış hızını da gösteriyor: ziyaretlerin dörtte üçünün altı
 
 Beş ölçümle bir hafta “site iki kat hızlandı”, öbür hafta “yavaşladı” yazabilirdim, oysa sayfa aynı sayfa. Onun için raporda 20 ölçümün altında hız sayısı yok; yerinde “az veri” yazıyor.
 
+> [!NOT] Sonradan ziyaretçi ölçümünü siteden tamamen kaldırdım. Rapor artık yalnız GitHub’ın kayıtlarından çıkıyor ve hız göstermiyor; deney yerinde duruyor.
+
 ## Dersler sıraya girdi, slayt oldu
 
 Sitede artık 32 kısa ders var, ama altı ayrı sayfaya dağılmış hâldeler. [Öğren](ogren.html) sayfası onları bir isteğin yolunu izleyen sekiz durağa diziyor: HTTP’nin kuralları, veritabanı, önbellek, dayanıklılık, kuyruk, ölçmek, sayfa hızı, yayında tutmak. Okudum dediğin dersler yalnız senin tarayıcında duruyor; üyelik yok, sayfa yine de kaldığın yeri biliyor.

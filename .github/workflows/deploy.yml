@@ -1,5 +1,5 @@
 # Her push'ta siteyi kontrol eder ve GitHub Pages'e yayınlar. Her sabah bir kez de kendiliğinden
-# yayınlar: "son çalışmalar" (GitHub) ve gerçek hız özeti (GoatCounter) taze kalsın.
+# yayınlar: "son çalışmalar" (GitHub) ve hava tahmini (Open-Meteo) taze kalsın.
 # Ayarlar → Pages → "Build and deployment" → Source: GitHub Actions seçili olmalı.
 name: Yayınla
 
@@ -42,12 +42,10 @@ jobs:
         uses: ./.github/actions/csharp
       - name: Kontrol et ve hazırla (bağlantılar, yazılar, RSS, site haritası)
         run: node scripts/build.mjs
-      - name: Canlı veriler (son çalışmalar, gerçek hız, ziyaretçi hataları, garaj günlüğü, durum → api/*.json)
+      - name: Canlı veriler (son çalışmalar, hava tahmini, garaj günlüğü, durum, haftalık rapor → api/*.json)
         run: node scripts/canli.mjs _site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # İsteğe bağlı: GoatCounter API anahtarı (yalnızca okuma). Eklenirse ziyaretçi hatalarının mesajları da gelir.
-          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
       - name: Ekran görüntüleri (monitör kareleri ve paylaşım görseli)
         run: node scripts/ekran.mjs _site
       - uses: actions/configure-pages@v6

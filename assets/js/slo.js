@@ -1,11 +1,10 @@
 // Garage — hizmet hedefleri (slo.js): bu sitenin SLO'ları, hata bütçeleri ve bütçe grafiği.
-// Dört hedef, son 30 gün:
-//   1) Site açılıyor     SLI = geçen duman testi kontrolleri / bütün kontroller          hedef %99
-//   2) Hızlı açılış      SLI = LCP'si 2,5 sn'nin altında kalan ziyaretler / ölçülenler     hedef %95
-//   3) Akıcı etkileşim   SLI = INP'si 200 ms'nin altında kalan ziyaretler / ölçülenler     hedef %95
-//   4) Hatasız ziyaret   SLI = sitenin kendi kodunda hata görülmeyen ziyaretler / ölçülen  hedef %99
-// Hata bütçesi = (1 − hedef) × ölçüm sayısı; kalan = 1 − kötü / bütçe. Kaynaklar: duman testi geçmişi (GitHub Actions,
-// tarayıcıdan canlı; ulaşılamazsa yayında alınmış /api/durum.json), /api/vitals.json ve /api/hatalar.json.
+// Üç hedef, son 30 gün:
+//   1) Site açılıyor     SLI = geçen duman testi kontrolleri / bütün kontroller     hedef %99
+//   2) Yayın sorunsuz    SLI = başarıyla biten yayınlar / biten yayınlar            hedef %95
+//   3) Veriler taze      SLI = en az bir kez yayınlanan günler / geçen günler       hedef %95
+// Hata bütçesi = (1 − hedef) × ölçüm sayısı; kalan = 1 − kötü / bütçe. Hepsi bu deponun GitHub Actions geçmişinden çıkar
+// (tarayıcıdan canlı; ulaşılamazsa yayında alınmış /api/durum.json). Ziyaretçiden hiçbir ölçüm alınmaz.
 // Durum sayfası da çalıştırma geçmişini buradan alır (G.slo.runs): iki sayfa aynı 5 dakikalık önbelleği paylaşır.
 (() => {
   'use strict';
@@ -54,11 +53,9 @@
   // ------------------------------------------------------------------ hedefler ve hesap
   const HEDEFLER = [
     { id: 'site', ad: ['Site açılıyor', 'Site is up'], sli: ['geçen duman testi kontrolleri', 'smoke-test checks that passed'], hedef: 0.99, min: 20, birim: ['kontrol', 'checks'] },
-    { id: 'acilis', ad: ['Hızlı açılış', 'Fast loading'], sli: ['LCP’si 2,5 sn’nin altında kalan ziyaretler', 'visits with LCP under 2.5 s'], hedef: 0.95, min: 50, birim: ['ziyaret', 'visits'] },
-    { id: 'tepki', ad: ['Akıcı etkileşim', 'Responsive interaction'], sli: ['INP’si 200 ms’nin altında kalan ziyaretler', 'visits with INP under 200 ms'], hedef: 0.95, min: 50, birim: ['ziyaret', 'visits'] },
-    { id: 'hatasiz', ad: ['Hatasız ziyaret', 'Error-free visits'], sli: ['sitenin kendi kodunda hata görülmeyen ziyaretler', 'visits without an error in the site’s own code'], hedef: 0.99, min: 50, birim: ['ziyaret', 'visits'] }
+    { id: 'yayin', ad: ['Yayın sorunsuz', 'Deploys succeed'], sli: ['başarıyla biten yayınlar', 'deploys that finished successfully'], hedef: 0.95, min: 10, birim: ['yayın', 'deploys'] },
+    { id: 'taze', ad: ['Veriler taze', 'Data is fresh'], sli: ['en az bir kez yayınlanan günler', 'days with at least one deploy'], hedef: 0.95, min: 10, birim: ['gün', 'days'] }
   ];
-  const iyiKova = (m, esik) => (m && m.buckets ? m.buckets.filter((b) => b.to != null && b.to <= esik).reduce((a, b) => a + b.count, 0) : 0);
   function sonuc(h, iyi, n, ek) {
     const kotu = Math.max(0, n - iyi), izin = (1 - h.hedef) * n;
     const kalan = n ? (izin > 0 ? 1 - kotu / izin : (kotu ? -Infinity : 1)) : null;
@@ -69,11 +66,13 @@
     const R = {};
     const sm = D.smoke ? done(D.smoke) : null;
     R.site = sm ? sonuc(HEDEFLER[0], sm.filter((x) => x.sonuc === 'success').length, sm.length, { liste: sm }) : sonuc(HEDEFLER[0], 0, 0, { erisim: false });
-    const v = D.vit && D.vit.status === 'ok' && D.vit.metrics ? D.vit.metrics : null;
-    R.acilis = v && v.lcp ? sonuc(HEDEFLER[1], iyiKova(v.lcp, 2500), v.lcp.n) : sonuc(HEDEFLER[1], 0, 0);
-    R.tepki = v && v.inp ? sonuc(HEDEFLER[2], iyiKova(v.inp, 200), v.inp.n) : sonuc(HEDEFLER[2], 0, 0);
-    const hat = D.hat && D.hat.status === 'ok' ? D.hat : null, nz = v && v.lcp ? v.lcp.n : 0;
-    R.hatasiz = hat && nz ? sonuc(HEDEFLER[3], Math.max(0, nz - Math.min(nz, hat.toplam || 0)), nz) : sonuc(HEDEFLER[3], 0, 0);
+    const dp = D.deploy ? done(D.deploy) : null, iyi = (dp || []).filter((x) => x.sonuc === 'success');
+    R.yayin = dp ? sonuc(HEDEFLER[1], iyi.length, dp.length) : sonuc(HEDEFLER[1], 0, 0);
+    // Tazelik: ilk kayıttan bugüne kadar her gün en az bir başarılı yayın var mı? Bugün, ancak yayın olduysa sayılır (gün daha bitmedi)
+    const gun = (t) => { const x = new Date(t); return new Date(x.getFullYear(), x.getMonth(), x.getDate(), 12).getTime(); }, yayinli = new Set(iyi.map((x) => gun(x.tarih))), bugun = gun(Date.now());
+    let n = 0, dolu = 0;
+    if (dp && dp.length) for (let g = Math.min(...dp.map((x) => gun(x.tarih))); g <= bugun; g = gun(g + 864e5)) { const v = yayinli.has(g); if (g < bugun || v) { n++; dolu += v ? 1 : 0; } }
+    R.taze = sonuc(HEDEFLER[2], dolu, n);
     return R;
   }
   // Son 7 günün yanma hızı (yalnızca zaman serisi olan duman testi için): 1× = bütçe dönem sonunda biter
@@ -83,10 +82,6 @@
     if (!L.length) return null;
     const kotu = L.filter((x) => x.sonuc !== 'success').length;
     return (kotu / L.length) / (1 - r.h.hedef);
-  }
-  async function veri(force) {
-    const [rn, vit, hat] = await Promise.all([runs(force), json('api/vitals.json', force), json('api/hatalar.json', force)]);
-    return Object.assign({}, rn, { vit, hat });
   }
 
   // ------------------------------------------------------------------ biçim
@@ -167,16 +162,15 @@
     grafik(R.site);
     const f = $('sloFoot');
     if (f) {
-      const kay = D.kaynak === 'canli' ? G.t('duman testi geçmişi: GitHub (canlı)', 'smoke-test history: GitHub (live)') : D.kaynak === 'anlik' ? G.t('duman testi geçmişi: yayındaki anlık görüntü', 'smoke-test history: deploy snapshot') : G.t('duman testi geçmişi okunamadı', 'smoke-test history unavailable');
+      const kay = D.kaynak === 'canli' ? G.t('bu deponun GitHub Actions geçmişi (canlı)', 'this repository’s GitHub Actions history (live)') : D.kaynak === 'anlik' ? G.t('GitHub Actions geçmişinin yayında alınmış kopyası', 'a copy of the GitHub Actions history taken at deploy') : G.t('GitHub Actions geçmişi okunamadı', 'GitHub Actions history unavailable');
       const az = HEDEFLER.some((h) => R[h.id].durum === 'az');
-      f.textContent = G.t('Kaynak: ', 'Source: ') + kay + ' · /api/vitals.json · /api/hatalar.json' +
-        (az ? G.t(' · “az veri”: ölçüm sayısı bütçeyi anlamlı kılacak kadar değil (en az 20 kontrol ya da 50 ziyaret)', ' · “too little data”: not enough measurements for the budget to mean much (at least 20 checks or 50 visits)') : '');
+      f.textContent = G.t('Kaynak: ', 'Source: ') + kay + (az ? G.t(' · “az veri”: ölçüm sayısı bütçeyi anlamlı kılacak kadar değil', ' · “too little data”: not enough measurements for the budget to mean much') : '');
     }
   }
   let son = null;
   async function yukle(force) {
     if (!$('sloGrid')) return;
-    const D = await veri(force);
+    const D = await runs(force);
     son = { R: hesapla(D), D };
     kart(son.R, son.D);
   }
@@ -185,5 +179,5 @@
     yukle(false);
   }
 
-  G.slo = { HEDEFLER, runs, json, done, hesapla, veri, yanma, pct, butceMetin };
+  G.slo = { HEDEFLER, runs, json, done, hesapla, yanma, pct, butceMetin };
 })();

@@ -1,13 +1,14 @@
-# Arka Ofis'e (panel/) ya da siteden ona giden kayda dokunan PR'larda çalışır:
-#   1) sunucu testleri (giriş kilidi, kayıt, uyarılar)  2) paketin Cloudflare'e gönderilmeye hazır olduğu
-#   3) gerçek site + Cloudflare'in çalışma ortamı + tarayıcı ile uçtan uca deneme (panel/deneme/tarayici.mjs).
+# Arka Ofis'e (panel/) dokunan PR'larda çalışır:
+#   1) sunucu testleri (giriş kilidi, siteyi yoklama, uyarılar, eski ziyaret kayıtlarının silinmesi)  2) paketin Cloudflare'e gönderilmeye hazır olduğu
+#   3) gerçek site + Cloudflare'in çalışma ortamı + tarayıcı ile uçtan uca deneme (panel/deneme/tarayici.mjs): sitede gezilirken panele
+#      hiçbir istek gitmediği de burada görülür.
 # Yayınlamaz: paneli Cloudflare, main dalına girince kendisi yayınlar (panel/KURULUM.md).
 name: Arka Ofis
 
 on:
   pull_request:
     branches: [main]
-    paths: ['panel/**', 'assets/js/iz.js', 'assets/js/site.js', 'gizlilik.html', 'scripts/build.mjs', '.github/workflows/ofis.yml']
+    paths: ['panel/**', 'scripts/build.mjs', '.github/workflows/ofis.yml']
 
 permissions:
   contents: read
@@ -24,10 +25,8 @@ jobs:
       - name: Sunucu testleri
         working-directory: panel
         run: node --test
-      - name: Siteyi, kaydı açık biçimde derle
-        run: |
-          sed -i "s|ofis: '[^']*'|ofis: 'http://localhost:8787'|" config.js
-          OG=0 node scripts/build.mjs
+      - name: Siteyi derle
+        run: OG=0 node scripts/build.mjs
       - name: Yerel sunucuyla uçtan uca dene
         run: node panel/deneme/tarayici.mjs --resim "$RUNNER_TEMP/ofis/yerel"
       - name: Cloudflare'in araçlarını indir (wrangler)

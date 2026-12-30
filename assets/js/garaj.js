@@ -320,9 +320,9 @@
   }
   tick(); setInterval(tick, 20000);
 
-  // Hava durumu (Open-Meteo): anahtar yok, çerez yok; 30 dk sekmede saklanır. config.js → weather.enabled
+  // Hava durumu: saat saat tahmin yayın sırasında alınır (scripts/canli.mjs → api/hava.json), sayfa yalnız bu dosyayı okur.
+  // Ziyaretçinin tarayıcısı Open-Meteo'ya bağlanmaz. config.js → weather.enabled
   const wxEl = $('wx');
-  const WX_KEY = 'garage-wx', WX_TTL = 30 * 60 * 1000;
   const WX = [
     [[0], 'sun', 'açık', 'clear'], [[1], 'sun', 'az bulutlu', 'mainly clear'], [[2], 'cloudsun', 'parçalı bulutlu', 'partly cloudy'], [[3], 'cloud', 'kapalı', 'overcast'],
     [[45, 48], 'fog', 'sisli', 'fog'], [[51, 53, 55], 'rain', 'çisenti', 'drizzle'], [[56, 57], 'rain', 'dondurucu çisenti', 'freezing drizzle'],
@@ -339,37 +339,21 @@
     snow: '<path d="M7 15h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M8 19h.01M12 21h.01M16 19h.01"/>',
     storm: '<path d="M7 15h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M12.5 15l-2 3.5h3l-2 3.5"/>'
   };
-  let wxData = null;
+  let wxSaat = null;   // [zaman (sn), sıcaklık, hava kodu, gündüz mü, rüzgâr]: saat saat
   function renderWx() {
-    if (!wxEl || !wxData) return;
-    const c = wxData.current || {};
-    const row = WX.find((r) => r[0].includes(c.weather_code)) || [[], 'cloud', '', ''];
-    const ico = c.is_day === 0 ? (row[1] === 'sun' ? 'moon' : row[1] === 'cloudsun' ? 'cloud' : row[1]) : row[1];   // gece güneş çizme
-    const t = Math.round(c.temperature_2m);
+    if (!wxEl || !wxSaat) return;
+    const n = Date.now() / 1000, c = wxSaat.find((x) => Math.abs(x[0] - n) <= 1800);   // en yakın tam saat; tahmin bittiyse hiç gösterme
+    if (!c) return;
+    const row = WX.find((r) => r[0].includes(c[2])) || [[], 'cloud', '', ''];
+    const ico = !c[3] ? (row[1] === 'sun' ? 'moon' : row[1] === 'cloudsun' ? 'cloud' : row[1]) : row[1];   // gece güneş çizme
     const label = G.t(row[2], row[3]);
-    wxEl.innerHTML = ' · <svg class="ico wx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + WX_ICO[ico] + '</svg><strong>' + t + '°C</strong><span class="vh"> ' + G.esc(label) + '</span>';
-    wxEl.title = label + (c.wind_speed_10m != null ? G.t(' · rüzgâr ', ' · wind ') + Math.round(c.wind_speed_10m) + ' km/h' : '') + ' · Open-Meteo';
+    wxEl.innerHTML = ' · <svg class="ico wx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + WX_ICO[ico] + '</svg><strong>' + Math.round(c[1]) + '°C</strong><span class="vh"> ' + G.esc(label) + '</span>';
+    wxEl.title = label + (c[4] != null ? G.t(' · rüzgâr ', ' · wind ') + Math.round(c[4]) + ' km/h' : '') + G.t(' · tahmin: Open-Meteo', ' · forecast: Open-Meteo');
     wxEl.hidden = false;
   }
   function loadWx() {
-    const cfg = G.weather || {};
-    if (!wxEl || !cfg.enabled || (navigator.connection && navigator.connection.saveData)) return;   // veri tasarrufu açıksa hiç istemez
-    const cached = G.store.json(WX_KEY, true);
-    if (cached && Date.now() - cached.at < WX_TTL) { wxData = cached.d; renderWx(); return; }
-    if (!navigator.onLine) return;
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + cfg.latitude + '&longitude=' + cfg.longitude +
-      '&current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=' + encodeURIComponent(G.timeZone || 'Europe/Istanbul');
-    const t0 = performance.now();
-    const ctl = 'AbortController' in window ? new AbortController() : null;
-    const to = setTimeout(() => ctl && ctl.abort(), 6000);
-    fetch(url, ctl ? { signal: ctl.signal } : {}).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
-      clearTimeout(to);
-      if (!d || !d.current || typeof d.current.temperature_2m !== 'number') throw new Error('bad payload');
-      wxData = { current: d.current };
-      G.store.setJson(WX_KEY, { at: Date.now(), d: wxData }, true);
-      G.log('info', 'GET api.open-meteo.com/v1/forecast 200', { ms: Math.round(performance.now() - t0), code: d.current.weather_code });
-      renderWx();
-    }).catch((e) => { clearTimeout(to); G.log('warn', 'weather unavailable', { error: String(e && e.message || e) }); });
+    if (!wxEl || !(G.weather && G.weather.enabled)) return;
+    fetch('api/hava.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { wxSaat = d && d.status === 'ok' && Array.isArray(d.saatler) ? d.saatler : null; renderWx(); });
   }
   if ('requestIdleCallback' in window) requestIdleCallback(loadWx, { timeout: 2500 }); else setTimeout(loadWx, 1200);
 

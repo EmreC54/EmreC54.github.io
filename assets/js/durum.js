@@ -2,7 +2,7 @@
 // Kontroller GitHub Actions'ta: "Duman testi" canlı siteyi dolaşır (her yayından sonra ve 6 saatte bir), "Yayınla" derler ve
 // yayınlar. Çalıştırma geçmişi tarayıcıdan GitHub API'sinden canlı okunur (5 dk önbellek); GitHub'a ulaşılamazsa (ör. saatlik
 // istek sınırı) yayında alınmış anlık görüntü (/api/durum.json) kullanılır. Diğer bileşenler yayında üretilen dosyalardan:
-// /api/activity.json (canlı veriler), /api/vitals.json (ziyaretçi ölçümleri, hız), /api/hatalar.json, /api/health.json (sürüm).
+// /api/activity.json (canlı veriler), /api/health.json (sürüm). Ziyaretçiden hiçbir ölçüm alınmaz.
 (() => {
   const G = window.GARAGE;
   if (!G || G.page() !== 'durum') return;
@@ -10,7 +10,6 @@
   const esc = G.esc;
   const GUN = 30;
   const loc = () => (G.lang() === 'en' ? 'en-GB' : 'tr-TR');
-  const fmtN = (n) => Number(n || 0).toLocaleString(loc());
   const getJson = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const dayKey = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const dtFmt = (d, withTime) => new Date(d).toLocaleString(loc(), withTime ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
@@ -29,8 +28,8 @@
   async function load(force) {
     $('durumOzet').dataset.d = 'bekle';
     const J = (u) => (G.slo ? G.slo.json(u, force) : getJson(u));
-    const [rn, act, vit, hat, health] = await Promise.all([G.slo ? G.slo.runs(force) : runsYedek(), J('api/activity.json'), J('api/vitals.json'), J('api/hatalar.json'), J('api/health.json')]);
-    S = { smoke: rn.smoke, deploy: rn.deploy, kaynak: rn.kaynak, at: rn.at, act, vit, hat, health };
+    const [rn, act, health] = await Promise.all([G.slo ? G.slo.runs(force) : runsYedek(), J('api/activity.json'), J('api/health.json')]);
+    S = { smoke: rn.smoke, deploy: rn.deploy, kaynak: rn.kaynak, at: rn.at, act, health };
     render();
   }
 
@@ -56,27 +55,11 @@
       else B.push({ ad: ['Yayın hattı', 'Deploy pipeline'], d: son && son.sonuc === 'success' ? 'iyi' : 'kotu', url: (son || y).url,
         not: [(son && son.sonuc === 'success' ? G.t('son yayın başarılı', 'last deploy succeeded') : G.t('son yayın başarısız', 'last deploy failed')) + ' · ' + agoTxt((son || y).tarih)] });
     } else if (S.deploy) B.push({ ad: ['Yayın hattı', 'Deploy pipeline'], d: 'yok', not: [G.t('son 30 günde yayın yok', 'no deploys in the last 30 days')] });
-    // 3) Canlı veriler (son çalışmalar, hız ve hata özetleri)
+    // 3) Canlı veriler (son çalışmalar, garaj günlüğü, hava durumu)
     const a = S.act;
     if (!a) B.push({ ad: ['Canlı veriler', 'Live data'], d: 'yok', not: [G.t('henüz üretilmedi (ilk yayından sonra gelir)', 'not built yet (arrives with the first deploy)')] });
     else if (a.status !== 'ok' && a.status !== 'off') B.push({ ad: ['Canlı veriler', 'Live data'], d: 'uyari', not: [G.t('son yayında GitHub’a ulaşılamadı', 'GitHub was unreachable at the last deploy')] });
     else { const age = now - Date.parse(a.updated); B.push({ ad: ['Canlı veriler', 'Live data'], d: age < 36 * 36e5 ? 'iyi' : 'uyari', not: [(age < 36 * 36e5 ? G.t('güncel', 'up to date') : G.t('gecikmeli', 'stale')) + ' · ' + agoTxt(a.updated)] }); }
-    // 4) Ziyaretçi ölçümleri (GoatCounter) ve 5) hız
-    const v = S.vit;
-    if (v && v.status !== 'off') {
-      const ok = v.status === 'ok', n = ok && v.metrics && v.metrics.lcp ? v.metrics.lcp.n : 0;
-      B.push({ ad: ['Ziyaretçi ölçümleri', 'Visitor measurements'], d: ok ? 'iyi' : 'uyari',
-        not: [ok ? G.t('son 30 günde ', 'last 30 days: ') + fmtN(n) + G.t(' açılış ölçümü', ' load measurements') : v.status === 'counter-off' ? G.t('sayaç okuma ayarı kapalı', 'counter reads are turned off') : G.t('son yayında okunamadı', 'could not be read at the last deploy')] });
-      if (ok && n) {
-        const p = v.metrics.lcp.p75, d = p == null ? 'yok' : p <= 2500 ? 'iyi' : p <= 4000 ? 'uyari' : 'kotu';
-        B.push({ ad: ['Açılış hızı', 'Load speed'], d, href: 'kontrol-odasi.html#rum', rozet: d === 'iyi' ? ['iyi', 'good'] : d === 'uyari' ? ['iyileştirilmeli', 'needs work'] : d === 'kotu' ? ['yavaş', 'slow'] : null,
-          not: [G.t('ziyaretlerin %75’i ', '75% of visits load within ') + (p < 1000 ? p + ' ms' : (p / 1000).toLocaleString(loc(), { maximumFractionDigits: 1 }) + G.t(' sn', ' s')) + G.t(' içinde açılıyor (p75)', ' (p75)')] });
-      }
-    }
-    // 6) Ziyaretçilerde hatalar
-    const h = S.hat;
-    if (h && h.status === 'ok') B.push({ ad: ['Ziyaretçilerde hatalar', 'Errors visitors hit'], d: h.toplam ? 'uyari' : 'iyi', href: 'kontrol-odasi.html#hata',
-      not: [h.toplam ? fmtN(h.toplam) + G.t(' ziyarette hata (30 gün)', ' visits with an error (30 days)') : G.t('son 30 günde yok', 'none in the last 30 days')] });
     return B;
   }
 
@@ -95,7 +78,7 @@
       const ad = esc(G.t(b.ad[0], b.ad[1])), lnk = b.url || b.href;
       return '<li class="d-' + b.d + '"><span class="d-ad">' + (lnk ? '<a href="' + esc(lnk) + '"' + (b.url ? ' target="_blank" rel="noopener"' : '') + '>' + ad + (b.url ? ' ↗' : '') + '</a>' : ad) + '</span>' +
         '<span class="d-not">' + esc(b.not.join(' · ')) + '</span>' +
-        '<span class="d-rozet"><i aria-hidden="true"></i>' + esc(G.t((b.rozet || D[b.d])[0], (b.rozet || D[b.d])[1])) + '</span></li>';
+        '<span class="d-rozet"><i aria-hidden="true"></i>' + esc(G.t(D[b.d][0], D[b.d][1])) + '</span></li>';
     }).join('');
 
     // Son 30 gün: gün başına en kötü sonuç

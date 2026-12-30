@@ -4,7 +4,7 @@
 // Ne yapar:
 //   · Emre'nin kimliğini (ad, kullanıcı adı, e-posta, şehir, şirket, okul…) örnek bir kişiyle değiştirir (assets/js/kisilik.js)
 //   · Yazıları, kişisel metinleri, üretilen dosyaları ve Emre'ye ait ekran görüntülerini çıkarır; yerine örnek içerik koyar
-//   · Ziyaretçi defteri ve ziyaret sayacı ayarlarını boşaltır (kurulan site Emre'nin hesaplarına yazmasın)
+//   · Ziyaretçi defteri ayarlarını boşaltır (kurulan site Emre'nin hesabına yazmasın)
 //   · Altbilgiye küçük bir "Garage şablonu · Emre Çuhadar" bağlantısı ekler (lisans gereği değil, rica)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync, statSync, copyFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -67,7 +67,7 @@ console.log('garaj açık');
 const SKIP = [/^\.git(\/|$)/, /^_site\//, /^node_modules\//, /^\.og-tmp\//, /^api\//, /^yazi\//, /^posts\//, /^assets\/img\/og\//,
   /^assets\/screen\//, /^assets\/img\/og\.jpg$/, /^assets\/img\/yazi\/(?!\.gitkeep$)/, /^assets\/js\/icerik\.js$/, /^(feed|sitemap)\.xml$/, /^robots\.txt$/, /^build\.json$/, /^\.github\/workflows\/sablon\.yml$/, /^README\.md$/,
   /^assets\/csharp(\/|$)/, /^csharp\/(.*\/)?(bin|obj|\.yayin)(\/|$)/, /\.g\.cs$/,   // C# Laboratuvarı'nın derlenmiş hâli: kurulan site kendisi derler
-  /^panel\//, /^assets\/js\/iz\.js$/, /^\.github\/workflows\/ofis\.yml$/,   // Arka Ofis ve ona kayıt gönderen betik yalnız bu sitede
+  /^panel\//, /^\.github\/workflows\/ofis\.yml$/,   // Arka Ofis (yönetim paneli) yalnız bu sitede
   /^scripts\/sablon(\.mjs|-README\.md)$/, /^kur\.html$/, /^assets\/(js|css)\/kur\.(js|css)$/, /^\.kisi-son\.json$/];
 
 function walk(dir, out = []) {
@@ -129,11 +129,9 @@ export function templateFiles() {
       .replace(/Bu lisans şunları KAPSAMAZ;[^\n]*\n[^\n]*\n/, 'Bu lisans şunları KAPSAMAZ; hakları sitenin sahibine aittir:\nThis license does NOT cover the following; they belong to the site owner:\n')
       .replace(/Emre'ye ait görüntüler\n\s*\(Emre's own post images and screenshots\)/, "sitenin sahibine ait görüntüler\n    (the site owner's own images and screenshots)");
     if (f === 'icerik.json') t = JSON.stringify(ORNEK, null, 2) + '\n';
-    if (f === 'config.js') t = t.replace(/repoId: '[^']*'/, "repoId: ''").replace(/categoryId: '[^']*'/, "categoryId: ''").replace(/goatcounter: '[^']*'/, "goatcounter: ''")
-      .replace(/latitude: [\d.-]+, longitude: [\d.-]+/, 'latitude: ' + ORNEK.kisi.enlem + ', longitude: ' + ORNEK.kisi.boylam)
-      .replace(/\n *\/\/ ofis:[^\n]*(\n *\/\/[^\n]*)*/, '').replace(/, ofis: '[^']*'/, '');
-    if (f === 'assets/js/site.js') t = t.replace(/\n {2}\/\/ =+ ZİYARET KAYDI[^\n]*\n[\s\S]*?(?=\n {2}\/\/ =====)/, '').replace(/ Dışarı yalnız sayılı birkaç olay gider[^\n]*\n[^\n]*iz\.js, DINLE\./, ' Hiçbir sunucuya gönderilmez.');
-    if (f === 'gizlilik.html') t = t.replace(/<!-- ofis:yok -->([\s\S]*?)<!-- \/ofis:yok -->/g, '$1').replace(/<!-- ofis:var\n[\s\S]*?\n-->/g, '');
+    if (f === 'config.js') t = t.replace(/repoId: '[^']*'/, "repoId: ''").replace(/categoryId: '[^']*'/, "categoryId: ''")
+      .replace(/latitude: [\d.-]+, longitude: [\d.-]+/, 'latitude: ' + ORNEK.kisi.enlem + ', longitude: ' + ORNEK.kisi.boylam);
+    if (f === 'gizlilik.html') t = t.replace(/\s*<!-- gecmis -->[\s\S]*?<!-- \/gecmis -->/, '');   // bu sitede eskiden bulunan sayaç ve kayıt, kurulan siteyi ilgilendirmez
     if (f === '.github/workflows/deploy.yml') t = t
       .replace(/(\n  workflow_dispatch:)/, '\n  workflow_run:\n    workflows: [Kişiselleştir]\n    types: [completed]$1')
       .replace(/(\n  build:\n    runs-on: ubuntu-latest)/, "\n  build:\n    if: github.repository != 'EmreC54/garage-sablon'\n    runs-on: ubuntu-latest");

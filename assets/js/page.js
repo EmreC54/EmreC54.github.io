@@ -2,6 +2,7 @@
 // İletişim, Şema ve Kontrol Odası için ortak davranışlar.
 (function () {
   'use strict';
+  let defterAcik = false;   // düğmeye bir kez basıldıysa dil değişince yeniden sorma
   let giscusFrame = null;   // ziyaretçi defteri çerçevesi (yazı sayfası yorumları renderPost içinde erken kurulabilir)
   const G = window.GARAGE;
   const $ = (id) => document.getElementById(id);
@@ -225,6 +226,26 @@
   }
 
   // =================================================================== ZİYARETÇİ DEFTERİ (giscus)
+  // Notlar GitHub Discussions'ta durur, giscus gösterir. İkisine de yalnız ziyaretçi düğmeye basınca bağlanılır:
+  // sayfayı açmak dışarıya tek bir istek göndermez.
+  function defterAc(box, term) {
+    defterAcik = true;
+    const c = G.giscus, s = document.createElement('script');
+    s.src = 'https://giscus.app/client.js';
+    s.async = true; s.crossOrigin = 'anonymous';
+    const theme = location.protocol === 'https:' ? location.origin + '/assets/css/giscus-theme.css' : 'dark_dimmed';
+    Object.entries({
+      'data-repo': c.repo, 'data-repo-id': c.repoId, 'data-category': c.category, 'data-category-id': c.categoryId,
+      'data-mapping': 'specific', 'data-term': term, 'data-strict': '1',
+      'data-reactions-enabled': '1', 'data-emit-metadata': '0', 'data-input-position': 'top',
+      'data-theme': theme, 'data-lang': G.lang()
+    }).forEach(([k, v]) => s.setAttribute(k, v));
+    s.onerror = () => { box.innerHTML = '<p class="gb-hata">' + G.t('Yorumlar yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', 'Comments could not be loaded. Check your connection and reload the page.') + '</p>'; };
+    box.innerHTML = '<p class="gb-hata" role="status">' + G.t('Yükleniyor…', 'Loading…') + '</p>';
+    new MutationObserver((l, o) => { if (box.querySelector('iframe.giscus-frame')) { o.disconnect(); const p = box.querySelector('.gb-hata'); if (p) p.remove(); } }).observe(box, { childList: true, subtree: true });
+    box.appendChild(s);
+    giscusFrame = () => box.querySelector('iframe.giscus-frame');
+  }
   function mountGiscus(term, section) {
     const box = section ? section.querySelector('#guestbook') : $('guestbook');
     if (!box) return;
@@ -237,19 +258,12 @@
       return;
     }
     if (section) section.hidden = false;
-    box.innerHTML = '';
-    const s = document.createElement('script');
-    s.src = 'https://giscus.app/client.js';
-    s.async = true; s.crossOrigin = 'anonymous';
-    const theme = location.protocol === 'https:' ? location.origin + '/assets/css/giscus-theme.css' : 'dark_dimmed';
-    Object.entries({
-      'data-repo': c.repo, 'data-repo-id': c.repoId, 'data-category': c.category, 'data-category-id': c.categoryId,
-      'data-mapping': 'specific', 'data-term': term || 'ziyaretci-defteri', 'data-strict': '1',
-      'data-reactions-enabled': '1', 'data-emit-metadata': '0', 'data-input-position': 'top',
-      'data-theme': theme, 'data-lang': G.lang(), 'data-loading': 'lazy'
-    }).forEach(([k, v]) => s.setAttribute(k, v));
-    box.appendChild(s);
-    giscusFrame = () => box.querySelector('iframe.giscus-frame');
+    giscusFrame = null;
+    if (defterAcik) { defterAc(box, term); return; }
+    box.innerHTML = '<div class="gb-kapali"><p>' + (section ? G.t('Yorumlar GitHub’da duruyor.', 'Comments live on GitHub.') : G.t('Defterdeki notlar GitHub’da duruyor.', 'The notes in the guestbook live on GitHub.')) + ' <span>' +
+      G.t('Açınca tarayıcın GitHub’a ve onu gösteren giscus’a bağlanır.', 'Opening them connects your browser to GitHub and to giscus, which displays them.') + '</span></p>' +
+      '<button type="button" class="btn">' + (section ? G.t('Yorumları aç', 'Open the comments') : G.t('Defteri aç', 'Open the guestbook')) + '</button></div>';
+    box.querySelector('button').addEventListener('click', () => { defterAc(box, term); box.tabIndex = -1; box.focus({ preventScroll: true }); });
   }
   if ($('guestbook') && !postEl) mountGiscus('ziyaretci-defteri');
 

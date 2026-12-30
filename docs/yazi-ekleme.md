@@ -1,7 +1,7 @@
 # Seyir Defteri — yazı ekleme
 
 ## En kolay yol: yönetim paneli
-1. https://emrec54.github.io/admin/ adresini aç, **Sign In with Token** ile gir (anahtarı nasıl alacağın README.md → Yönetim paneli).
+1. https://emrec54.github.io/admin/ adresini aç, **Paneli aç**'a bas (yalnız ilk sefer), **Sign In with Token** ile gir (anahtarı nasıl alacağın README.md → Yönetim paneli).
 2. **Seyir Defteri → New Yazı**: başlık, tarih, özet, etiketler ve metni yaz.
 3. **Save** (Kaydet). 1-2 dakika sonra yazı sitede, RSS'te ve site haritasında olur.
 

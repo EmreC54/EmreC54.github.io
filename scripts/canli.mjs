@@ -3,30 +3,24 @@
 // 1) GitHub'daki son çalışmalar → _site/api/activity.json
 //    Son commit'ler (birleştirme commit'leri hariç), son 28 günün günlük commit sayısı ve son güncellenen projeler.
 //    Garaj sayfasındaki "son çalışmalar" şeridi ve giriş odasındaki sunucu dolabının LED'leri bunu okur.
-// 2) Ziyaretçilerin gerçek hız ölçümleri → _site/api/vitals.json
-//    site.js her sayfa kapanırken açılış (LCP), tıklama tepkisi (INP) ve giriş odasının hazır olma süresini kaba
-//    aralıklar (kovalar) hâlinde GoatCounter'a kimliksiz olay olarak gönderir ('hiz-lcp-250' gibi). Burada son 30
-//    günün sayıları GoatCounter'ın herkese açık sayaç uçlarından okunur, dağılım ve p75 hesaplanır; Kontrol Odası
-//    bunu grafik olarak gösterir. GoatCounter ayarlarında "Allow adding visitor counts on your website" açık olmalı.
-// 3) Ziyaretçilerde görülen hatalar → _site/api/hatalar.json
-//    site.js bir ziyarette bu sitenin kendi kodunda hata görürse sayfa kapanırken 'hata-<sayfa>-<tür>' ve 'hata-toplam'
-//    olaylarını gönderir. Önce toplam okunur; sıfırsa iş biter. Değilse sayfa × tür sayaçları tek tek okunur. İstersen
-//    GitHub'da GOATCOUNTER_TOKEN gizli değişkeni (GoatCounter → kullanıcı adın → API → okuma izinli anahtar) eklenirse
-//    GoatCounter API'sinden hata mesajları da gelir. Anahtar yalnızca yayın iş akışında kullanılır, siteye yazılmaz.
-// 4) Garaj günlüğü → _site/api/gunluk.json
+// 2) Hava durumu → _site/api/hava.json
+//    Garaj tabelasındaki sıcaklık için dört günün saat saat tahmini (Open-Meteo). İstek buradan, GitHub'ın makinesinden gider;
+//    ziyaretçinin tarayıcısı Open-Meteo'ya hiç bağlanmaz. Yayın her sabah yenilendiği için tahmin hep tazedir.
+// 3) Garaj günlüğü → _site/api/gunluk.json
 //    Bu deponun birleştirilen pull request'leri: başlık, tarih, kısa özet ve ayrıntı (PR açıklaması). PR yoksa son commit'ler.
 //    Seyir Defteri'ndeki "Garaj günlüğü" bunu gösterir.
-// 5) Durum → _site/api/durum.json
+// 4) Durum → _site/api/durum.json
 //    Son 30 günün duman testi ve yayın çalıştırmaları (GitHub Actions). Durum sayfası canlı olarak GitHub'dan okur;
 //    GitHub'a ulaşamazsa (ör. istek sınırı) bu anlık görüntüyü kullanır.
-// 6) Haftalık rapor → _site/api/haftalik.json
+// 5) Haftalık rapor → _site/api/haftalik.json
 //    Hafta hafta: yayına çıkan değişiklikler (ilk commit'ten canlıya kadar geçen süreyle), yayınlar, canlı kontroller, takılan
-//    işler ve düzelme süreleri, ziyaretçi ölçümleri, yazılar. Biten bir hafta bir kez hesaplanır; sonraki yayınlarda canlıdaki
+//    işler ve düzelme süreleri, yazılar. Biten bir hafta bir kez hesaplanır; sonraki yayınlarda canlıdaki
 //    dosyadan olduğu gibi taşınır. Yani arşiv kendiliğinden büyür ve her yayında aynı geçmiş yeniden sorulmaz.
 //
+// Ziyaretçiyle ilgili hiçbir veri toplanmaz: bütün kaynaklar bu deponun GitHub'daki kayıtları ve hava tahminidir.
 // Ağ yoksa, kota dolduysa ya da ayar kapalıysa yayını durdurmaz: dosya "veri yok" durumuyla yazılır.
 // Yerelde denemek için:  GITHUB_TOKEN=$(gh auth token) node scripts/canli.mjs .
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 
@@ -45,15 +39,14 @@ const OWNER = process.env.GITHUB_REPOSITORY_OWNER || ((cfg.github || '').match(/
 const REPO = process.env.GITHUB_REPOSITORY || (cfg.giscus && cfg.giscus.repo) || (OWNER ? OWNER + '/' + OWNER + '.github.io' : '');
 const GH = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
 if (process.env.GITHUB_TOKEN) GH.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
-const GC = cfg.analytics && cfg.analytics.goatcounter;
 
 async function get(url, headers = {}) {
   const r = await fetch(url, { headers: { 'User-Agent': 'garage-canli', ...headers }, signal: AbortSignal.timeout(12000) });
   return r;
 }
-const write = (name, data) => {
+const write = (name, data, bosluk = 2) => {
   mkdirSync(join(OUT, 'api'), { recursive: true });
-  writeFileSync(join(OUT, 'api', name), JSON.stringify(data, null, 2) + '\n');
+  writeFileSync(join(OUT, 'api', name), JSON.stringify(data, null, bosluk) + '\n');
 };
 const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
 
@@ -93,96 +86,24 @@ async function activity() {
   }
 }
 
-// ------------------------------------------------------------------ 2) GoatCounter: gerçek hız ölçümleri
-// Kovalar site.js'teki G.KOVA ile aynı olmalı (ms; her kova kendi alt sınırıyla adlandırılır)
-const KOVA = { lcp: [0, 250, 500, 1000, 2500, 4000], inp: [0, 50, 100, 200, 500], oda: [0, 500, 1000, 2000, 4000] };
-function p75(buckets) {
-  const n = buckets.reduce((a, b) => a + b.count, 0); if (!n) return null;
-  let cum = 0;
-  for (const b of buckets) {
-    if (cum + b.count >= 0.75 * n) {
-      if (b.to == null) return b.from;                          // son (açık) kova: en az bu kadar
-      return Math.round(b.from + (b.to - b.from) * ((0.75 * n - cum) / b.count));
-    }
-    cum += b.count;
-  }
-  return null;
-}
-// GoatCounter'ın herkese açık sayacı: bir yolun (olayın) belli bir aralıktaki sayısı; aralık verilmezse son 30 gün. 404 = hiç sayılmamış.
-async function count(path, aralik = 'start=month') {
-  const r = await get('https://' + GC + '.goatcounter.com/counter/' + encodeURIComponent(path) + '.json?' + aralik);
-  if (r.status === 404) return 0;
-  if (r.status === 403) throw Object.assign(new Error('sayaç ayarı kapalı'), { off: true });
-  if (!r.ok) throw new Error(path + ' ' + r.status);
-  const j = await r.json();
-  return parseInt(String(j.count || '0').replace(/\D/g, ''), 10) || 0;
-}
-async function vitals() {
-  const base = { updated: NOW.toISOString(), period: '30d', source: 'GoatCounter' };
-  if (!GC) { write('vitals.json', { ...base, status: 'off', metrics: {}, navigation: null }); log('vitals: sayaç kapalı'); return; }
+// ------------------------------------------------------------------ 2) Hava durumu: saat saat tahmin
+async function hava() {
+  const w = cfg.weather || {}, base = { updated: NOW.toISOString(), source: 'Open-Meteo' };
+  if (!w.enabled) { write('hava.json', { ...base, status: 'off', saatler: [] }); return; }
   try {
-    const metrics = {};
-    for (const [m, ks] of Object.entries(KOVA)) {
-      const buckets = [];
-      for (let i = 0; i < ks.length; i++) buckets.push({ from: ks[i], to: ks[i + 1] == null ? null : ks[i + 1], count: await count('hiz-' + m + '-' + ks[i]) });
-      metrics[m] = { unit: 'ms', n: buckets.reduce((a, b) => a + b.count, 0), p75: p75(buckets), buckets };
-    }
-    const navigation = { instant: await count('hiz-gecis-anlik'), normal: await count('hiz-gecis-normal') };
-    write('vitals.json', { ...base, status: 'ok', metrics, navigation });
-    log('vitals.json: ' + Object.entries(metrics).map(([m, x]) => m + ' n=' + x.n + (x.p75 != null ? ' p75=' + x.p75 + 'ms' : '')).join(', '));
+    const r = await get('https://api.open-meteo.com/v1/forecast?latitude=' + w.latitude + '&longitude=' + w.longitude + '&hourly=temperature_2m,weather_code,is_day,wind_speed_10m&timeformat=unixtime&forecast_days=4');
+    if (!r.ok) throw new Error('Open-Meteo ' + r.status);
+    const h = (await r.json()).hourly || {}, saatler = (h.time || []).map((t, i) => [t, h.temperature_2m[i], h.weather_code[i], h.is_day[i], h.wind_speed_10m[i]]).filter((x) => typeof x[1] === 'number');
+    if (!saatler.length) throw new Error('tahmin boş geldi');
+    write('hava.json', { ...base, status: 'ok', alanlar: ['zaman', 'sicaklik', 'kod', 'gunduz', 'ruzgar'], saatler }, 0);
+    log('hava.json: ' + saatler.length + ' saat');
   } catch (e) {
-    write('vitals.json', { ...base, status: e.off ? 'counter-off' : 'error', metrics: {}, navigation: null });
-    log('vitals: ' + e.message + (e.off ? ' (GoatCounter → Settings → "Allow adding visitor counts on your website")' : ''));
+    write('hava.json', { ...base, status: 'error', saatler: [] });
+    log('hava: ' + e.message);
   }
 }
 
-// ------------------------------------------------------------------ 3) GoatCounter: ziyaretçilerde görülen hatalar
-const TURLER = ['kod', 'kaynak', 'soz'];
-// Sayfa adları sitenin kendisinden (body data-page), böylece yeni bir sayfa eklenince kendiliğinden sayılır
-function sitePages() {
-  const out = new Set();
-  for (const f of readdirSync(OUT).filter((x) => x.endsWith('.html'))) {
-    const m = readFileSync(join(OUT, f), 'utf8').match(/<body[^>]*\sdata-page="([^"]+)"/);
-    out.add(m ? m[1] : f === 'index.html' ? 'giris' : f.replace(/\.html$/, ''));
-  }
-  if (existsSync(join(OUT, 'yazi'))) out.add('yazi');
-  return [...out].sort();
-}
-async function hatalar() {
-  const base = { updated: NOW.toISOString(), period: '30d', source: 'GoatCounter' };
-  if (!GC) { write('hatalar.json', { ...base, status: 'off', toplam: 0, kayitlar: [] }); log('hatalar: sayaç kapalı'); return; }
-  try {
-    const toplam = await count('hata-toplam');
-    let kayitlar = [], kaynak = 'sayac';
-    if (toplam > 0) {
-      const tok = process.env.GOATCOUNTER_TOKEN;
-      if (tok) {
-        // GoatCounter API: son 30 günün bütün yolları; 'hata-' ile başlayanlar, başlıklarıyla (= kısa hata mesajı)
-        const st = new Date(NOW.getTime() - 30 * 864e5); st.setUTCMinutes(0, 0, 0);
-        const r = await get('https://' + GC + '.goatcounter.com/api/v0/stats/hits?limit=100&start=' + encodeURIComponent(st.toISOString()), { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' });
-        if (!r.ok) throw new Error('GoatCounter API ' + r.status);
-        const j = await r.json();
-        for (const h of j.hits || []) {
-          const pth = String(h.path || '').replace(/^\//, ''), m = pth.match(/^hata-(.+)-([a-z]+)$/);
-          if (!m || pth === 'hata-toplam' || !TURLER.includes(m[2]) || !h.count) continue;
-          kayitlar.push({ sayfa: m[1], tur: m[2], sayi: h.count, mesaj: h.title && h.title !== m[2] ? String(h.title).slice(0, 120) : null });
-        }
-        kaynak = 'api';
-        if (j.more) log('hatalar: GoatCounter 100\'den fazla yol döndürdü, ilk 100 okundu');
-      } else {
-        for (const p of sitePages()) for (const t of TURLER) { const n = await count('hata-' + p + '-' + t); if (n) kayitlar.push({ sayfa: p, tur: t, sayi: n, mesaj: null }); }
-      }
-      kayitlar.sort((a, b) => b.sayi - a.sayi);
-    }
-    write('hatalar.json', { ...base, status: 'ok', kaynak, toplam, kayitlar: kayitlar.slice(0, 40) });
-    log('hatalar.json: ' + toplam + ' hatalı ziyaret' + (kayitlar.length ? ', ' + kayitlar.length + ' kayıt (' + kaynak + ')' : ''));
-  } catch (e) {
-    write('hatalar.json', { ...base, status: e.off ? 'counter-off' : 'error', toplam: 0, kayitlar: [] });
-    log('hatalar: ' + e.message);
-  }
-}
-
-// ------------------------------------------------------------------ 4) GitHub: garaj günlüğü (birleştirilen PR'lar)
+// ------------------------------------------------------------------ 3) GitHub: garaj günlüğü (birleştirilen PR'lar)
 const strip = (s) => String(s).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`~]+/g, '').replace(/\s+/g, ' ').trim();
 function prParca(body) {
   const md = String(body || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n')
@@ -231,7 +152,7 @@ async function gunluk() {
   }
 }
 
-// ------------------------------------------------------------------ 5) GitHub Actions: durum anlık görüntüsü
+// ------------------------------------------------------------------ 4) GitHub Actions: durum anlık görüntüsü
 async function durum() {
   const base = { updated: NOW.toISOString(), repo: REPO || null };
   if (!REPO) { write('durum.json', { ...base, status: 'off', smoke: [], deploy: [] }); return; }
@@ -252,7 +173,7 @@ async function durum() {
   }
 }
 
-// ------------------------------------------------------------------ 6) Haftalık rapor
+// ------------------------------------------------------------------ 5) Haftalık rapor
 const HAFTA = { surum: 1, ilk: 8, enCok: 26 };   // hesap değişirse surum artar: eski haftalar da yeniden hesaplanır
 const DK = 60000, ts = (t) => new Date(t).getTime();
 // Haftanın pazartesisi (YYYY-AA-GG, sitenin saat diliminde) ve ISO hafta numarası
@@ -268,12 +189,12 @@ async function haftalik() {
   if (!REPO) { write('haftalik.json', { ...base, status: 'off', haftalar: [] }); return; }
   try {
     const bu = pazartesi(NOW);
-    // Canlıdaki rapor: biten ve eksiksiz haftalar olduğu gibi taşınır
+    // Canlıdaki rapor: biten haftalar olduğu gibi taşınır
     const eski = new Map();
     try {
       const r = cfg.site ? await get(String(cfg.site).replace(/\/$/, '') + '/api/haftalik.json') : null;
       const j = r && r.ok ? await r.json() : null;
-      if (j && j.surum === HAFTA.surum && j.repo === REPO) for (const h of j.haftalar || []) if (h.bitti && !h.eksik && h.bas < bu) eski.set(h.bas, h);
+      if (j && j.surum === HAFTA.surum && j.repo === REPO) for (const h of j.haftalar || []) if (h.bitti && h.bas < bu) { delete h.hiz; delete h.hatali; delete h.eksik; eski.set(h.bas, h); }   // ilk üç alan, Aralık 2026'da kaldırılan ziyaretçi ölçümünden kalma
     } catch (e) { /* ilk yayın ya da site kapalı: hepsi yeniden hesaplanır */ }
     const yeni = [];
     for (let i = 0; i < HAFTA.ilk; i++) { const b = gunEkle(bu, -7 * i); if (!eski.has(b)) yeni.push(b); }
@@ -330,9 +251,7 @@ async function haftalik() {
     let yazilar = [];
     try { yazilar = (JSON.parse(readFileSync('posts/index.json', 'utf8')).posts || []).filter((p) => !p.draft); } catch (e) { /* yazı yok */ }
 
-    let gc = GC ? 'acik' : 'yok', gcSoru = 0;
-    const say = async (yol, bas) => { if (gcSoru++) await new Promise((r) => setTimeout(r, 120)); return count(yol, 'start=' + bas + '&end=' + gunEkle(bas, 7)); };
-    const hesap = async (bas) => {
+    const hesap = (bas) => {
       const son = gunEkle(bas, 6), bitti = bas < bu;
       const dg = degisiklik.filter((d) => d.hafta === bas).map(({ hafta, ...d }) => d).sort((a, b) => (a.canli < b.canli ? -1 : 1));
       const yh = yayin.filter((x) => pazartesi(x.son) === bas), kh = duman.filter((x) => pazartesi(x.son) === bas && x.sonuc !== 'cancelled');
@@ -341,20 +260,10 @@ async function haftalik() {
         yayin: { degisiklik: yh.filter((x) => x.sonuc === 'success' && x.olay !== 'schedule').length, gunluk: yh.filter((x) => x.sonuc === 'success' && x.olay === 'schedule').length, hata: yh.filter((x) => x.sonuc === 'failure').length },
         kontrol: { n: kh.length, gecen: kh.filter((x) => x.sonuc === 'success').length, anlar: kh.map((x) => [Math.round((x.son - ts(bas + 'T00:00:00Z')) / DK), x.sonuc === 'success' ? 1 : 0]) },
         olaylar: olaylar.filter((o) => o.hafta === bas).map(({ hafta, ...o }) => o),
-        yazilar: yazilar.filter((p) => p.date >= bas && p.date <= son).map((p) => ({ slug: p.slug, title: p.title, date: p.date })), hiz: null, hatali: null };
-      if (gc === 'acik') {
-        try {
-          const kova = [];
-          for (let i = 0; i < KOVA.lcp.length; i++) kova.push({ from: KOVA.lcp[i], to: KOVA.lcp[i + 1] == null ? null : KOVA.lcp[i + 1], count: await say('hiz-lcp-' + KOVA.lcp[i], bas) });
-          h.hiz = { n: kova.reduce((a, b) => a + b.count, 0), p75: p75(kova) };
-          h.hatali = await say('hata-toplam', bas);
-        } catch (e) { h.hiz = null; h.hatali = null; gc = e.off ? 'kapali' : 'hata'; log('haftalik: ziyaretçi ölçümleri okunamadı (' + e.message + ')'); }
-      }
-      if (gc === 'hata') h.eksik = true;   // sayaç bu sefer cevap vermedi: hafta canlıdan taşınmaz, bir sonraki yayında yeniden denenir
+        yazilar: yazilar.filter((p) => p.date >= bas && p.date <= son).map((p) => ({ slug: p.slug, title: p.title, date: p.date })) };
       return h;
     };
-    const haftalar = [];
-    for (const b of yeni) haftalar.push(await hesap(b));
+    const haftalar = yeni.map(hesap);
     haftalar.push(...eski.values());
     haftalar.sort((a, b) => (a.bas < b.bas ? 1 : -1));
     // İlk yayından önceki haftalar yazılmaz
@@ -368,8 +277,7 @@ async function haftalik() {
 }
 
 await activity();
-await vitals();
-await hatalar();
+await hava();
 await gunluk();
 await durum();
 await haftalik();

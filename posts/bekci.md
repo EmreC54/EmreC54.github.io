@@ -57,7 +57,7 @@ Performans bütçesi basit bir fikir: her sayfa için bir üst sınır koyuyorsu
                 "lcp_ms": 2500, "cls": 0.1, "uzun_gorev_ms": 400 }
 ```
 
-Boyutlar ve istek sayısı kesin sınır; açılış süresi (LCP), kayma (CLS) ve uzun görevler yalnızca uyarı. Sebebi ölçüm makinesi: GitHub’ın sunucularında ekran kartı yok. Giriş odasının 3B sahnesi orada işlemcide çiziliyor ve LCP’si iki çalıştırma arasında 148 ms ile 9,8 saniye arasında oynadı. Gerçeği yansıtmayan bir sayıyla uyarı vermek, uyarıları değersizleştirir; giriş odasında bu ikisini ölçmeyi bıraktım. Gerçek ziyaretçilerin değerleri zaten Kontrol Odası’nda.
+Boyutlar ve istek sayısı kesin sınır; açılış süresi (LCP), kayma (CLS) ve uzun görevler yalnızca uyarı. Sebebi ölçüm makinesi: GitHub’ın sunucularında ekran kartı yok. Giriş odasının 3B sahnesi orada işlemcide çiziliyor ve LCP’si iki çalıştırma arasında 148 ms ile 9,8 saniye arasında oynadı. Gerçeği yansıtmayan bir sayıyla uyarı vermek, uyarıları değersizleştirir; giriş odasında bu ikisini ölçmeyi bıraktım.
 
 ## Erişilebilirlik: görünen yazı, erişilebilir adın içinde
 
