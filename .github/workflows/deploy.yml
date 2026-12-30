@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '17 3 * * *'   # her gün 06:17 (İstanbul)
   workflow_dispatch:
+    inputs:
+      surum:
+        description: Eski bir sürümü yayınla (commit). Boş bırakılırsa main'in son hâli yayınlanır
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -26,10 +31,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.surum || github.sha }}   # elle çalıştırırken eski bir sürüm (commit) seçilebilir
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: C# Laboratuvarı (derle ya da önbellekten al)
+        if: hashFiles('.github/actions/csharp/action.yml') != ''   # daha eski bir sürüme dönülüyorsa henüz yoktur
         continue-on-error: true   # derlenemezse site yine yayınlanır; laboratuvar bunu söyler, duman testi kırmızı olur
         uses: ./.github/actions/csharp
       - name: Kontrol et ve hazırla (bağlantılar, yazılar, RSS, site haritası)

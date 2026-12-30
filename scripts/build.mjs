@@ -23,7 +23,8 @@ const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const EXCLUDE = new Set(['_site', '.git', '.github', 'scripts', 'node_modules', '.bekci', '_ana', 'README.md', 'docs', '.og-tmp', 'LICENSE', 'posts/_sablon.md', 'posts/README.md', '.DS_Store', '.kisi-son.json',
-  'csharp']);   // csharp/ (C# kaynağı) yayına çıkmaz; derlenmiş hâli assets/csharp/ ayrıca kopyalanır (bkz. 3c)
+  'csharp',     // csharp/ (C# kaynağı) yayına çıkmaz; derlenmiş hâli assets/csharp/ ayrıca kopyalanır (bkz. 3c)
+  'panel']);    // panel/ (Arka Ofis) siteyle değil, Cloudflare'de yayınlanır
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -358,9 +359,22 @@ if (cfg) {
     } }
   };
 }
+// Arka Ofis (panel/) adresleri ve kısa adları okunur ada bununla çevirir: hangi sayfa, hangi ders, hangi deney
+const ofisAdlari = () => {
+  const ad = (f) => (/<title[^>]*>([^<]*)/.exec(readFileSync(f, 'utf8')) || ['', f])[1].split(/ [—·] |: /)[0].trim(), tur = { g: ['index', 'garaj'], c: ['hakkimda', 'cv', 'takim-cantasi', 'iletisim'], o: ['seyir-defteri', 'ogren', 'sozluk'], l: ['veri-odasi', 'sema', 'api', 'kontrol-odasi', 'csharp'] }, elle = { index: 'Giriş', cv: 'CV', 404: 'Olmayan sayfa' };
+  const sayfalar = {}, deneyler = { 'sema:istek': 'Bir isteğin yolculuğu', 'api:istek': 'API konsolu', 'veri:sql': 'SQL konsolu', 'veri:dizin': 'Dizin laboratuvarı' }, lab = { csharp: 'C#', kuyruk: 'Kuyruk', onbellek: 'Önbellek', dayaniklilik: 'Dayanıklılık' };
+  for (const f of readdirSync(ROOT).filter((x) => x.endsWith('.html') && !/^(offline|yazi)\.html$/.test(x))) {
+    const k = f.slice(0, -5), h = readFileSync(f, 'utf8'); sayfalar[k === 'index' ? '/' : '/' + f] = [elle[k] || ad(f), Object.keys(tur).find((t) => tur[t].includes(k)) || 'd'];
+    for (const l of h.matchAll(/<section[^>]*\sdata-lab="([a-z]+)"[\s\S]*?<\/section>/g)) for (const m of l[0].matchAll(/data-deney="([a-z]+)"[^>]*>\s*<b[^>]*>([^<]+)/g)) deneyler[l[1] + ':' + m[1]] = (lab[l[1]] || l[1]) + ': ' + m[2].trim();
+  }
+  for (const p of live) sayfalar['/yazi/' + p.slug + '.html'] = [p.title, 'o', p.date];
+  const o = existsSync('assets/data/ogren.json') ? JSON.parse(readFileSync('assets/data/ogren.json', 'utf8')) : { dersler: [] };
+  return { sayfalar, dersler: Object.fromEntries(o.dersler.map((d) => [d.id, d.t[0]])), deneyler };
+};
 const writeApi = (dir, version) => {
   const h = health(version);
   const all = Object.assign({}, api, { 'api/health.json': Object.assign(h, { _links: api['api/emre.json'] ? Object.assign({}, api['api/emre.json']._links, { self: SITE + '/api/health.json' }) : undefined }), 'api/en/health.json': Object.assign({}, h, { _links: api['api/en/emre.json'] ? Object.assign({}, api['api/en/emre.json']._links, { self: SITE + '/api/en/health.json' }) : undefined }) });
+  if (dir === OUT && existsSync('panel')) all['api/adlar.json'] = ofisAdlari();
   for (const [f, body] of Object.entries(all)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), JSON.stringify(body, null, 2) + '\n'); }
   return Object.keys(all).length;
 };
@@ -512,13 +526,17 @@ const vTag = version.slice(7);
 const stamp = (html) => html.replace(/(\s(?:href|src)=")((?:\.\.\/)?(?:assets\/(?:css|js)\/[\w.-]+\.(?:css|js)|config\.js))"/g, '$1$2?v=' + vTag + '"');
 // Güvenlik: her sayfaya içerik güvenlik politikası (CSP). Sayfa sadece kendi dosyalarını ve izin verilen birkaç hizmeti yükleyebilir;
 // satır içi betikler parmak iziyle (sha256) tek tek izinlidir. Yönetim paneli (admin/) kendi kurallarıyla çalışır, dokunulmaz.
+// Ziyaret kaydı açıksa (config.js → analytics.ofis) kayıt sunucusuna istek atılabilir ve Gizlilik sayfasının o hâle göre yazılmış metni yayınlanır
+const OFIS = String((cfg && cfg.analytics && cfg.analytics.ofis) || '').trim();
+if (OFIS && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(OFIS)) err("config.js: analytics.ofis yalnız adres olmalı, ör. 'https://garaj-ofis.adin.workers.dev' (sonunda / olmadan)");
+const ofisMetni = (html) => (OFIS ? html.replace(/<!-- ofis:yok -->[\s\S]*?<!-- \/ofis:yok -->/g, '').replace(/<!-- ofis:var\n([\s\S]*?)\n-->/g, '$1') : html.replace(/<!-- ofis:yok -->([\s\S]*?)<!-- \/ofis:yok -->/g, '$1').replace(/<!-- ofis:var\n[\s\S]*?\n-->/g, ''));
 const CSP_BASE = {
   'default-src': ["'self'"],
   'script-src': ["'self'", 'https://gc.zgo.at', 'https://giscus.app'],
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:', 'blob:', 'https://*.goatcounter.com', 'https://gc.zgo.at', 'https://avatars.githubusercontent.com'],
   'font-src': ["'self'"],
-  'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://geocoding-api.open-meteo.com', 'https://api.github.com', 'https://*.goatcounter.com'],
+  'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://geocoding-api.open-meteo.com', 'https://api.github.com', 'https://*.goatcounter.com', ...(OFIS ? [OFIS] : [])],
   'frame-src': ["'self'", 'https://giscus.app'],
   'worker-src': ["'self'"], 'manifest-src': ["'self'"], 'media-src': ["'self'"],
   'object-src': ["'none'"], 'base-uri': ["'self'"], 'form-action': ["'self'"]
@@ -533,7 +551,7 @@ function secure(html, f) {
   const pol = Object.entries(CSP_BASE).map(([k, v]) => k + ' ' + (k === 'script-src' ? v.concat(extra, hashes) : v).join(' ')).join('; ');
   return html.replace(/<meta charset="utf-8">(\s*<base [^>]*>)?/, (m0) => m0 + '\n  <meta http-equiv="Content-Security-Policy" content="' + pol + '">\n  <meta name="referrer" content="strict-origin-when-cross-origin">');
 }
-for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(csDamga(applyContent(readFileSync(join(ROOT, f), 'utf8'), f))), f));
+for (const f of htmlOut) writeFileSync(join(OUT, f), secure(stamp(csDamga(ofisMetni(applyContent(readFileSync(join(ROOT, f), 'utf8'), f)))), f));
 renderOgCards(OUT);
 const withOg = (h, f) => { const slug = f.replace(/^yazi\//, '').replace(/\.html$/, ''); const img = ogImages[slug]; if (!img) return h;
   return h.replace(/(<meta property="og:image" content=")[^"]*"/, '$1' + SITE + '/' + img + '"').replace(SITE + '/assets/img/og.jpg', SITE + '/' + img)

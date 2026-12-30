@@ -67,6 +67,7 @@ console.log('garaj açık');
 const SKIP = [/^\.git(\/|$)/, /^_site\//, /^node_modules\//, /^\.og-tmp\//, /^api\//, /^yazi\//, /^posts\//, /^assets\/img\/og\//,
   /^assets\/screen\//, /^assets\/img\/og\.jpg$/, /^assets\/img\/yazi\/(?!\.gitkeep$)/, /^assets\/js\/icerik\.js$/, /^(feed|sitemap)\.xml$/, /^robots\.txt$/, /^build\.json$/, /^\.github\/workflows\/sablon\.yml$/, /^README\.md$/,
   /^assets\/csharp(\/|$)/, /^csharp\/(.*\/)?(bin|obj|\.yayin)(\/|$)/, /\.g\.cs$/,   // C# Laboratuvarı'nın derlenmiş hâli: kurulan site kendisi derler
+  /^panel\//, /^assets\/js\/iz\.js$/, /^\.github\/workflows\/ofis\.yml$/,   // Arka Ofis ve ona kayıt gönderen betik yalnız bu sitede
   /^scripts\/sablon(\.mjs|-README\.md)$/, /^kur\.html$/, /^assets\/(js|css)\/kur\.(js|css)$/, /^\.kisi-son\.json$/];
 
 function walk(dir, out = []) {
@@ -129,10 +130,14 @@ export function templateFiles() {
       .replace(/Emre'ye ait görüntüler\n\s*\(Emre's own post images and screenshots\)/, "sitenin sahibine ait görüntüler\n    (the site owner's own images and screenshots)");
     if (f === 'icerik.json') t = JSON.stringify(ORNEK, null, 2) + '\n';
     if (f === 'config.js') t = t.replace(/repoId: '[^']*'/, "repoId: ''").replace(/categoryId: '[^']*'/, "categoryId: ''").replace(/goatcounter: '[^']*'/, "goatcounter: ''")
-      .replace(/latitude: [\d.-]+, longitude: [\d.-]+/, 'latitude: ' + ORNEK.kisi.enlem + ', longitude: ' + ORNEK.kisi.boylam);
+      .replace(/latitude: [\d.-]+, longitude: [\d.-]+/, 'latitude: ' + ORNEK.kisi.enlem + ', longitude: ' + ORNEK.kisi.boylam)
+      .replace(/\n *\/\/ ofis:[^\n]*(\n *\/\/[^\n]*)*/, '').replace(/, ofis: '[^']*'/, '');
+    if (f === 'assets/js/site.js') t = t.replace(/\n {2}\/\/ =+ ZİYARET KAYDI[^\n]*\n[\s\S]*?(?=\n {2}\/\/ =====)/, '').replace(/ Dışarı yalnız sayılı birkaç olay gider[^\n]*\n[^\n]*iz\.js, DINLE\./, ' Hiçbir sunucuya gönderilmez.');
+    if (f === 'gizlilik.html') t = t.replace(/<!-- ofis:yok -->([\s\S]*?)<!-- \/ofis:yok -->/g, '$1').replace(/<!-- ofis:var\n[\s\S]*?\n-->/g, '');
     if (f === '.github/workflows/deploy.yml') t = t
       .replace(/(\n  workflow_dispatch:)/, '\n  workflow_run:\n    workflows: [Kişiselleştir]\n    types: [completed]$1')
       .replace(/(\n  build:\n    runs-on: ubuntu-latest)/, "\n  build:\n    if: github.repository != 'EmreC54/garage-sablon'\n    runs-on: ubuntu-latest");
+    if (f === '.github/dependabot.yml') t = t.replace(/\n {2}- package-ecosystem: npm\n(?: {4}[^\n]*\n)*/, '\n').replace(/, Arka Ofis'in yayın aracı \(wrangler\) ayda bir/, '');
     if (f === 'assets/js/ui.js') t = t.replace(/\n\s*\{ id: 'kur', href: 'kur\.html'[^\n]*/, '');
     if (f === '.github/workflows/smoke.yml') t = t.replace("    if: github.event_name != 'workflow_run'", "    if: github.repository != 'EmreC54/garage-sablon' && (github.event_name != 'workflow_run'").replace("conclusion == 'success'\n", "conclusion == 'success')\n");
     if (f.endsWith('.html')) {

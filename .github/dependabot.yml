@@ -1,5 +1,5 @@
 # Yeni sürüm çıkınca otomatik pull request açar: GitHub Actions adımları (checkout, pages…) her hafta,
-# C# Laboratuvarı'nın .NET paketleri ayda bir (Microsoft düzeltmeleri aylık yayınlar).
+# C# Laboratuvarı'nın .NET paketleri ayda bir (Microsoft düzeltmeleri aylık yayınlar), Arka Ofis'in yayın aracı (wrangler) ayda bir.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -21,3 +21,9 @@ updates:
         update-types: [version-update:semver-major]   # .NET 10 → 11 geçişi elle yapılır
     commit-message:
       prefix: "C# Laboratuvarı"
+  - package-ecosystem: npm
+    directory: /panel
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Arka Ofis"

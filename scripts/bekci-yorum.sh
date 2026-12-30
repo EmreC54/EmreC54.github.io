@@ -28,7 +28,8 @@ if compgen -G "$D/img/*.jpg" > /dev/null; then
   git -C "$W" checkout -q --orphan yeni
   git -C "$W" add -A
   git -C "$W" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Görsel fark: PR #${PR}"
-  git -C "$W" push -q -f origin HEAD:refs/heads/gorsel-fark
+  # GitHub arada bir geçici hata verip gönderimi reddediyor: üç kez dene
+  for i in 1 2 3; do git -C "$W" push -q -f origin HEAD:refs/heads/gorsel-fark && break; [ "$i" = 3 ] && exit 1; sleep $((i * 5)); done
   sed -i "s#{{IMG}}#https://raw.githubusercontent.com/${REPO}/gorsel-fark/pr-${PR}/${RUN}#g" "$BODY"
   rm -rf "$W"
 fi
