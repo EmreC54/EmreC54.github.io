@@ -69,10 +69,10 @@ export class Ofis {
     const n = Date.now(); if (!g || typeof g !== 'object') return 'biçim';
     const k = uy(g.k, /^[a-z0-9]{10,24}$/), p = yolu(g.y); if (!k || !p) return 'biçim'; if (this.doldu(n)) return 'sınır';
     const kok = ipKok(ip), t = tani(ua, !!g.m, !!g.n), iz = onalti((await ozet(this.tuz(n) + '|' + kok + '|' + ua)).slice(0, 12)), benH = onalti((await ozet(this.gizli('benTuz') + '|' + kok + '|' + ua)).slice(0, 16));
-    const olan = []; let z, yeniSayfa = false, yeniZiyaret = false, bag = null, yazilan = 2;
+    const olan = []; let z, yeniSayfa = false, yeniZiyaret = false, bag = null, yazilan = 2, gec = false;   // gec: çıkış haberinden sonra ulaşan eski mesaj, kişiyi yeniden içeride göstermesin
     this.db.islem(() => {   // buradan sonra bekleme yok: iki istek birbirinin arasına giremez
       let a = this.db.hepsi('SELECT id,z,d,o,inp FROM adim WHERE k=?', k)[0];
-      if (a) z = this.db.hepsi('SELECT id,t,bag,bot,ben,uk,il,sehir,ag,ref,tar FROM ziyaret WHERE id=?', a.z)[0];
+      if (a) { z = this.db.hepsi('SELECT id,t,bag,bot,ben,uk,il,sehir,ag,ref,tar,cikis FROM ziyaret WHERE id=?', a.z)[0]; gec = !g.c && z.cikis > 0 && say(g.s, 86400) <= a.d; }
       else {
         z = this.db.hepsi('SELECT id,t,bag,bot,ben,uk,il,sehir,ag,ref,tar FROM ziyaret WHERE iz=? AND son>? ORDER BY son DESC LIMIT 1', iz, n - ARA)[0];
         const kod = uy(g.b, /^[a-z0-9]{4,12}$/), bg = kod ? this.db.hepsi('SELECT kod,ad,ilk FROM bag WHERE kod=?', kod)[0] : null;
@@ -92,7 +92,7 @@ export class Ofis {
         let kac = this.db.hepsi('SELECT count(*) AS n FROM olay WHERE a=?', a.id)[0].n;
         for (const o of g.x.slice(0, 12)) { if (!Array.isArray(o) || !TUR.has(o[1]) || kac++ >= 40) continue; const d = temiz(o[2], 140); this.db.calistir('INSERT INTO olay(a,s,tur,deger) VALUES(?,?,?,?)', a.id, say(o[0], 86400), o[1], d); olan.push([o[1], d]); yazilan += 2; }
       }
-      this.db.calistir('UPDATE ziyaret SET son=?, cikis=? WHERE id=?', n, g.c ? n : 0, z.id);
+      if (!gec) this.db.calistir('UPDATE ziyaret SET son=?, cikis=? WHERE id=?', n, g.c ? n : 0, z.id);
     });
     this.doldu(n, yazilan); if (!z) return 'çok sayfa';
     if (this.dinleyen()) this.yayinla('{"tip":"z","z":[' + this.satirlar('WHERE z.id=?', z.id) + ']}');
