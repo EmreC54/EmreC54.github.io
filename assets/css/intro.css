@@ -208,6 +208,7 @@ body.entering .intro-ui { opacity: 0; pointer-events: none; }
 
 /* Bildirimler alt ipucunun üstünde çıkar */
 .toasts { bottom: 96px; }
+.kayit-bilgi { bottom: 84px; }   /* alttaki ipucunu örtmesin */
 @media (max-height: 520px) and (orientation: landscape) { .toasts { bottom: 64px; } }
 
 @media (prefers-reduced-motion: reduce) {

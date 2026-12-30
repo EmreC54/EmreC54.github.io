@@ -635,7 +635,19 @@
   if (OFIS) window.addEventListener('load', () => G.whenActive(() => {
     if (G.store.get(NOTRACK) || window.self !== window.top || !(/(^|\.)github\.io$/.test(location.hostname) || /^http:\/\/localhost[:/]/.test(OFIS))) return;   // yerel denemede yalnız yerel sunucuya
     G.loadScript('iz.js').catch(() => { /* engellendiyse site aynen çalışır */ });
+    bilgiSatiri();
   }));
+  // İlk girişte bir kez: kaydın tutulduğunu söyler. Onay istemez, sayfayı örtmez; "Tamam" ya da "Beni sayma" deyince bir daha çıkmaz
+  function bilgiSatiri() {
+    const GORDU = 'garage-kayit-bilgi'; if (G.store.get(GORDU)) return;
+    const s = document.createElement('div'); s.className = 'kayit-bilgi'; s.setAttribute('role', 'region');
+    const yaz = () => { s.setAttribute('aria-label', G.t('Ziyaret kaydı bilgisi', 'Visit record notice')); s.innerHTML = '<p>' + G.t('Bu site ziyaretleri ölçer. Çerez yok, IP kaydedilmez.', 'This site measures visits. No cookies, no IP stored.') + ' <a href="' + (document.body.dataset.root || '') + 'gizlilik.html">' + G.t('Ayrıntı', 'Details') + '</a></p><button type="button" class="btn btn-sm" data-sayma>' + G.t('Beni sayma', 'Don’t count me') + '</button><button type="button" class="btn btn-sm" data-tamam>' + G.t('Tamam', 'OK') + '</button>'; };
+    yaz(); document.addEventListener('garage:lang', yaz); document.body.appendChild(s);
+    s.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; G.store.set(GORDU, '1'); s.remove();
+      if ('sayma' in b.dataset) { G.store.set(NOTRACK, '1'); document.querySelectorAll('[data-notrack]').forEach(notrackLabel); if (G.toast) G.toast(G.t('Bu tarayıcıdaki ziyaretlerin artık sayılmıyor', 'Your visits in this browser are no longer counted')); }
+    });
+  }
 
   // ===================================================================== GERÇEK HIZ ÖLÇÜMÜ (RUM)
   // Ziyaretçinin gördüğü açılış süresi (LCP), tıklamalara tepki süresi (INP) ve giriş odasının ışıkları yanana
