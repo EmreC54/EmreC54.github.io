@@ -27,9 +27,9 @@ test('bozuk ve kötü niyetli veri yazılmaz', async () => {
   await gonder(o, { s: 1e12, o: 5000, l: -4, r: '<img src=x>', e: 'kocaman', d: '<b>' }); const [z] = satirlar(o); assert.equal(satirlar(o).length, 1); assert.equal(z.adim[0].d, 86400); assert.equal(z.adim[0].o, 100); assert.equal(z.adim[0].lcp, null); assert.equal(z.ref, '');
 });
 test('süre ve görülen kısım geri gitmez', async () => { const { o } = kur(), k = kk(); await gonder(o, { k, s: 40, o: 80, i: 120 }); await gonder(o, { k, s: 10, o: 20, i: 30 }); const a = satirlar(o)[0].adim[0]; assert.deepEqual([a.d, a.o, a.inp], [40, 80, 120]); });
-test('robotlar ve kendi cihazın işaretlenir', async () => {
-  const { o } = kur(); await gonder(o, {}, { ua: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', ip: '192.0.2.1' }); await gonder(o, { n: 1 }, { ip: '192.0.2.2' }); await o.benim({ ip: '192.0.2.3', ua: UA }); await gonder(o, {}, { ip: '192.0.2.3' }); await gonder(o, {}, { ip: '192.0.2.4' });
-  assert.deepEqual(satirlar(o).map((z) => [z.bot, z.ben]), [[1, 0], [1, 0], [0, 1], [0, 0]]);
+test('robotlar işaretlenir', async () => {
+  const { o } = kur(); await gonder(o, {}, { ua: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', ip: '192.0.2.1' }); await gonder(o, { n: 1 }, { ip: '192.0.2.2' }); await gonder(o, {}, { ip: '192.0.2.4' });
+  assert.deepEqual(satirlar(o).map((z) => z.bot), [1, 1, 0]);
 });
 test('yurt dışında il kodu yazılmaz', async () => { const { o } = kur(); await gonder(o, {}, { cf: { country: 'DE', regionCode: '34', city: 'Munich', latitude: 48.14, longitude: 11.58, asOrganization: 'Deutsche Telekom AG' } }); const [z] = satirlar(o); assert.equal(z.il, ''); assert.equal(z.uk, 'DE'); });
 test('günlük yazım sınırı dolunca kayıt durur', async () => { const { o } = kur(); await gonder(o, {}); o.yazim.n = 60000; assert.equal(await gonder(o, {}), 'sınır'); assert.equal(satirlar(o).length, 1); });
@@ -45,3 +45,11 @@ test('kayıtlar aralıkla ve sayfa sayfa verilir', async () => {
 });
 test('uzantısız adres aynı sayfadır', async () => { const { o } = kur(); for (const y of ['/cv', '/yazi/bekci', '/index', '/index.html', '/yazi/', '/a/b/c', '/admin/x.php']) await gonder(o, { y }); assert.deepEqual(satirlar(o)[0].adim.map((a) => a.p), ['/cv.html', '/yazi/bekci.html', '/', '/']); });
 test('çıkış haberinden sonra ulaşan eski mesaj kişiyi geri getirmez, yeni süre getirir', async () => { const { o, db } = kur(), k = kk(), c = () => db.hepsi('SELECT cikis FROM ziyaret')[0].cikis > 0; await gonder(o, { k }); await gonder(o, { k, s: 5, c: 1 }); assert.equal(c(), true); await gonder(o, { k, s: 5 }); assert.equal(c(), true); await gonder(o, { k, s: 20 }); assert.equal(c(), false); await gonder(o, { k, s: 21, c: 1 }); await gonder(o, { y: '/cv.html' }); assert.equal(c(), false); });
+test('şirket ve okul adı yazılmaz, yalnız türü; bilinen sağlayıcı adıyla kalır', async () => {
+  const { o, db } = kur(), l = ['Seyir Ornek Yazilim Elektronik A.S.', 'National Academic Network and Information Center', 'Turk Telekom', 'Deutsche Telekom AG', 'M247 Europe SRL', 'Private Customer', '']; for (const [i, x] of l.entries()) await gonder(o, {}, { ip: '10.1.0.' + i, cf: { ...TR, asOrganization: x } });
+  assert.deepEqual(satirlar(o).map((z) => z.ag), ['Kurumsal ağ', 'Okul ağı', 'Türk Telekom', 'Diğer sağlayıcı', 'Sunucu ya da VPN', 'Diğer sağlayıcı', '']); assert.equal(db.hepsi('SELECT count(asn) AS n FROM ziyaret')[0].n, 0);
+});
+test('eski kayıtlardaki şirket adı, bağlantı kodu ve cihaz izi yükseltmede silinir', async () => {
+  const { o, db } = kur(); await gonder(o, {}); db.calistir("UPDATE ziyaret SET ag='ORNEK YAZILIM ANONIM SIRKETI', asn=5, bag='abc12', ben=1"); db.betik('CREATE TABLE bag(kod TEXT); CREATE TABLE ben(h TEXT)'); o.koy('surum', 1); o.koy('benTuz', 'x'); o.yukselt();
+  assert.deepEqual(db.hepsi('SELECT ag,asn,bag,ben FROM ziyaret')[0], { ag: 'Kurumsal ağ', asn: null, bag: '', ben: 0 }); assert.equal(db.hepsi("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('bag','ben')")[0].n + db.hepsi("SELECT count(*) AS n FROM ayar WHERE k='benTuz'")[0].n, 0);
+});

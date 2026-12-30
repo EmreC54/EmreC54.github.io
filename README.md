@@ -55,10 +55,10 @@ https://emrec54.github.io/admin/ — yazıları ve `icerik.json`'daki metinleri 
 - Yazı dosyaları `posts/*.md`: en üstte başlık bölümü (title, date, summary, tags), altında metin. `posts/index.json` bunlardan üretilir. Elle yazmak için: `docs/yazi-ekleme.md`.
 
 ## Arka Ofis (ziyaret kayıtları)
-`panel/` klasörü: siteye kim, nereden, hangi sayfadan geldi, ne kadar kaldı; canlı dünya, başvuru bağlantıları, hız ve hatalar, yayın düğmeleri, uyarılar. Siteyle değil, kendi Cloudflare hesabında ayrı bir adreste yayınlanır ve yalnız tanıtılmış cihazlar parmak iziyle girer. Kurulum adım adım: `panel/KURULUM.md`.
+`panel/` klasörü: siteye kim, nereden, hangi sayfadan geldi, ne kadar kaldı; canlı dünya, hız ve hatalar, yayın düğmeleri, uyarılar. Siteyle değil, kendi Cloudflare hesabında ayrı bir adreste yayınlanır ve yalnız tanıtılmış cihazlar parmak iziyle girer. Kurulum adım adım: `panel/KURULUM.md`.
 
 - **Açma kapama:** `config.js` → `analytics.ofis`. Boşken site kayıt göndermez ve Gizlilik sayfası eski hâliyle yayınlanır; adres yazılınca kayıt başlar, Gizlilik sayfasının kayıtları anlatan metni görünür (`gizlilik.html` içindeki `ofis:yok` ve `ofis:var` bölümleri).
-- **Siteden ne gider:** `assets/js/iz.js`. IP adresi kaydedilmez, çerez yoktur, yazılan metin gönderilmez. Gizlilik sayfasındaki düğme sayacı da kaydı da kapatır.
+- **Siteden ne gider:** `assets/js/iz.js`. IP adresi, şirket ve okul adı kaydedilmez, çerez yoktur, yazılan metin gönderilmez. Tek tek ziyaretler 30 gün sonra silinir, günlük sayılar ve aylık dağılımlar kalır (`panel/src/ofis.js` → `SAKLA`; değişirse Gizlilik sayfası da değişmeli). Gizlilik sayfasındaki düğme sayacı da kaydı da kapatır.
 - **Denetim:** panele dokunan PR'larda `Arka Ofis` iş akışı (`.github/workflows/ofis.yml`) testleri ve gerçek tarayıcıyla uçtan uca denemeyi çalıştırır.
 
 ## Güvenlik, gizlilik, lisans

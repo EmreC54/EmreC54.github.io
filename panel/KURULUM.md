@@ -91,7 +91,7 @@ Kurulum istemez: panelde **Uyarılar** → **Tarayıcı bildirimi**. Panel kapal
 ## Sorun çıkarsa
 
 - **Bütün cihazlarımı kaybettim:** Cloudflare'de `KURULUM_KODU` değerini değiştir. Panelin kapısında **Yeni kurulum kodum var** düğmesi çıkar; yeni kodla yeni cihazını tanıt, sonra **Güvenlik ve gizlilik** ekranından eskilerini kaldır.
-- **Kendi ziyaretlerim görünmüyor:** doğru çalışıyor. Paneli açtığın cihazlar sayılmaz (**Güvenlik ve gizlilik** → **Beni sayma**).
+- **Kendi ziyaretlerim sayılıyor:** her tarayıcında bir kez **Güvenlik ve gizlilik** → **Bu tarayıcı benim** düğmesine bas. Geri açmak için sitedeki Gizlilik sayfasının altındaki düğme.
 - **Yayın "name … must match" diyor:** Cloudflare'deki proje adı `garaj-ofis` olmalı.
 - **Ücretsiz sınır:** günde 100.000 istek. Aşılırsa site etkilenmez, yalnız o günün geri kalanı kaydedilmez; sınır her gece 03.00'te sıfırlanır.
 
@@ -111,7 +111,7 @@ Kaydı durdurmak için `config.js` → `ofis: ''` yeter. Eski kayıtları silmek
 | `src/tani.js`, `public/ortak.js` | Tarayıcı, kaynak, internet ağı ve şehir adları |
 | `public/` | Panelin kendisi: düz HTML, CSS, JavaScript |
 
-Kayıtlar tek bir Durable Object'in SQLite veritabanında durur. **IP adresi hiçbir tabloya yazılmaz.** Aynı kişinin arka arkaya açtığı sayfaları tek ziyarette toplamak için IP ve tarayıcı bilgisi her gün değişen rastgele bir değerle karıştırılıp özetlenir; değer değişince eski özetler de silinir.
+Kayıtlar tek bir Durable Object'in SQLite veritabanında durur. **IP adresi hiçbir tabloya yazılmaz**, şirket ve okul ağlarının adı da. Tek tek ziyaretler 30 gün sonra silinir, yalnız günlük sayılar ve aylık dağılımlar kalır. Aynı kişinin arka arkaya açtığı sayfaları tek ziyarette toplamak için IP ve tarayıcı bilgisi her gün değişen rastgele bir değerle karıştırılıp özetlenir; değer değişince eski özetler de silinir.
 
 Geliştirirken:
 

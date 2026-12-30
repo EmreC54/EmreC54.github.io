@@ -31,9 +31,13 @@ const AG = [
   [/telekom|telecom|telco|telefon|comcast|charter|spectrum|\bcox\b|verizon|at&t|t-mobile|orange|free sas|bouygues|\bsfr\b|swisscom|sunrise|\bbt\b|british telec|virgin media|\bsky\b|talktalk|kpn|ziggo|telia|telenor|tele2|telstra|optus|rogers|\bbell\b|telus|jio|airtel|\bisp\b|internet|broadband|cable|kabel|fib(er|re)|mobile|wireless|cellular|communications|iletisim|haberlesme|networks?\b|\bnet\b|1&1|o2\b|proximus|liberty|a1 |magenta|etisalat|\bdu\b|stc\b|azertelecom|delta tel|baktelekom|uztelecom|rostelecom|\bmts\b|beeline|megafon/i, '', 'ev']
 ];
 const AG_ONBELLEK = new Map();
+// Kayda yalnız bu listedeki sağlayıcıların adı geçer. Şirket, okul ve tanınmayan ağların adı saklanmaz, yerine türü yazılır.
+const TUR_ADI = { kurum: 'Kurumsal ağ', okul: 'Okul ağı', sunucu: 'Sunucu ya da VPN', ev: 'Diğer sağlayıcı' };
+const SAKLI = new Map([...AG.filter((x) => x[1]).map((x) => [x[1], x[2]]), ...Object.entries(TUR_ADI).map(([t, a]) => [a, t])]);
+export const agSakla = (org) => { const a = agBilgi(org); return !org ? '' : SAKLI.has(a.ad) ? a.ad : TUR_ADI[a.tur]; };
 export function agBilgi(org) {
   const k = String(org || ''); if (AG_ONBELLEK.has(k)) return AG_ONBELLEK.get(k);
-  let r = k ? null : { ad: 'Bilinmeyen ağ', tur: 'ev' };
+  let r = !k || /private customer/i.test(k) ? { ad: 'Bilinmeyen ağ', tur: 'ev' } : SAKLI.has(k) ? { ad: k, tur: SAKLI.get(k) } : null;
   if (!r) for (const [re, ad, tur] of AG) if (re.test(k)) { r = { ad: ad || (/national academic|ulakbim/i.test(k) ? 'Üniversite ağı (ULAKBİM)' : guzel(k)), tur }; break; }
   if (!r) r = { ad: guzel(k), tur: 'kurum' };
   AG_ONBELLEK.set(k, r); return r;
@@ -61,3 +65,13 @@ const KISA = { US: 'ABD', AE: 'BAE', XX: 'Bilinmeyen ülke', T1: 'Tor ağı' };
 export function ulkeAdi(k) { if (!k) return 'Bilinmeyen ülke'; if (KISA[k]) return KISA[k]; try { return (ulkeler && ulkeler.of(k)) || k; } catch (e) { return k; } }
 
 export const sureYaz = (s) => { s = Math.round(s || 0); return s < 60 ? s + ' sn' : s >= 3600 ? Math.floor(s / 3600) + ' sa ' + Math.round(s % 3600 / 60) + ' dk' : Math.floor(s / 60) + ' dk' + (s % 60 ? ' ' + s % 60 + ' sn' : ''); };
+
+// ---- kimliksiz toplam: 30 günü dolan ziyaretler silinmeden önce buna indirgenir: sayılar gün gün, sayfa/kaynak/yer/cihaz dağılımı ay ay (az ziyaretli bir gün tek kişiyi anlatmasın). Ziyaret: { yol: [sayfa…], sure, ders, kaynak, yer, cihaz }
+export function ozetle(l) {
+  const o = { z: 0, s: 0, d: 0, cv: 0, ders: 0, p: {}, k: {}, y: {}, c: {} }, art = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
+  for (const v of l) { o.z++; o.s += v.yol.length; o.d += v.sure; o.cv += v.yol.includes('/cv.html') ? 1 : 0; o.ders += v.ders ? 1 : 0; for (const p of v.yol) art(o.p, p); art(o.k, v.kaynak); art(o.y, v.yer); art(o.c, v.cihaz); }
+  return o;
+}
+const parca = (o, dagilim) => Object.fromEntries(Object.entries(o).filter(([, v]) => (typeof v !== 'number') === dagilim));
+export const eskiYaz = (gun, l) => { const o = ozetle(l); return [[gun, parca(o, false)], [gun.slice(0, 7), parca(o, true)]]; };
+export function birlestir(l) { const o = ozetle([]); for (const x of l) for (const k of Object.keys(o)) if (typeof o[k] === 'number') o[k] += x[k] || 0; else for (const [a, n] of Object.entries(x[k] || {})) o[k][a] = (o[k][a] || 0) + n; return o; }
