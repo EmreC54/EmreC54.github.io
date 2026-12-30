@@ -43,7 +43,7 @@ async function sekme(ad, { ua, ziyaretci, izinli = [] } = {}) {
 let sayac = 0; const tamam = (m) => { sayac++; console.log('  ✓ ' + m); }, bekle = (v, m) => { if (!v) throw new Error(m); };
 const http = async (y, o) => { const r = await fetch(P + y, o); return { d: r.status, h: r.headers, g: await r.text() }; };
 
-let sonuc = 0;
+let sonuc = 0, p;
 try {
   console.log('Kapı (tarayıcısız)');
   bekle((await http('/api/durum')).g.includes('"girdi":false'), 'durum'); for (const y of ['veri', 'ayar', 'guvenlik', 'push/anahtar', 'canli']) { const d = (await http('/api/' + y)).d; bekle(d === 401 || (y === 'canli' && d >= 400), y + ' oturumsuz ' + d); } tamam('oturumsuz istek veri alamıyor');
@@ -52,7 +52,7 @@ try {
   const ana = await http('/'); bekle(/default-src 'none'/.test(ana.h.get('content-security-policy') || '') && /noindex/.test(ana.h.get('x-robots-tag') || ''), 'güvenlik başlıkları'); bekle((await http('/src/ofis.js')).d === 404 && (await http('/wrangler.jsonc')).d === 404, 'kaynak dosyaları'); tamam('güvenlik başlıkları var, sunucu dosyaları görünmüyor');
 
   console.log('Kurulum ve giriş'); const DIS = [/ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_FAILED|gunluk\.json/];
-  const p = await sekme('panel', { izinli: [...DIS, /status of 401/] }); await cdp('WebAuthn.enable', {}, p.S); const kilit = { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true }, { authenticatorId: A } = await cdp('WebAuthn.addVirtualAuthenticator', { options: kilit }, p.S);
+  p = await sekme('panel', { izinli: [...DIS, /status of 401/] }); await cdp('WebAuthn.enable', {}, p.S); const kilit = { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true }, { authenticatorId: A } = await cdp('WebAuthn.addVirtualAuthenticator', { options: kilit }, p.S);
   const icerde = () => p.ol('document.querySelector("#kepenk").classList.contains("acik")', 'kepenk açılmadı');
   await p.git(P + '/'); await p.yaz('#kodG', 'yanlis-kod'); await p.tikla('#kapi .ana'); await p.ol('/Kod doğru değil/.test(document.querySelector("#kapi").textContent)', 'yanlış kod uyarısı'); tamam('yanlış kurulum kodu kabul edilmiyor');
   await p.yaz('#kodG', KOD); await p.tikla('#kapi .ana'); await icerde(); await uyu(700); await p.resim('1-bos'); tamam('doğru kodla cihaz tanıtılıyor ve kepenk açılıyor');
@@ -81,7 +81,7 @@ try {
   await cdp('WebAuthn.removeVirtualAuthenticator', { authenticatorId: A }, p.S); const y2 = await cdp('WebAuthn.addVirtualAuthenticator', { options: kilit }, p.S); await p.ev('(async()=>{const b=await(await fetch("/api/giris/basla",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();window.__m=b.challenge;return 1})()');
   bekle((await p.ev('fetch("/api/giris/bitir",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:"AAAAAAAAAAAAAAAAAAAAAA",clientDataJSON:btoa(JSON.stringify({type:"webauthn.get",challenge:window.__m,origin:location.origin})),authenticatorData:"AAAA",signature:"AAAA"})}).then(r=>r.status)')) === 401, 'uydurma imza geçti'); tamam('tanıtılmamış cihaz giremiyor'); void y2;
   if (PANEL) { bekle((await http('/__scheduled?cron=*/15+*+*+*+*')).d === 200, 'zamanlanmış iş'); tamam('15 dakikada bir çalışan iş hatasız'); }
-} catch (e) { sonuc = 1; console.error('  ✗ ' + e.message); await Promise.resolve(); }
+} catch (e) { sonuc = 1; console.error('  ✗ ' + e.message); if (p) try { await p.resim('hata'); console.error('    panel saati ' + await p.ev('Date.now()+" gizli:"+document.hidden') + ', kayıt: ' + String(await p.ev('fetch("/api/veri?adet=3").then((r)=>r.text())')).slice(0, 1200) + '\n    akış: ' + await p.ev('(document.querySelector("#akisL")||{}).textContent||""')); } catch (x) { console.error('    panel cevap vermiyor: ' + x.message); } }
 if (sorunlar.length) { sonuc = 1; console.error('Tarayıcıda hata:\n  ' + [...new Set(sorunlar)].join('\n  ')); }
 console.log(sonuc ? '✗ Deneme başarısız' : '✓ ' + sayac + ' adım geçti');
 ws.close(); is.kill(); site.close(); site.closeAllConnections(); if (yerel) yerel.kapat(); await uyu(300); try { rmSync(prof, { recursive: true, force: true }); } catch (e) { /* Chrome hâlâ kapanıyor */ } process.exit(sonuc);
