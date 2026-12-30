@@ -184,7 +184,7 @@ function genel(k) {
 }
 
 // ------------------------------------------------------------------ ekran: canlı (dönen dünya)
-let canli = []; const akis = [], yaz = (v, metin, tur, t) => { akis.unshift({ t, v, metin, tur }); if (akis.length > 60) akis.pop(); };
+let canli = []; const akis = [], yaz = (v, metin, tur, t) => { akis.unshift({ t: Math.max(t, akis.length ? akis[0].t : 0), v, metin, tur }); if (akis.length > 60) akis.pop(); };
 const icerde = (v, n) => v.son > n - 45e3 && !(v.cikis && n - v.cikis > 8e3);   // 15 saniyede bir haber gelir; üç kez üst üste susan ya da çıkan gitmiştir
 const canliSure = (v) => v.sure + Math.min(20, Math.max(0, Math.round((Date.now() - v.son) / 1e3)));
 const acti = (v, a, n) => (n ? '' : gelis(v.kaynak) + ', ') + '<b>' + esc(sayAdi(a.p)) + '</b> ' + (yazi(a.p) ? 'yazısını' : 'sayfasını') + ' açtı', olayT = (v, a, e) => Math.min(Date.now(), v.t + (a.gs + e[0]) * 1e3);
